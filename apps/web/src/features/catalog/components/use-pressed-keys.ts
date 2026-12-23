@@ -21,9 +21,12 @@ export function usePressedKeys(
     onChange?.(code, isDown);
   };
 
-  const onKey = useEffectEvent((event: KeyboardEvent) =>
-    setKey(event.code, event.type === 'keydown'),
-  );
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    const isDown = event.type === 'keydown';
+    // Whoever writes in the search box is not trying out the keyboard.
+    if (isDown && event.target instanceof HTMLInputElement) return;
+    setKey(event.code, isDown);
+  });
   useEffect(() => {
     const listener = (event: KeyboardEvent) => onKey(event);
     // A key released in another window never sends its keyup here.

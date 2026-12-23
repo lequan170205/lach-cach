@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { isOrderable, quoteCart } from '@/features/cart/api';
 import { readCart } from '@/features/cart/cart-cookie';
+import { ProductTile } from '@/features/catalog/art/product-art';
 import { CheckoutForm } from '@/features/ordering/components/checkout-form';
 import { formatVnd } from '@/shared/format';
 import { PriceSummary } from '@/shared/price-summary';
@@ -16,7 +17,9 @@ export const metadata: Metadata = {
 export default function CheckoutPage() {
   return (
     <>
-      <h1 className="pt-8 text-4xl font-extrabold tracking-tight">Đặt hàng</h1>
+      <h1 className="pt-8 text-4xl font-extrabold tracking-tight sm:text-5xl lg:pt-12">
+        Đặt hàng
+      </h1>
       <Suspense fallback={<div className="mt-8 h-96 rounded-xl bg-tile" />}>
         <Checkout />
       </Suspense>
@@ -47,11 +50,16 @@ async function Checkout() {
             Sửa giỏ hàng
           </Link>
         </div>
-        <ul className="my-5 space-y-3">
+        <ul className="my-5 space-y-4">
           {quote.lines.map((line) => (
-            <li key={line.sku} className="flex justify-between gap-6">
-              <span>
-                {line.productName}
+            <li key={line.sku} className="flex items-start gap-3.5">
+              <ProductTile
+                specs={line.specs}
+                appearance={line.appearance}
+                className="w-18 shrink-0 rounded-md"
+              />
+              <span className="min-w-0 flex-1">
+                <span className="font-medium">{line.productName}</span>
                 <span className="block text-sm text-muted">
                   {line.variantName}, số lượng {line.quantity}
                 </span>

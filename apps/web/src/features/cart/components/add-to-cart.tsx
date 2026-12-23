@@ -20,9 +20,7 @@ export function AddToCart({
 
   if (available === 0) {
     return (
-      <p className="flex min-h-12 items-center font-medium text-muted">
-        Tạm hết hàng
-      </p>
+      <p className="flex min-h-12 items-center font-medium">Tạm hết hàng</p>
     );
   }
 
@@ -49,11 +47,8 @@ export function AddToCart({
         )}
         {state === 'full' &&
           `Mỗi đơn chỉ đặt được tối đa ${MAX_LINE_QUANTITY} chiếc cùng loại.`}
-        {state === null && (
-          <span className="text-muted">
-            {available <= LOW_STOCK ? `Chỉ còn ${available}` : 'Còn hàng'}
-          </span>
-        )}
+        {state === null &&
+          (available <= LOW_STOCK ? `Chỉ còn ${available}` : 'Còn hàng')}
       </p>
     </form>
   );

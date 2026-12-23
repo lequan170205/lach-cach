@@ -23,17 +23,43 @@ const priceRanges = [
   { label: 'Trên 1,5 triệu', minPrice: 1_500_001, maxPrice: undefined },
 ];
 
-/** Every filter is a link, so a filtered list can be shared and needs no client code. */
-export function ProductFilters({
-  query,
-  brands,
-}: {
+/*
+ * Every filter is a link, so a filtered list can be shared and needs no client
+ * code.
+ */
+
+interface Props {
   query: ListProductsQuery;
   brands: ProductList['brands'];
-}) {
+}
+
+/** The first choice anybody makes, so it is the one that looks like buttons. */
+export function KindTabs({ query }: Pick<Props, 'query'>) {
   return (
-    <div className="space-y-8">
-      <Form action="/san-pham" className="flex gap-2" role="search">
+    <nav aria-label="Loại sản phẩm">
+      <ul className="flex flex-wrap gap-1.5 sm:gap-2">
+        {[undefined, ...PRODUCT_KINDS].map((kind) => (
+          <li key={kind ?? 'all'}>
+            <Link
+              href={listHref(query, { kind, brand: undefined })}
+              scroll={false}
+              aria-current={query.kind === kind ? 'true' : undefined}
+              className="keycap flex min-h-12 items-center px-2 text-sm font-semibold sm:px-4 sm:text-base"
+            >
+              {kind ? kindLabels[kind] : 'Tất cả'}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+export function ProductFilters({ query, brands }: Props) {
+  return (
+    <>
+      {/* From `sm` on, the search is in the header. */}
+      <Form action="/san-pham" className="flex gap-2 sm:hidden" role="search">
         <label htmlFor="q" className="sr-only">
           Tìm sản phẩm
         </label>
@@ -46,57 +72,48 @@ export function ProductFilters({
           maxLength={100}
           defaultValue={query.q}
           placeholder="Tên hoặc thương hiệu"
-          className="h-11 min-w-0 flex-1 rounded-[7px] bg-white px-3 ring-1 ring-line placeholder:text-muted"
+          className="h-12 min-w-0 flex-1 rounded-[9px] bg-white px-3 ring-1 ring-line placeholder:text-muted"
         />
-        <button className="keycap h-11 cursor-pointer px-4 text-sm font-medium">
+        <button className="keycap h-12 cursor-pointer px-4 text-sm font-semibold">
           Tìm
         </button>
       </Form>
 
       {/* Folded on small screens, where it would push the products away. */}
-      <details className="group lg:hidden">
-        <summary className="keycap flex h-11 cursor-pointer list-none items-center justify-center text-sm font-medium [&::-webkit-details-marker]:hidden">
+      <details className="group mt-3 sm:mt-0 lg:hidden">
+        <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-medium underline underline-offset-4 [&::-webkit-details-marker]:hidden">
           <span className="group-open:hidden">Lọc và sắp xếp</span>
           <span className="hidden group-open:inline">Thu gọn bộ lọc</span>
         </summary>
-        <div className="mt-6 space-y-8">
+        <div className="mt-2 grid gap-x-10 gap-y-6 sm:grid-cols-3">
           <FilterGroups query={query} brands={brands} />
+          <FilterGroup title="Sắp xếp">
+            <SortLinks query={query} />
+          </FilterGroup>
         </div>
       </details>
-      <div className="hidden space-y-8 lg:block">
+      <div className="hidden space-y-9 lg:block">
         <FilterGroups query={query} brands={brands} />
       </div>
-    </div>
+    </>
   );
 }
 
-function FilterGroups({
-  query,
-  brands,
-}: {
-  query: ListProductsQuery;
-  brands: ProductList['brands'];
-}) {
+export function SortLinks({ query }: Pick<Props, 'query'>) {
+  return PRODUCT_SORTS.map((sort) => (
+    <FilterLink
+      key={sort}
+      href={listHref(query, { sort })}
+      active={query.sort === sort}
+    >
+      {sortLabels[sort]}
+    </FilterLink>
+  ));
+}
+
+function FilterGroups({ query, brands }: Props) {
   return (
     <>
-      <FilterGroup title="Loại">
-        <FilterLink
-          href={listHref(query, { kind: undefined, brand: undefined })}
-          active={!query.kind}
-        >
-          Tất cả
-        </FilterLink>
-        {PRODUCT_KINDS.map((kind) => (
-          <FilterLink
-            key={kind}
-            href={listHref(query, { kind, brand: undefined })}
-            active={query.kind === kind}
-          >
-            {kindLabels[kind]}
-          </FilterLink>
-        ))}
-      </FilterGroup>
-
       {brands.length > 0 && (
         <FilterGroup title="Thương hiệu">
           {brands.map((brand) => {
@@ -109,7 +126,10 @@ function FilterGroups({
                 })}
                 active={active}
               >
-                {brand.name} <span className="opacity-70">{brand.count}</span>
+                {brand.name}{' '}
+                <span className="font-normal text-muted tabular-nums">
+                  {brand.count}
+                </span>
               </FilterLink>
             );
           })}
@@ -136,18 +156,6 @@ function FilterGroups({
           );
         })}
       </FilterGroup>
-
-      <FilterGroup title="Sắp xếp">
-        {PRODUCT_SORTS.map((sort) => (
-          <FilterLink
-            key={sort}
-            href={listHref(query, { sort })}
-            active={query.sort === sort}
-          >
-            {sortLabels[sort]}
-          </FilterLink>
-        ))}
-      </FilterGroup>
     </>
   );
 }
@@ -161,8 +169,8 @@ function FilterGroup({
 }) {
   return (
     <section>
-      <h2 className="text-sm font-semibold">{title}</h2>
-      <ul className="mt-2.5 flex flex-wrap gap-x-2.5 gap-y-3">{children}</ul>
+      <h2 className="border-t-2 border-ink pt-3 font-semibold">{title}</h2>
+      <ul className="mt-1.5">{children}</ul>
     </section>
   );
 }
@@ -182,7 +190,7 @@ function FilterLink({
         href={href}
         scroll={false}
         aria-current={active ? 'true' : undefined}
-        className="keycap block px-3 py-2 text-sm"
+        className="inline-block py-1.5 decoration-2 underline-offset-4 hover:underline aria-[current=true]:font-semibold aria-[current=true]:underline max-lg:py-2"
       >
         {children}
       </Link>

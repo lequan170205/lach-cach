@@ -16,7 +16,9 @@ export const metadata: Metadata = {
 export default function CartPage() {
   return (
     <>
-      <h1 className="pt-8 text-4xl font-extrabold tracking-tight">Giỏ hàng</h1>
+      <h1 className="pt-8 text-4xl font-extrabold tracking-tight sm:text-5xl lg:pt-12">
+        Giỏ hàng
+      </h1>
       <Suspense fallback={<div className="mt-8 h-64 rounded-xl bg-tile" />}>
         <CartContents />
       </Suspense>
@@ -28,17 +30,25 @@ async function CartContents() {
   const cart = await readCart();
   if (!cart) {
     return (
-      <div className="mt-8 rounded-xl bg-tile p-8">
-        <p className="text-lg font-semibold">Giỏ hàng đang trống</p>
-        <p className="mt-1 text-muted">
+      <div className="mt-8 border-t-2 border-ink pt-6">
+        <p className="text-2xl font-bold">Giỏ hàng đang trống</p>
+        <p className="mt-2 text-muted">
           Bắt đầu từ một bộ kit, rồi chọn switch và keycap đi cùng.
         </p>
-        <Link
-          href="/san-pham?kind=keyboard-kit"
-          className="keycap mt-6 inline-block px-5 py-3 font-medium"
-        >
-          Xem kit bàn phím
-        </Link>
+        <div className="mt-7 flex flex-wrap gap-3">
+          <Link
+            href="/rap-phim"
+            className="keycap keycap-primary flex min-h-12 items-center px-5 font-semibold"
+          >
+            Tự ráp một bộ
+          </Link>
+          <Link
+            href="/san-pham?kind=keyboard-kit"
+            className="keycap flex min-h-12 items-center px-5 font-semibold"
+          >
+            Xem kit bàn phím
+          </Link>
+        </div>
       </div>
     );
   }
@@ -46,7 +56,7 @@ async function CartContents() {
   const quote = await quoteCart(cart.lines);
 
   return (
-    <div className="mt-6 grid gap-10 lg:grid-cols-[1fr_20rem] lg:gap-14">
+    <div className="mt-6 grid gap-10 lg:grid-cols-[1fr_23rem] lg:gap-14">
       <div>
         {quote.discontinued.length > 0 && (
           <form
@@ -64,13 +74,16 @@ async function CartContents() {
             </SubmitButton>
           </form>
         )}
-        <ul className="border-t border-line">
+        <ul className="border-t-2 border-ink">
           {quote.lines.map((line) => (
             <CartLine key={line.sku} line={line} />
           ))}
         </ul>
       </div>
-      <aside aria-label="Tổng tiền" className="self-start lg:sticky lg:top-6">
+      <aside
+        aria-label="Tổng tiền"
+        className="self-start rounded-xl bg-tile p-6 lg:sticky lg:top-6"
+      >
         <PriceSummary {...quote} />
         {isOrderable(quote) ? (
           <Link

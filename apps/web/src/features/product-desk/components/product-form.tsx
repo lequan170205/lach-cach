@@ -8,6 +8,7 @@ import {
   type Appearance,
 } from '@shop/contracts';
 import { startTransition, useActionState, useState } from 'react';
+import { matOf } from '@/features/catalog/art/mat';
 import { ProductArt } from '@/features/catalog/art/product-art';
 import { kindLabels } from '@/features/catalog/labels';
 import { control } from '@/shared/form-styles';
@@ -84,7 +85,10 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
       >
         <div className="lg:order-last">
           <div className="lg:sticky lg:top-6">
-            <div className="aspect-[4/3] overflow-hidden rounded-2xl bg-tile">
+            <div
+              className="aspect-[4/3] overflow-hidden rounded-2xl bg-tile"
+              style={{ background: shown && matOf(shown.appearance) }}
+            >
               {shown && (
                 <ProductArt specs={draft.specs} appearance={shown.appearance} />
               )}

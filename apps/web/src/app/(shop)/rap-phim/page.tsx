@@ -48,8 +48,8 @@ export async function generateMetadata({
 
 export default function BuilderPage() {
   return (
-    <div className="pt-6">
-      <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+    <div className="pt-6 lg:pt-10">
+      <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl">
         Tự ráp bàn phím
       </h1>
       <Suspense fallback={<LoadingBlock />}>

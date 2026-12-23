@@ -9,6 +9,7 @@ import Form from 'next/form';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { getStock } from '@/features/catalog/api';
+import { matOf } from '@/features/catalog/art/mat';
 import { ProductArt } from '@/features/catalog/art/product-art';
 import { kindLabels } from '@/features/catalog/labels';
 import { listProducts } from '@/features/product-desk/api';
@@ -154,7 +155,10 @@ function ProductRow({
         href={`${PATH}/${product.id}`}
         className="grid grid-cols-[4.5rem_1fr] items-center gap-x-4 gap-y-1 px-4 py-3 -outline-offset-2 hover:bg-white sm:px-5 md:grid-cols-[4.5rem_1fr_11rem_9rem_7rem]"
       >
-        <span className="row-span-3 aspect-[4/3] overflow-hidden rounded-lg bg-desk md:row-span-1">
+        <span
+          className="row-span-3 aspect-[4/3] overflow-hidden rounded-lg bg-desk md:row-span-1"
+          style={{ background: first && matOf(first.appearance) }}
+        >
           {first && (
             <ProductArt specs={product.specs} appearance={first.appearance} />
           )}

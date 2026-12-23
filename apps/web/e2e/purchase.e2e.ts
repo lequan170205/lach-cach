@@ -22,7 +22,7 @@ test('buys two products, then cancels the order', async ({ page }) => {
   await page.getByRole('button', { name: 'Thêm một Nhịp Đỏ' }).click();
   await expect(page.getByTestId('cart-count')).toHaveText('3');
   // 2 × 175.000 + 850.000 passes the free shipping threshold.
-  await expect(page.getByText('Miễn phí')).toBeVisible();
+  await expect(page.getByText('Miễn phí', { exact: true })).toBeVisible();
 
   await page.getByRole('link', { name: 'Đặt hàng' }).click();
   await fillContact(page);

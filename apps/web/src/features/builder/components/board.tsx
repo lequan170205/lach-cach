@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { BuildArt } from '@/features/catalog/art/build-art';
 import { caseSize } from '@/features/catalog/art/keyboard-art';
 import { keyboardLayouts } from '@/features/catalog/art/layouts';
+import { matOf } from '@/features/catalog/art/mat';
 import { usePressedKeys } from '@/features/catalog/components/use-pressed-keys';
 import type { Build } from '../build';
 import { KeySound } from '../key-sound';
@@ -24,6 +25,9 @@ const DEMO_STEP_MS = 135;
 
 /** Would scroll the page or open the search of the browser. */
 const shortcuts = ['Space', 'Quote', 'Slash'];
+
+/** Before there is a kit to take the colour from. */
+const bareDesk = '#d3dbe6';
 
 export function Board({
   build: { kit, switches, keycaps },
@@ -73,10 +77,13 @@ export function Board({
 
   return (
     <>
-      <div className="top-0 z-20 order-1 -mx-5 bg-desk px-5 py-3 sm:-mx-8 sm:px-8 lg:mx-0 lg:p-0 max-lg:[@media(min-height:600px)]:sticky">
+      <div
+        className="top-0 z-20 order-1 -mx-5 px-5 py-4 transition-colors duration-500 ease-out motion-reduce:transition-none sm:-mx-8 sm:px-8 lg:mx-0 lg:rounded-2xl lg:px-8 lg:py-10 max-lg:[@media(min-height:600px)]:sticky"
+        style={{ background: kit ? matOf(kit.appearance) : bareDesk }}
+      >
         {/* As tall as the largest board, so that nothing below ever jumps. */}
         <div
-          className="mx-auto flex max-w-xl items-end justify-center lg:max-w-none lg:justify-start"
+          className="mx-auto flex max-w-xl items-center justify-center lg:max-w-none"
           style={{ aspectRatio: `${largest.width} / ${largest.height}` }}
         >
           {kit ? (

@@ -1,6 +1,6 @@
 import { MAX_LINE_QUANTITY, type CartQuote } from '@shop/contracts';
 import Link from 'next/link';
-import { ProductArt } from '@/features/catalog/art/product-art';
+import { ProductTile } from '@/features/catalog/art/product-art';
 import { formatVnd } from '@/shared/format';
 import { SubmitButton } from '@/shared/submit-button';
 import { changeQuantity, removeFromCart } from '../actions';
@@ -9,10 +9,12 @@ export function CartLine({ line }: { line: CartQuote['lines'][number] }) {
   const isShort = line.quantity > line.available;
 
   return (
-    <li className="grid grid-cols-[6rem_1fr] gap-x-4 gap-y-3 border-b border-line py-5 sm:grid-cols-[8rem_1fr_auto] sm:gap-x-6">
-      <div className="aspect-[4/3] self-start overflow-hidden rounded-lg bg-tile">
-        <ProductArt specs={line.specs} appearance={line.appearance} />
-      </div>
+    <li className="grid grid-cols-[7rem_1fr] gap-x-4 gap-y-3 border-b border-line py-5 sm:grid-cols-[10rem_1fr_auto] sm:gap-x-6">
+      <ProductTile
+        specs={line.specs}
+        appearance={line.appearance}
+        className="self-start rounded-lg"
+      />
       <div>
         <h2 className="text-lg leading-snug font-semibold">
           <Link
@@ -46,7 +48,7 @@ export function CartLine({ line }: { line: CartQuote['lines'][number] }) {
               name="quantity"
               value={line.quantity - 1}
               aria-label={`Bớt một ${line.productName}`}
-              className="keycap size-10 cursor-pointer text-lg"
+              className="keycap size-11 cursor-pointer text-lg leading-none"
             >
               −
             </SubmitButton>
@@ -61,7 +63,7 @@ export function CartLine({ line }: { line: CartQuote['lines'][number] }) {
                 line.quantity >= Math.min(line.available, MAX_LINE_QUANTITY)
               }
               aria-label={`Thêm một ${line.productName}`}
-              className="keycap size-10 cursor-pointer text-lg disabled:cursor-not-allowed disabled:opacity-40"
+              className="keycap size-11 cursor-pointer text-lg leading-none disabled:cursor-not-allowed disabled:opacity-40"
             >
               +
             </SubmitButton>

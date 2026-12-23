@@ -10,7 +10,7 @@ const TOTAL = /4\.994\.000\s₫/;
 test.beforeEach(async () => {
   for (const sku of [
     ...['TROI75-GRAPHITE', 'DOCMOC60-WHITE', 'CHONOI-CHERRY'],
-    ...['MOCNAU-35', 'MOCNAU-70'],
+    ...['MOCNAU-35', 'MOCNAU-70', 'MAY65L-INK', 'NHIPXANH-35'],
   ]) {
     await setStock(sku, 25);
   }
@@ -23,7 +23,10 @@ const part = (page: Page, name: string) =>
 
 test('builds a keyboard and puts all of it into the cart', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Bắt đầu ráp' }).click();
+  await page
+    .getByRole('navigation', { name: 'Chính' })
+    .getByRole('link', { name: 'Tự ráp bàn phím' })
+    .click();
   await expect(bill(page)).toContainText('Chọn kit, switch và keycap');
 
   await part(page, 'Trời 75, Than chì').click();
@@ -41,6 +44,23 @@ test('builds a keyboard and puts all of it into the cart', async ({ page }) => {
   await expect(page.getByTestId('cart-count')).toHaveText('4');
   await page.getByRole('link', { name: 'Xem giỏ hàng' }).click();
   await expect(page.getByRole('main')).toContainText(TOTAL);
+});
+
+test('starts from a keyboard on the home page', async ({ page }) => {
+  const errors: Error[] = [];
+  page.on('pageerror', (error) => errors.push(error));
+  await page.goto('/');
+
+  await page.getByRole('button', { name: 'Chợ Nổi' }).click();
+  await expect(page.getByText('Mây 65 Lite, Mực')).toBeVisible();
+  await page.getByRole('button', { name: 'Nghe tiếng switch Hạt Dẻ' }).click();
+  await page.getByRole('link', { name: 'Ráp bộ này' }).click();
+
+  await expect(page).toHaveURL(
+    '/rap-phim?kit=MAY65L-INK&switch=NHIPXANH-35&keycap=CHONOI-CHERRY',
+  );
+  await expect(bill(page)).toContainText('Mây 65 Lite, Mực');
+  expect(errors).toEqual([]);
 });
 
 test('leaves out what does not fit, and says why', async ({ page }) => {
@@ -130,6 +150,15 @@ test('works around boxes that are sold out', async ({ page }) => {
 test('chooses for someone who cannot', async ({ page }) => {
   await page.goto('/rap-phim');
   await page.getByRole('button', { name: 'Ráp giúp tôi một bộ' }).click();
+
+  await expect(
+    page.getByRole('button', { name: 'Thêm cả bộ vào giỏ' }),
+  ).toBeVisible();
+});
+
+test('starts from a keyboard the shop put together', async ({ page }) => {
+  await page.goto('/rap-phim');
+  await page.getByRole('button', { name: 'Chợ Nổi' }).click();
 
   await expect(
     page.getByRole('button', { name: 'Thêm cả bộ vào giỏ' }),

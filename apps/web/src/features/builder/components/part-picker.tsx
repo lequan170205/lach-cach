@@ -1,6 +1,6 @@
 import type { ProductKind, Stock } from '@shop/contracts';
 import type { MouseEvent } from 'react';
-import { ProductArt } from '@/features/catalog/art/product-art';
+import { ProductTile } from '@/features/catalog/art/product-art';
 import { layoutLabels, specHeadline } from '@/features/catalog/labels';
 import { formatVnd } from '@/shared/format';
 import {
@@ -54,11 +54,14 @@ export function PartPicker({
       aria-labelledby={`${id}-heading`}
       className="scroll-mt-44 sm:scroll-mt-72 lg:scroll-mt-6"
     >
-      <h2 id={`${id}-heading`} className="text-xl font-bold">
+      <h2
+        id={`${id}-heading`}
+        className="text-2xl font-extrabold tracking-tight"
+      >
         {heading}
       </h2>
       <p className="mt-1 text-sm text-muted">{ruleFor(kind, kit)}</p>
-      <ul className="mt-4 grid gap-2.5">
+      <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-2">
         {products.map(({ variants, misfit }) => (
           <Product
             key={variants[0]!.slug}
@@ -114,22 +117,20 @@ function Product({
 
   return (
     <li
-      className={`relative flex gap-4 rounded-xl p-2.5 pr-4 ring-1 ${
+      className={`relative flex flex-col overflow-hidden rounded-xl ring-1 ${
         picked
-          ? 'bg-tile ring-2 ring-ink'
+          ? 'bg-white ring-3 ring-ink'
           : misfit
             ? 'ring-line'
-            : 'bg-tile/60 ring-line hover:bg-tile hover:ring-muted'
+            : 'bg-tile ring-line hover:bg-white hover:ring-muted'
       }`}
     >
-      <div
-        className={`aspect-[4/3] w-24 shrink-0 self-start overflow-hidden rounded-lg bg-desk sm:w-28 ${
-          misfit ? 'opacity-45 grayscale' : ''
-        }`}
-      >
-        <ProductArt specs={specs} appearance={shown.appearance} />
-      </div>
-      <div className="min-w-0 flex-1 py-0.5">
+      <ProductTile
+        specs={specs}
+        appearance={shown.appearance}
+        className={misfit ? 'opacity-45 grayscale' : ''}
+      />
+      <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-3.5">
         <h3 className={`font-semibold ${misfit ? 'text-muted' : ''}`}>
           {misfit ? (
             shown.productName
@@ -150,7 +151,7 @@ function Product({
             {misfitText(misfit, kit!.specs)}
           </p>
         ) : (
-          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5 pt-2">
             <p className="text-sm tabular-nums">
               <span className="font-semibold">{formatVnd(offer.priceVnd)}</span>
               {offer.unit}
@@ -167,7 +168,7 @@ function Product({
                       aria-label={nameOf(option)}
                       aria-current={option === picked ? 'true' : undefined}
                       title={option.variantName ?? undefined}
-                      className="block size-7 rounded-lg ring-1 ring-ink/25 ring-offset-2 ring-offset-tile aria-[current=true]:ring-2 aria-[current=true]:ring-ink"
+                      className="block size-7 rounded-lg ring-1 ring-ink/25 ring-offset-2 ring-offset-white aria-[current=true]:ring-2 aria-[current=true]:ring-ink"
                       style={{ background: option.appearance.base }}
                     />
                   </li>

@@ -41,42 +41,47 @@ async function OrderDetail({ params }: { params: Props['params'] }) {
   const canBeCancelled = isAwaitingPayment || order.status === 'placed';
 
   return (
-    <article className="pt-8">
-      {/* A late transfer can still bring an expired order back. */}
-      {(isAwaitingPayment || order.status === 'expired') && (
-        <RefreshWhileWaiting />
-      )}
-      <p className="text-muted">
-        Đặt {/* The Vietnamese format starts with "lúc". */}
-        <time dateTime={order.placedAt}>{formatDateTime(order.placedAt)}</time>
-      </p>
-      <div role="status">
-        <h1 className="mt-1 text-4xl font-extrabold tracking-tight">
-          {headline(order)}
-        </h1>
-        <p className="mt-3 max-w-prose">{explanation(order)}</p>
-        {order.refundDueVnd > 0 && (
-          <p className="mt-3 max-w-prose font-medium">
-            Shop đã nhận {formatVnd(order.receivedVnd)} và cần hoàn lại bạn{' '}
-            {formatVnd(order.refundDueVnd)}. Shop sẽ gọi số{' '}
-            {order.contact.phone} để hỏi tài khoản nhận.
-          </p>
+    <article className="bleed">
+      <div
+        className="bleed py-10 lg:py-14"
+        style={{ background: statusColours[order.status] }}
+      >
+        {/* A late transfer can still bring an expired order back. */}
+        {(isAwaitingPayment || order.status === 'expired') && (
+          <RefreshWhileWaiting />
         )}
-        {order.refundedVnd > 0 && (
-          <p className="mt-3 max-w-prose font-medium">
-            Shop đã chuyển lại bạn {formatVnd(order.refundedVnd)}.
-          </p>
-        )}
-      </div>
-      {payment && (
-        <>
-          <p className="mt-3">
+        <div role="status">
+          <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">
+            {headline(order)}
+          </h1>
+          <p className="mt-3 max-w-prose">{explanation(order)}</p>
+          {order.refundDueVnd > 0 && (
+            <p className="mt-3 max-w-prose font-medium">
+              Shop đã nhận {formatVnd(order.receivedVnd)} và cần hoàn lại bạn{' '}
+              {formatVnd(order.refundDueVnd)}. Shop sẽ gọi số{' '}
+              {order.contact.phone} để hỏi tài khoản nhận.
+            </p>
+          )}
+          {order.refundedVnd > 0 && (
+            <p className="mt-3 max-w-prose font-medium">
+              Shop đã chuyển lại bạn {formatVnd(order.refundedVnd)}.
+            </p>
+          )}
+        </div>
+        {payment && (
+          <p className="mt-3 font-medium">
             Shop giữ hàng cho bạn đến {formatTime(payment.expiresAt)}
             <Countdown until={payment.expiresAt} />.
           </p>
-          <PaymentPanel orderId={order.id} payment={payment} />
-        </>
-      )}
+        )}
+        <p className="mt-5 text-sm">
+          Đặt {/* The Vietnamese format starts with "lúc". */}
+          <time dateTime={order.placedAt}>
+            {formatDateTime(order.placedAt)}
+          </time>
+        </p>
+      </div>
+      {payment && <PaymentPanel orderId={order.id} payment={payment} />}
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_24rem] lg:gap-16">
         <OrderLines order={order} />
@@ -114,6 +119,17 @@ async function OrderDetail({ params }: { params: Props['params'] }) {
     </article>
   );
 }
+
+/** The same light colours as the mats, so dark text stays readable on all. */
+const statusColours: Record<Order['status'], string> = {
+  'awaiting-payment': '#f7c15e',
+  placed: '#8fd0b0',
+  shipping: '#a9cbfb',
+  delivered: '#8fd0b0',
+  returned: '#d3dbe6',
+  expired: '#d3dbe6',
+  cancelled: '#d3dbe6',
+};
 
 function headline(order: Order): ReactNode {
   // Browsers may otherwise break the line after the dash in the code.

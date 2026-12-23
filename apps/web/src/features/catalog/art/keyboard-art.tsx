@@ -2,6 +2,7 @@ import type { Appearance, Layout } from '@shop/contracts';
 import type { ReactNode } from 'react';
 import { darken, legendOn, lighten } from './colour';
 import { keyboardLayouts, type Key } from './layouts';
+import { keycapRole } from './solids';
 
 const UNIT = 54;
 const GAP = 4;
@@ -157,96 +158,6 @@ export function SwitchStem({
   );
 }
 
-/** A kit ships without switches, so the empty sockets show. */
-export function KitArt({
-  layout,
-  colours,
-  className,
-}: {
-  layout: Layout;
-  colours: Appearance;
-  className?: string;
-}) {
-  return (
-    <KeyboardCase
-      layout={layout}
-      colours={colours}
-      plate={colours.detail}
-      className={className}
-    >
-      <Sockets keys={keyboardLayouts[layout].keys} />
-    </KeyboardCase>
-  );
-}
-
-/**
- * The Enter corner of a keycap set, where all three of its colours meet.
- * Lists show many of these, so keys of one colour share a single path.
- */
-export function KeycapSetArt({
-  layout: layoutName,
-  colours,
-  className,
-}: {
-  layout: Layout;
-  colours: Appearance;
-  className?: string;
-}) {
-  const layout = keyboardLayouts[layoutName];
-  const visibleUnits = 8;
-  const left = layout.width - visibleUnits + 0.25;
-  const keys = layout.keys.filter((key) => key.x + key.width > left);
-  const height = (visibleUnits * 3) / 4;
-
-  return (
-    <svg
-      viewBox={[
-        left * UNIT,
-        ((layout.height - height) / 2) * UNIT,
-        visibleUnits * UNIT,
-        height * UNIT,
-      ].join(' ')}
-      className={className}
-      aria-hidden="true"
-    >
-      {(['base', 'detail', 'accent'] as const).map((role) => {
-        const group = keys.filter((key) => keycapRole(key) === role);
-        const boxes = group.map(keycapBox);
-        const colour = colours[role];
-        return (
-          <g key={role} fill={legendOn(colour)} fontWeight={600}>
-            <path
-              d={boxes
-                .map((box) =>
-                  roundedRect(box.x, box.y, box.width, box.height, 7),
-                )
-                .join('')}
-              fill={darken(colour, 20)}
-            />
-            <path
-              d={boxes
-                .map((box) =>
-                  roundedRect(
-                    box.x + 5,
-                    box.y + 2,
-                    box.width - 10,
-                    box.height - 13,
-                    6,
-                  ),
-                )
-                .join('')}
-              fill={lighten(colour, 10)}
-            />
-            {group.map((key) => (
-              <Legend key={key.code} keyDef={key} />
-            ))}
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
 /** A single keycap, for keyboards whose keys move on their own. */
 export function Keycap({
   keyDef,
@@ -294,16 +205,6 @@ function Legend({ keyDef }: { keyDef: Key }) {
   );
 }
 
-/** Letters, digits, punctuation and space share a colour; the rest are modifiers. */
-function keycapRole(key: Key): keyof Appearance {
-  if (key.code === 'Escape' || key.code === 'Enter') return 'accent';
-  return /^(Key|Digit|Minus|Equal|Bracket|Semicolon|Quote|Comma|Period|Slash|Space)/.test(
-    key.code,
-  )
-    ? 'base'
-    : 'detail';
-}
-
 function keycapBox(key: Key) {
   return {
     x: key.x * UNIT + GAP / 2,
@@ -311,18 +212,4 @@ function keycapBox(key: Key) {
     width: key.width * UNIT - GAP,
     height: UNIT - GAP,
   };
-}
-
-function roundedRect(
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  r: number,
-): string {
-  const corner = (dx: number, dy: number) => `a${r} ${r} 0 0 1 ${dx} ${dy}`;
-  return (
-    `M${x + r} ${y}h${width - 2 * r}${corner(r, r)}v${height - 2 * r}${corner(-r, r)}` +
-    `h${2 * r - width}${corner(-r, -r)}v${2 * r - height}${corner(r, -r)}z`
-  );
 }

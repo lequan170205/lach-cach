@@ -3,6 +3,7 @@
 import type { Part, Stock } from '@shop/contracts';
 import { useSearchParams } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { ColourStrip } from '@/features/catalog/art/colour-strip';
 import { formatVnd } from '@/shared/format';
 import {
   billOf,
@@ -14,6 +15,7 @@ import {
   toOptions,
   type Picks,
 } from '../build';
+import { featuredBuilds, type FeaturedBuild } from '../featured';
 import { BillCard } from './bill-card';
 import { Board } from './board';
 import { PartPicker, sections } from './part-picker';
@@ -56,16 +58,25 @@ export function Builder({ parts, stock }: { parts: Part[]; stock: Stock }) {
         </p>
       )}
       {/* On a phone everything is one column and the board stays on top. */}
-      <div className="mt-4 flex flex-col gap-y-4 lg:mt-8 lg:grid lg:grid-cols-[1.35fr_1fr] lg:items-start lg:gap-x-14">
+      <div className="mt-4 flex flex-col gap-y-4 lg:mt-8 lg:grid lg:grid-cols-[1.4fr_1fr] lg:items-start lg:gap-x-12">
         <div className="contents lg:sticky lg:top-3 lg:block">
           <Board
             build={build}
             empty={<EmptyDesk action={helpMe('Ráp giúp tôi một bộ')} />}
-            actions={kit && helpMe('Ráp giúp tôi bộ khác')}
+            actions={
+              kit ? (
+                helpMe('Ráp giúp tôi bộ khác')
+              ) : (
+                <ReadyMade
+                  builds={featuredBuilds(parts, stock)}
+                  onPick={pick}
+                />
+              )
+            }
           />
           <BillCard build={build} bill={bill} />
         </div>
-        <div className="order-3 grid gap-12 pt-4 lg:pt-0">
+        <div className="order-3 grid gap-14 pt-4 lg:pt-0">
           <PartPicker
             kind="keyboard-kit"
             options={options['keyboard-kit']}
@@ -107,9 +118,41 @@ export function Builder({ parts, stock }: { parts: Part[]; stock: Stock }) {
 
 function EmptyDesk({ action }: { action: ReactNode }) {
   return (
-    <div className="flex size-full flex-col items-center justify-center gap-4 rounded-2xl border-2 border-dashed border-line p-4 text-center">
-      <p className="font-medium">Chọn một kit để bắt đầu</p>
+    <div className="flex size-full flex-col items-center justify-center gap-4 text-center">
+      <p className="text-xl font-bold sm:text-2xl">Chọn một kit để bắt đầu</p>
       {action}
+    </div>
+  );
+}
+
+/** Whole keyboards to start from, for whoever does not know where to begin. */
+function ReadyMade({
+  builds,
+  onPick,
+}: {
+  builds: FeaturedBuild[];
+  onPick: (picks: Picks) => void;
+}) {
+  if (builds.length === 0) return null;
+  return (
+    <div>
+      <p id="ready-made" className="font-medium">
+        Hoặc bắt đầu từ một bộ shop đã phối sẵn
+      </p>
+      <ul aria-labelledby="ready-made" className="mt-3 flex flex-wrap gap-2">
+        {builds.map(({ name, picks, keycaps }) => (
+          <li key={name}>
+            <button
+              type="button"
+              onClick={() => onPick(picks)}
+              className="keycap flex min-h-11 cursor-pointer items-center gap-2.5 px-3 text-sm font-medium"
+            >
+              <ColourStrip {...keycaps} />
+              {name}
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

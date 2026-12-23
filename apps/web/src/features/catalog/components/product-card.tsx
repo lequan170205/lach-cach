@@ -1,8 +1,26 @@
-import type { ProductSummary } from '@shop/contracts';
+import type { Part, ProductSummary } from '@shop/contracts';
 import Link from 'next/link';
 import { formatVnd } from '@/shared/format';
+import { matOf } from '../art/mat';
 import { ProductArt } from '../art/product-art';
 import { specHeadline } from '../labels';
+
+/** The builder's view of a product, cut down to what a card shows. */
+export function summaryOf({
+  slug,
+  name,
+  brand,
+  specs,
+  variants,
+}: Part): ProductSummary {
+  const prices = variants.map(({ priceVnd }) => priceVnd);
+  const priceFromVnd = Math.min(...prices);
+  return {
+    ...{ slug, name, brand, specs, priceFromVnd },
+    hasPriceRange: Math.max(...prices) > priceFromVnd,
+    appearances: variants.map(({ appearance }) => appearance),
+  };
+}
 
 export function ProductCard({ product }: { product: ProductSummary }) {
   const [appearance] = product.appearances;
@@ -11,13 +29,18 @@ export function ProductCard({ product }: { product: ProductSummary }) {
 
   return (
     <article className="group relative">
-      <div className="aspect-[4/3] overflow-hidden rounded-xl bg-tile transition-colors group-hover:bg-white">
-        {appearance && (
-          <ProductArt specs={product.specs} appearance={appearance} />
-        )}
-      </div>
-      <div className="mt-3 flex items-start justify-between gap-4">
-        <h3 className="text-lg leading-snug font-semibold">
+      {appearance && (
+        <div
+          className="aspect-[4/3] overflow-hidden rounded-xl"
+          style={{ background: matOf(appearance) }}
+        >
+          <div className="size-full transition-transform duration-300 ease-out group-hover:scale-[1.04] motion-reduce:transition-none">
+            <ProductArt specs={product.specs} appearance={appearance} />
+          </div>
+        </div>
+      )}
+      <div className="mt-3 flex flex-wrap items-start justify-between gap-x-4">
+        <h3 className="leading-snug font-semibold sm:text-lg">
           <Link
             href={`/san-pham/${product.slug}`}
             className="after:absolute after:inset-0"
@@ -48,7 +71,7 @@ export function ProductCard({ product }: { product: ProductSummary }) {
 }
 
 export const productGrid =
-  'grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3';
+  'grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-3';
 
 export function ProductGridSkeleton({ count }: { count: number }) {
   return (

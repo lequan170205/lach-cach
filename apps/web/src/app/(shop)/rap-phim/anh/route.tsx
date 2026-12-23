@@ -8,6 +8,7 @@ import { titleOf } from '@/features/builder/describe';
 import { listParts } from '@/features/catalog/api';
 import { BuildArt } from '@/features/catalog/art/build-art';
 import { caseSize } from '@/features/catalog/art/keyboard-art';
+import { matOf } from '@/features/catalog/art/mat';
 import { showcase } from '@/features/catalog/art/showcase';
 
 const size = { width: 1200, height: 630 };
@@ -64,7 +65,7 @@ export async function GET(request: NextRequest) {
         width: '100%',
         height: '100%',
         padding: '44px 80px 52px',
-        background: '#e4e9ef',
+        background: matOf(kit?.appearance ?? showcase.body),
         color: '#17233a',
         fontFamily: 'Archivo, Archivo Vietnamese',
       }}

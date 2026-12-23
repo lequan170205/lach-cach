@@ -7,7 +7,11 @@ import {
   productGrid,
   ProductGridSkeleton,
 } from '@/features/catalog/components/product-card';
-import { ProductFilters } from '@/features/catalog/components/product-filters';
+import {
+  KindTabs,
+  ProductFilters,
+  SortLinks,
+} from '@/features/catalog/components/product-filters';
 import { listHref, parseSearchParams } from '@/features/catalog/search-params';
 import type { RawSearchParams } from '@/shared/search-params';
 
@@ -21,10 +25,12 @@ export const metadata: Metadata = {
 export default function ProductsPage({ searchParams }: PageProps<'/san-pham'>) {
   return (
     <>
-      <h1 className="pt-8 text-4xl font-extrabold tracking-tight">Sản phẩm</h1>
+      <h1 className="pt-8 text-4xl font-extrabold tracking-tight sm:text-5xl lg:pt-12">
+        Sản phẩm
+      </h1>
       <Suspense
         fallback={
-          <div className="mt-8 lg:pl-[21rem]">
+          <div className="mt-24 lg:pl-[16rem]">
             <ProductGridSkeleton count={6} />
           </div>
         }
@@ -45,15 +51,23 @@ async function ProductResults({
   const lastPage = Math.max(1, Math.ceil(total / query.pageSize));
 
   return (
-    <div className="mt-8 grid gap-10 lg:grid-cols-[18rem_1fr] lg:gap-12">
+    <div className="mt-6 grid gap-x-12 gap-y-6 lg:grid-cols-[13rem_1fr] lg:gap-y-10">
+      <div className="lg:col-span-2">
+        <KindTabs query={query} />
+      </div>
       <aside aria-label="Bộ lọc">
         <ProductFilters query={query} brands={brands} />
       </aside>
       <div>
-        <p className="mb-5 text-sm text-muted" role="status">
-          {total} sản phẩm
-          {query.q && ` khớp với “${query.q}”`}
-        </p>
+        <div className="mb-6 flex items-baseline justify-between gap-6 lg:border-t-2 lg:border-ink lg:pt-1.5">
+          <p className="py-1.5" role="status">
+            {total} sản phẩm
+            {query.q && ` khớp với “${query.q}”`}
+          </p>
+          <ul aria-label="Sắp xếp" className="hidden gap-x-6 text-sm lg:flex">
+            <SortLinks query={query} />
+          </ul>
+        </div>
         {items.length === 0 ? (
           <div className="rounded-xl bg-tile p-8">
             <p className="text-lg font-semibold">Không có sản phẩm nào khớp</p>

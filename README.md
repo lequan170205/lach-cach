@@ -51,6 +51,7 @@ apps/
 packages/
   contracts/              Schema Zod dùng chung cho API và web
 docs/adr/                 Lý do của các quyết định kiến trúc
+DESIGN.md                 Quy tắc giao diện: màu, chữ, nút, bố cục
 ```
 
 `@shop/contracts` là nguồn duy nhất cho hình dạng dữ liệu qua HTTP: API kiểm tra query bằng schema này, web kiểm tra response bằng chính schema đó.

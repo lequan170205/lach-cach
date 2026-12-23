@@ -4,6 +4,8 @@ import { z } from 'zod';
 const envSchema = z
   .object({
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+    /** The commit that the image was built from. */
+    VERSION: z.string().default('development'),
     PORT: z.coerce.number().int().positive().default(4000),
     /**
      * Shared with the web server. Set it wherever anyone else can reach the API;

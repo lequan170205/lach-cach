@@ -25,10 +25,7 @@ services:
       start_interval: 1s
 
   release:
-    build: &build
-      context: .
-      target: api
-    image: lach-cach-api
+    image: &image ghcr.io/lequan170205/lach-cach-api:latest
     command: ['npm', 'run', 'release']
     environment: &environment
       DATABASE_URL: postgres://shop:${POSTGRES_PASSWORD:?}@postgres:5432/shop
@@ -42,8 +39,7 @@ services:
 
   api:
     <<: *defaults
-    build: *build
-    image: lach-cach-api
+    image: *image
     environment: *environment
     init: true
     # For the tunnel, which runs on this machine and is the only way in.
@@ -52,6 +48,20 @@ services:
     depends_on:
       release:
         condition: service_completed_successfully
+
+  # Installs new versions. It asks for them, so nobody needs a way in.
+  updater:
+    <<: *defaults
+    image: docker:29-cli
+    init: true
+    working_dir: /server
+    command: ['sh', '-c', 'while sleep 60; do sh deploy/update.sh; done']
+    volumes:
+      - .:/server:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      api:
+        condition: service_healthy
 
 volumes:
   postgres-data:

@@ -26,6 +26,11 @@ FROM node:22-alpine AS api
 ENV NODE_ENV=production PORT=4000
 WORKDIR /app
 COPY --from=build-api /out ./
+# Tells the server and /health which commit this is.
+ARG VERSION=development
+ENV VERSION=$VERSION
+LABEL org.opencontainers.image.revision=$VERSION \
+  org.opencontainers.image.source=https://github.com/lequan170205/lach-cach
 USER node
 EXPOSE 4000
 HEALTHCHECK --interval=10s --start-period=20s --start-interval=1s \

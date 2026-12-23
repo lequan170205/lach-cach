@@ -8,6 +8,14 @@ on:
 permissions:
   contents: read
 
+# Releases go out one after the other, never an older one last.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGE: ghcr.io/lequan170205/lach-cach-api
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -43,25 +51,79 @@ jobs:
       - run: pnpm --filter @shop/web test:e2e
 
   images:
-    runs-on: ubuntu-latest
+    # The server has an ARM processor too, so it gets the very image tested here.
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
-      - run: docker compose up -d --build --wait
+        with:
+          fetch-depth: 0
+      - name: Run the whole shop
+        run: docker compose up -d --build --wait
       - name: Read from the database through both containers
         run: curl -fsS http://localhost:3000/products/steady-red | grep -c 'Steady Red'
       - name: Draw a preview image with the bundled fonts
         run: curl -fsS http://localhost:3000/builder/image | file - | grep -q PNG
+      # A change to the web app alone keeps the version, and the backend running.
+      - name: Find the last commit that changed the backend
+        id: version
+        run: |
+          version=$(git log -1 --format=%H -- apps/api packages Dockerfile .dockerignore \
+            package.json pnpm-lock.yaml pnpm-workspace.yaml)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Build the image for the server
+        run: docker build --target api --build-arg VERSION=${{ steps.version.outputs.version }} -t $IMAGE .
       - name: Run the backend alone, as on the server
         run: |
           for name in API_KEY BANK_WEBHOOK_SECRET POSTGRES_PASSWORD; do
             echo "$name=$(openssl rand -hex 32)"
           done > .env
-          docker compose -f compose.server.yaml up -d --build --wait
+          docker compose -f compose.server.yaml up -d --wait api
           . ./.env
           curl -fsS -H "X-Api-Key: $API_KEY" http://localhost:4000/products/steady-red
+          curl -fsS http://localhost:4000/health | grep ${{ steps.version.outputs.version }}
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:4000/products)" = 403
           docker compose -f compose.server.yaml exec -T api node dist/cli/staff.js add mai@example.com Mai admin | grep -q Added
+      - if: github.event_name == 'push'
+        name: Store the tested image
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          docker tag $IMAGE $IMAGE:${{ steps.version.outputs.version }}
+          docker push $IMAGE:${{ steps.version.outputs.version }}
       - if: failure()
         run: |
           docker compose logs
           docker compose -f compose.server.yaml logs
+
+  # The server looks for a new `latest` every minute and installs it by itself.
+  # This job is green once it has, and Vercel then shows the new web app.
+  deploy:
+    if: github.event_name == 'push'
+    needs: [check, images]
+    runs-on: ubuntu-latest
+    environment:
+      name: backend
+      url: https://lach-cach-api.velora-app.me/health
+    permissions:
+      packages: write
+    env:
+      VERSION: ${{ needs.images.outputs.version }}
+    steps:
+      - name: Release the tested image
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          docker buildx imagetools create --tag $IMAGE:latest $IMAGE:$VERSION
+      - name: Wait until the server runs it
+        timeout-minutes: 10
+        run: |
+          until curl -s https://lach-cach-api.velora-app.me/health | grep $VERSION; do
+            sleep 10
+          done

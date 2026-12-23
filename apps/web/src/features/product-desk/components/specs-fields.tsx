@@ -165,6 +165,12 @@ export function SpecsFields({
         </div>
       );
     }
+    case 'service':
+      return (
+        <p className="mt-3 text-sm text-muted">
+          The builder offers this together with a kit.
+        </p>
+      );
   }
 }
 

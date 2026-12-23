@@ -48,6 +48,8 @@ export function looksOf(
       return colours;
     case 'keycap-set':
       return `${specs.profile} ${shownLayout(specs.layouts)} ${colours}`;
+    case 'service':
+      return colours;
   }
 }
 

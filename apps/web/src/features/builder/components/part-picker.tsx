@@ -1,96 +1,179 @@
-import type { ProductKind, Stock } from '@shop/contracts';
-import type { MouseEvent } from 'react';
+'use client';
+
+import type { PartKind, Stock } from '@shop/contracts';
+import { useState } from 'react';
 import { ProductTile } from '@/features/catalog/art/product-art';
 import { layoutLabels, specHeadline } from '@/features/catalog/labels';
+import { shapeOf } from '@/features/model/kits';
+import { setupOf } from '@/features/sound/setup';
+import { useListen } from '@/features/sound/use-listen';
 import { formatVnd } from '@/shared/format';
 import {
-  builderHref,
   misfitOf,
+  OWN,
   purchaseOf,
+  slots,
   switchesNeeded,
   type AnyOption,
+  type Build,
   type Misfit,
   type Option,
   type Picks,
+  type Step,
 } from '../build';
 import { misfitText, nameOf } from '../describe';
+import { filters, narrow } from '../filters';
+import type { LinkTo } from './builder';
 
 export const sections = {
-  'keyboard-kit': { id: 'kit', heading: 'Kit', wanted: 'a kit' },
-  switch: { id: 'switch', heading: 'Switches', wanted: 'switches' },
-  'keycap-set': { id: 'keycap', heading: 'Keycaps', wanted: 'keycaps' },
+  'keyboard-kit': {
+    ...{ heading: 'Kit', wanted: 'a kit', other: 'another kit' },
+    step: 'kit',
+  },
+  switch: {
+    ...{ heading: 'Switches', wanted: 'switches', other: 'other switches' },
+    step: 'switches',
+  },
+  'keycap-set': {
+    ...{ heading: 'Keycaps', wanted: 'keycaps', other: 'other keycaps' },
+    step: 'keycaps',
+  },
 } as const satisfies Record<
-  ProductKind,
-  { id: string; heading: string; wanted: string }
+  PartKind,
+  { heading: string; wanted: string; other: string; step: Step }
 >;
+
+/** Until there is a kit, all switches are heard in this one. */
+const kitToHear: Pick<Option<'keyboard-kit'>, 'slug' | 'specs'> = {
+  slug: 'qwertykeys-neo65',
+  specs: {
+    ...{ kind: 'keyboard-kit', layout: '65', mount: 'gasket' },
+    ...{ caseMaterial: 'aluminium', switchPins: 5, wireless: true },
+  },
+};
 
 export function PartPicker({
   kind,
   options,
-  kit,
-  chosen,
+  build,
   picks,
   stock,
-  onPick,
+  linkTo,
 }: {
-  kind: ProductKind;
+  kind: PartKind;
   options: AnyOption[];
-  kit: Option<'keyboard-kit'> | null;
-  chosen: AnyOption | null;
+  build: Build;
   picks: Picks;
   stock: Stock;
-  onPick: (picks: Picks) => void;
+  linkTo: LinkTo;
 }) {
-  const { id, heading } = sections[kind];
-  const products = [...Map.groupBy(options, ({ slug }) => slug).values()].map(
-    (variants) => ({ variants, misfit: misfitWith(kit, variants[0]!) }),
+  const { kit } = build;
+  const { heading, step } = sections[kind];
+  const chosen = build[slots.find(([each]) => each === kind)![1]];
+  const [chosenFilters, setChosenFilters] = useState<ReadonlySet<string>>(
+    new Set(),
   );
+  const [isCheapestFirst, setIsCheapestFirst] = useState(false);
+  const listen = useListen();
+
+  const products = [
+    ...Map.groupBy(narrow(options, kind, chosenFilters), ({ slug }) => slug)
+      .values()
+      .map((variants) => ({ variants, misfit: misfitWith(kit, variants[0]!) })),
+  ];
   // What fits comes first, or a phone would show nothing but locked parts.
   products.sort(
-    (a, b) => Number(a.misfit !== null) - Number(b.misfit !== null),
+    (a, b) =>
+      Number(a.misfit !== null) - Number(b.misfit !== null) ||
+      (isCheapestFirst
+        ? offerOf(a.variants[0]!, kit, stock).priceVnd -
+          offerOf(b.variants[0]!, kit, stock).priceVnd
+        : 0),
   );
 
+  const toggle = (id: string) => {
+    const next = new Set(chosenFilters);
+    if (!next.delete(id)) next.add(id);
+    setChosenFilters(next);
+  };
+
   return (
-    // Below the sticky board on a phone.
-    <section
-      id={id}
-      aria-labelledby={`${id}-heading`}
-      className="scroll-mt-44 sm:scroll-mt-72 lg:scroll-mt-6"
-    >
-      <h2
-        id={`${id}-heading`}
-        className="text-2xl font-extrabold tracking-tight"
+    <section aria-labelledby="picker">
+      <div className="flex items-center justify-between gap-4">
+        <h2 id="picker" className="text-xl font-bold">
+          {heading}
+        </h2>
+        <button
+          type="button"
+          aria-pressed={isCheapestFirst}
+          onClick={() => setIsCheapestFirst(!isCheapestFirst)}
+          className={`${filterStyle} text-sm`}
+        >
+          Cheapest first
+        </button>
+      </div>
+      <p className="text-sm text-muted">{ruleFor(kind, kit)}</p>
+      <div
+        role="group"
+        aria-label={`Filter ${heading.toLowerCase()}`}
+        className="-mx-5 mt-1.5 flex gap-x-4 overflow-x-auto px-5 text-sm whitespace-nowrap [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
       >
-        {heading}
-      </h2>
-      <p className="mt-1 text-sm text-muted">{ruleFor(kind, kit)}</p>
-      <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-2">
+        {filters[kind].map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={chosenFilters.has(id)}
+            onClick={() => toggle(id)}
+            className={filterStyle}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {products.length === 0 && (
+        <p className="mt-6">
+          Nothing matches all of this.{' '}
+          <button
+            type="button"
+            onClick={() => setChosenFilters(new Set())}
+            className="cursor-pointer font-medium underline underline-offset-4"
+          >
+            Clear the filters
+          </button>
+        </p>
+      )}
+      <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-2">
         {products.map(({ variants, misfit }) => (
           <Product
             key={variants[0]!.slug}
-            variants={variants}
-            misfit={misfit}
-            kit={kit}
-            chosen={chosen}
-            stock={stock}
-            linkTo={(option) => {
-              const next = { ...picks, [kind]: option.id };
-              return {
-                // Works as a plain link until the scripts have loaded.
-                href: builderHref(next),
-                onClick: (event: MouseEvent) => {
-                  if (event.metaKey || event.ctrlKey || event.shiftKey) return;
-                  event.preventDefault();
-                  onPick(next);
-                },
-              };
-            }}
+            {...{ variants, misfit, kit, chosen, stock, listen }}
+            linkTo={(option) => linkTo({ ...picks, [kind]: option.id }, step)}
           />
         ))}
       </ul>
+      {kind !== 'keyboard-kit' && (
+        <p className="mt-6 border-t border-line pt-4">
+          {build.own.includes(kind) ? (
+            <>
+              You use your own {heading.toLowerCase()}. Pick one above to buy a
+              set instead.
+            </>
+          ) : (
+            <a
+              {...linkTo({ ...picks, [kind]: OWN }, step)}
+              className="font-medium underline underline-offset-4"
+            >
+              I already have {heading.toLowerCase()}
+            </a>
+          )}
+        </p>
+      )}
     </section>
   );
 }
+
+const filterStyle =
+  'inline-flex min-h-11 cursor-pointer items-center text-muted decoration-2 underline-offset-4 hover:underline aria-pressed:font-semibold aria-pressed:text-ink aria-pressed:underline';
 
 function Product({
   variants,
@@ -98,6 +181,7 @@ function Product({
   kit,
   chosen,
   stock,
+  listen,
   linkTo,
 }: {
   variants: AnyOption[];
@@ -105,10 +189,8 @@ function Product({
   kit: Option<'keyboard-kit'> | null;
   chosen: AnyOption | null;
   stock: Stock;
-  linkTo: (option: AnyOption) => {
-    href: string;
-    onClick: (event: MouseEvent) => void;
-  };
+  listen: ReturnType<typeof useListen>;
+  linkTo: (option: AnyOption) => ReturnType<LinkTo>;
 }) {
   const picked = variants.find(({ id }) => id === chosen?.id);
   const shown =
@@ -117,6 +199,10 @@ function Product({
     variants[0]!;
   const { specs } = shown;
   const offer = offerOf(shown, kit, stock);
+  const setup =
+    specs.kind === 'switch' && !misfit
+      ? setupOf(kit ?? kitToHear, shown.slug)
+      : null;
 
   return (
     <li
@@ -135,6 +221,23 @@ function Product({
         sizes="(min-width: 40rem) 20rem, 50vw"
         className={misfit ? 'opacity-45 grayscale' : ''}
       />
+      {setup && (
+        <button
+          type="button"
+          aria-label={`Listen to ${shown.productName}`}
+          aria-pressed={listen.playing === setup.id}
+          onClick={() => listen.play(setup)}
+          className="keycap absolute top-2 right-2 z-10 grid size-11 cursor-pointer place-items-center"
+        >
+          <svg viewBox="0 0 20 20" className="size-5" aria-hidden="true">
+            <path d="M3 7.5h3l4.5-4v13L6 12.5H3z" fill="currentColor" />
+            <path
+              d="M13 7a4.2 4.2 0 0 1 0 6M15.3 4.7a7.5 7.5 0 0 1 0 10.6"
+              className="fill-none stroke-current stroke-[1.6]"
+            />
+          </svg>
+        </button>
+      )}
       <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-3.5">
         <h3 className={`font-semibold ${misfit ? 'text-muted' : ''}`}>
           {misfit ? (
@@ -151,6 +254,11 @@ function Product({
           )}
         </h3>
         <p className="text-sm text-muted">{specHeadline(specs)}</p>
+        {specs.kind === 'keyboard-kit' && (
+          <p className="text-sm text-muted tabular-nums">
+            {sizeOf(shown.slug, specs)}
+          </p>
+        )}
         {misfit ? (
           <p className="mt-1.5 text-sm font-medium">
             {misfitText(misfit, kit!.specs)}
@@ -194,6 +302,11 @@ const misfitWith = (
 ): Misfit | null =>
   kit && specs.kind !== 'keyboard-kit' ? misfitOf(kit.specs, specs) : null;
 
+const sizeOf = (slug: string, specs: Option<'keyboard-kit'>['specs']) => {
+  const { width, depth } = shapeOf(slug, specs);
+  return `${Math.round(width)} × ${Math.round(depth)} mm`;
+};
+
 /** What it costs, once the kit is known for all the switches it takes. */
 function offerOf(
   option: AnyOption,
@@ -214,10 +327,7 @@ function offerOf(
   };
 }
 
-function ruleFor(
-  kind: ProductKind,
-  kit: Option<'keyboard-kit'> | null,
-): string {
+function ruleFor(kind: PartKind, kit: Option<'keyboard-kit'> | null): string {
   switch (kind) {
     case 'keyboard-kit':
       return 'The body of the keyboard. The kit decides how many keys you get and which switches fit.';

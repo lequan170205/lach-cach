@@ -1,5 +1,5 @@
 import {
-  PRODUCT_KINDS,
+  PART_KINDS,
   PRODUCT_SORTS,
   type ListProductsQuery,
   type ProductList,
@@ -38,7 +38,7 @@ export function KindTabs({ query }: Pick<Props, 'query'>) {
   return (
     <nav aria-label="Product type">
       <ul className="grid grid-cols-2 gap-1.5 whitespace-nowrap min-[400px]:flex sm:gap-2">
-        {[undefined, ...PRODUCT_KINDS].map((kind) => (
+        {[undefined, ...PART_KINDS].map((kind) => (
           <li key={kind ?? 'all'}>
             <Link
               href={listHref(query, { kind, brand: undefined })}

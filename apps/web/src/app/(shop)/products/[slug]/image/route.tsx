@@ -11,6 +11,7 @@ import {
   KitDrawing,
 } from '@/features/catalog/art/product-drawing';
 import { pictureOf } from '@/features/catalog/art/pictures';
+import { ServiceArt } from '@/features/catalog/art/service-art';
 import { SwitchArt } from '@/features/catalog/art/switch-art';
 import { shareImage } from '@/features/catalog/share-image';
 
@@ -49,5 +50,7 @@ function draw(slug: string, specs: ProductSpecs, colours: Appearance) {
           blank
         />
       );
+    case 'service':
+      return <ServiceArt colours={colours} />;
   }
 }

@@ -1,7 +1,15 @@
 import type { Order } from '@shop/contracts';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
+import {
+  guideHref,
+  picksFrom,
+  servicesIn,
+  toOptions,
+} from '@/features/builder/build';
+import { listParts } from '@/features/catalog/api';
 import { Countdown } from '@/features/payment/components/countdown';
 import { PaymentPanel } from '@/features/payment/components/payment-panel';
 import { RefreshWhileWaiting } from '@/features/payment/components/refresh-while-waiting';
@@ -85,7 +93,12 @@ async function OrderDetail({ params }: { params: Props['params'] }) {
       {payment && <PaymentPanel orderId={order.id} payment={payment} />}
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_24rem] lg:gap-16">
-        <OrderLines order={order} />
+        <div>
+          <OrderLines order={order} />
+          <Suspense>
+            <GuideLink order={order} />
+          </Suspense>
+        </div>
         <section>
           <h2 className="font-semibold">Ship to</h2>
           <address className="mt-3 leading-relaxed not-italic">
@@ -118,6 +131,29 @@ async function OrderDetail({ params }: { params: Props['params'] }) {
         </section>
       </div>
     </article>
+  );
+}
+
+/** For whoever builds it at home. */
+async function GuideLink({ order }: { order: Order }) {
+  if (order.status === 'cancelled' || order.status === 'expired') return null;
+  const parts = await listParts();
+  const skus = order.lines.map(({ sku }) => sku);
+  const isBuiltByUs = servicesIn(parts).some(({ sku }) => skus.includes(sku));
+  const picks = picksFrom(toOptions(parts), skus);
+  if (isBuiltByUs || !picks) return null;
+  return (
+    <p className="mt-8 rounded-xl bg-tile p-5">
+      <span className="block text-lg font-bold">
+        Everything there? Then build it.
+      </span>
+      <Link
+        href={guideHref(picks)}
+        className="mt-1 inline-flex min-h-11 items-center font-medium underline underline-offset-4"
+      >
+        Open the guide for this keyboard
+      </Link>
+    </p>
   );
 }
 

@@ -61,6 +61,8 @@ const LEGEND_PIXELS = 112;
 const EASE = 0.16;
 const KEY_EASE = 0.5;
 const DROP = 46;
+/** How far the layers are lifted when the keyboard is taken apart. */
+const LIFTED: Record<string, number> = { switches: 62, keycaps: 126 };
 
 type Moving = { now: number; aim: number };
 
@@ -82,6 +84,8 @@ export async function openScene(
   const falling = new Map<string, number>();
   const turn: Moving = { now: view.turn, aim: view.turn };
   const height: Moving = { now: view.height, aim: view.height };
+  const apart: Moving = { now: 0, aim: 0 };
+  let hasKeycaps = false;
   let request = 0;
   let last = 0;
 
@@ -103,12 +107,21 @@ export async function openScene(
 
     follow(turn, EASE, 0.05);
     follow(height, EASE, 0.05);
+    if (follow(apart, EASE * 0.7, 0.003)) {
+      studio.renderer.shadowMap.needsUpdate = true;
+    }
+    layers.forEach(({ layer }, name) => {
+      layer.object.position.y = (LIFTED[name] ?? 0) * apart.now;
+    });
     for (const [code, key] of keys) {
       if (!follow(key, KEY_EASE, 0.02)) continue;
       layers.forEach(({ layer }) => layer.setKey?.(code, key.now));
       studio.renderer.shadowMap.needsUpdate = true;
     }
-    cover(layers, layers.has('keycaps') && !falling.has('keycaps'));
+    cover(
+      layers,
+      layers.has('keycaps') && !falling.has('keycaps') && apart.now === 0,
+    );
     for (const [name, since] of falling) {
       const isDone = settle(layers.get(name)?.layer, time - since);
       if (isDone) falling.delete(name);
@@ -120,7 +133,11 @@ export async function openScene(
     if (size) {
       studio.look(
         { turn: turn.now, height: height.now },
-        { width: size.width, depth: size.depth, height: BUILT_HEIGHT },
+        {
+          width: size.width,
+          depth: size.depth,
+          height: BUILT_HEIGHT + LIFTED.keycaps! * apart.now,
+        },
       );
     }
     studio.render();
@@ -149,6 +166,8 @@ export async function openScene(
     }
   }
   let hasShown = false;
+  const light = () =>
+    shade(layers, hasKeycaps && apart.aim === 0, studio.scene.environment);
 
   return {
     show({ kit, switches, keycaps }: Build) {
@@ -190,7 +209,8 @@ export async function openScene(
           isFine: false,
         }),
       );
-      shade(layers, Boolean(keycaps), studio.scene.environment);
+      hasKeycaps = Boolean(keycaps);
+      light();
       hasShown = true;
       studio.renderer.shadowMap.needsUpdate = true;
       redraw();
@@ -211,7 +231,8 @@ export async function openScene(
       if (!shape || !frame) return null;
       const ray = new Raycaster();
       ray.setFromCamera(new Vector2(x * 2 - 1, 1 - y * 2), studio.camera);
-      const up = layers.has('keycaps') ? 14 : 8;
+      const top = layers.has('keycaps') ? 'keycaps' : 'switches';
+      const up = (top === 'keycaps' ? 14 : 8) + (LIFTED[top] ?? 0) * apart.now;
       const plane = new Plane(new Vector3(0, 1, 0), -up);
       const spot = new Vector3();
       frame.updateMatrixWorld();
@@ -233,6 +254,13 @@ export async function openScene(
     turnBy(degrees: number, up: number) {
       turn.aim += degrees;
       height.aim = Math.min(Math.max(height.aim + up, 8), 89);
+      redraw();
+    },
+
+    /** Lifts the keycaps and the switches off, or puts them back. */
+    takeApart(isApart: boolean) {
+      apart.aim = isApart ? 1 : 0;
+      light();
       redraw();
     },
 

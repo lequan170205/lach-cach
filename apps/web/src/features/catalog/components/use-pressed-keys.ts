@@ -24,7 +24,10 @@ export function usePressedKeys(
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     const isDown = event.type === 'keydown';
     // Whoever writes in the search box is not trying out the keyboard.
-    if (isDown && event.target instanceof HTMLInputElement) return;
+    const { target } = event;
+    const isWriting =
+      target instanceof HTMLInputElement && target.type !== 'checkbox';
+    if (isDown && isWriting) return;
     setKey(event.code, isDown);
   });
   useEffect(() => {

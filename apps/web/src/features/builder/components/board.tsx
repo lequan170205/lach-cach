@@ -1,30 +1,27 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { BuildArt } from '@/features/catalog/art/build-art';
 import { caseSize } from '@/features/catalog/art/keyboard-art';
-import { matOf } from '@/features/catalog/art/mat';
-import { LiveKeyboard } from '@/features/model/components/live-keyboard';
+import { LiveKeyboard, tool } from '@/features/model/components/live-keyboard';
 import { keyboardLayouts, layoutOf } from '@/features/model/layouts';
 import { Heard } from '@/features/sound/components/heard';
 import { setupOf } from '@/features/sound/setup';
 import { useKeySound } from '@/features/sound/use-key-sound';
+import { TypeLine } from '@/features/typing/components/type-line';
 import { modelOf, type Build } from '../build';
+import { stageSize } from './studio-frame';
 
 const largest = caseSize(keyboardLayouts.tkl).width;
 
-/** Before there is a kit to take the colour from. */
-const bareDesk = '#d3dbe6';
-
+/** The keyboard as far as it is chosen, to turn around, open, hear and type on. */
 export function Board({
   build: { kit, switches, keycaps },
   empty,
-  actions,
 }: {
   build: Build;
   /** Shown on the desk while there is no kit. */
   empty: ReactNode;
-  actions: ReactNode;
 }) {
   const setup = kit && switches && setupOf(kit, switches.slug, keycaps?.specs);
   const layout = kit && layoutOf(kit.slug, kit.specs.layout);
@@ -32,66 +29,90 @@ export function Board({
     setup,
     layout,
   );
+  const [isApart, setIsApart] = useState(false);
+  const [isTyping, setIsTyping] = useState(false);
 
+  if (!kit || !layout) return <div className={stageSize}>{empty}</div>;
   return (
     <>
-      <div
-        className="top-0 z-20 order-1 -mx-5 px-5 py-4 transition-colors duration-500 ease-out motion-reduce:transition-none sm:-mx-8 sm:px-8 lg:mx-0 lg:rounded-2xl lg:px-6 lg:py-8 max-lg:[@media(min-height:600px)]:sticky"
-        style={{ background: kit ? matOf(kit.appearance) : bareDesk }}
-      >
-        {kit && layout ? (
-          <LiveKeyboard
-            build={modelOf(kit, switches, keycaps)}
-            // A 60% really is smaller than the others.
-            sameScale
-            hasViews
-            pressed={pressed}
-            onKey={setKey}
-            className={boardSize}
-          >
-            <div className="flex size-full items-center justify-center">
-              <div
-                style={{
-                  width: `${(caseSize(layout).width / largest) * 100}%`,
-                }}
+      {isTyping && switches && (
+        <div className="mb-2 lg:mb-0">
+          <TypeLine setKey={setKey} autoFocus />
+        </div>
+      )}
+      <LiveKeyboard
+        build={modelOf(kit, switches, keycaps)}
+        // A 60% really is smaller than the others.
+        sameScale
+        hasViews
+        isApart={isApart}
+        pressed={pressed}
+        onKey={setKey}
+        className={isTyping ? `${stageSize} ${lowStage}` : stageSize}
+        tools={
+          <>
+            {(switches ?? keycaps) && (
+              <button
+                type="button"
+                aria-pressed={isApart}
+                onClick={() => setIsApart(!isApart)}
+                className={tool}
               >
-                <BuildArt
-                  key={kit.slug}
-                  layout={layout}
-                  kit={kit.appearance}
-                  switches={switches}
-                  keycaps={keycaps}
-                  keyProps={({ code }) => keyProps(code)}
-                  className="w-full touch-manipulation overflow-visible select-none"
-                />
-              </div>
-            </div>
-          </LiveKeyboard>
-        ) : (
-          <div className={boardSize}>{empty}</div>
-        )}
-      </div>
-      <div className="order-2 grid grid-cols-2 items-center gap-x-2 gap-y-3 pt-2 sm:flex sm:flex-wrap sm:gap-x-4 lg:pt-5">
-        {setup && (
-          <button
-            type="button"
-            {...buttonProps}
-            className="keycap min-h-11 cursor-pointer px-2 text-sm font-medium whitespace-nowrap sm:px-4"
+                Inside
+              </button>
+            )}
+            {setup && (
+              <button
+                type="button"
+                {...buttonProps}
+                aria-label="Sound of this build"
+                className={tool}
+              >
+                Sound
+              </button>
+            )}
+            {switches && (
+              <button
+                type="button"
+                aria-pressed={isTyping}
+                aria-label="Type a line on it"
+                onClick={() => setIsTyping(!isTyping)}
+                className={tool}
+              >
+                Type
+              </button>
+            )}
+          </>
+        }
+      >
+        <div className="flex size-full items-center justify-center">
+          <div
+            style={{ width: `${(caseSize(layout).width / largest) * 100}%` }}
           >
-            {isOn ? 'Turn the sound off' : 'Hear how it sounds'}
-          </button>
-        )}
-        {actions}
-        {isOn && setup && (
-          <p className="col-span-2 w-full text-sm text-muted" role="status">
-            Type or tap the picture to listen, and change a part to hear the
-            difference. <Heard setup={setup} />
-          </p>
-        )}
-      </div>
+            <BuildArt
+              key={kit.slug}
+              layout={layout}
+              kit={kit.appearance}
+              switches={switches}
+              keycaps={keycaps}
+              keyProps={({ code }) => keyProps(code)}
+              className="w-full touch-manipulation overflow-visible select-none"
+            />
+          </div>
+        </div>
+      </LiveKeyboard>
+      {isOn && setup && (
+        <p
+          className="mx-auto mt-3 max-w-[70ch] text-center text-sm text-ink/80 max-lg:hidden"
+          role="status"
+        >
+          <Heard setup={setup} />
+        </p>
+      )}
     </>
   );
 }
 
-/** The same for every kit, so that nothing below ever jumps. */
-const boardSize = 'mx-auto aspect-[12/5] max-w-xl lg:max-w-none';
+/** Leaves room for the line to type, so that the steps below stay in place. */
+const lowStage =
+  'max-lg:aspect-auto max-lg:h-[calc(min(100vw-2.5rem,36rem)*5/12-4.25rem)]';

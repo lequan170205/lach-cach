@@ -73,7 +73,12 @@ test('tells search engines and chat apps what a page is', async ({
   request,
 }) => {
   const sitemap = await (await request.get('/sitemap.xml')).text();
-  for (const path of ['/products/kailh-box-navy', '/builder', '/returns']) {
+  for (const path of [
+    '/products/kailh-box-navy',
+    '/builder',
+    '/find',
+    '/returns',
+  ]) {
     expect(sitemap).toContain(`${path}</loc>`);
   }
   expect(await (await request.get('/robots.txt')).text()).toContain(

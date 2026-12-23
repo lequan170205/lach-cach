@@ -11,7 +11,7 @@ export function SupportNav() {
 
 export function SupportLinks({ pathname }: { pathname?: string }) {
   return (
-    <nav aria-label="Help">
+    <nav aria-label="All help pages">
       <ul className="border-t-2 border-ink pt-2">
         {supportPages.map(({ href, label }) => (
           <li key={href}>

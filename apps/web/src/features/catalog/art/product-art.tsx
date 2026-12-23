@@ -13,6 +13,7 @@ import { matOf } from './mat';
 import { PictureOf } from './picture-of';
 import { pictureOf } from './pictures';
 import { KeycapSetDrawing, KitDrawing } from './product-drawing';
+import { ServiceArt } from './service-art';
 import { SwitchArt } from './switch-art';
 
 interface Props {
@@ -88,6 +89,8 @@ function Drawing({
         art
       );
     }
+    case 'service':
+      return <ServiceArt colours={appearance} className="size-full" />;
   }
 }
 

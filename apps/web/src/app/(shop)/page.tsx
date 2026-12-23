@@ -7,7 +7,12 @@ import { ExplodedPictures } from '@/features/catalog/art/exploded-pictures';
 import { matOf } from '@/features/catalog/art/mat';
 import { shapeOf } from '@/features/model/kits';
 import { showcase, showcasePicture } from '@/features/catalog/art/showcase';
-import { featuredBuilds, featuredSkus } from '@/features/builder/featured';
+import {
+  featuredBuilds,
+  featuredSkus,
+  purposes,
+} from '@/features/builder/featured';
+import { BuildPicture } from '@/features/builder/components/build-picture';
 import { HeroBuild, HeroMat } from '@/features/builder/components/hero-build';
 import { getStock, listParts, listProducts } from '@/features/catalog/api';
 import {
@@ -32,9 +37,13 @@ export default function HomePage() {
       <Suspense fallback={<StaticHero />}>
         <Hero />
       </Suspense>
+      <Suspense fallback={<div className="h-[36rem]" />}>
+        <Purposes />
+      </Suspense>
       <Suspense fallback={<div className="h-[60rem]" />}>
         <Parts />
       </Suspense>
+      <WhoBuilds />
 
       <section className="mt-24 lg:mt-32">
         <div className="mb-8 flex items-baseline justify-between gap-4">
@@ -64,10 +73,8 @@ function Opening() {
         built part by part
       </h1>
       <p className="max-w-[24rem] lg:max-w-[17rem] lg:pb-2">
-        Choose a kit, switches and keycaps, and watch your keyboard take shape.{' '}
-        <span className="pointer-coarse:hidden">
-          Try typing: the keyboard below types along.
-        </span>
+        Real kits, switches and keycaps. See yours in 3D, hear it and type on it
+        before you buy anything.
       </p>
     </div>
   );
@@ -91,16 +98,106 @@ function StaticHero() {
   return (
     <HeroMat colour={matOf(showcase.kit.appearance)}>
       <Opening />
-      <div className="mt-8 grid gap-x-8 gap-y-6 lg:mt-10 lg:grid-cols-[1fr_11rem]">
+      <div className="mt-6 grid gap-y-6 lg:mt-8">
         <TypingKeyboard {...showcase} picture={showcasePicture} />
         <Link
           href="/builder"
-          className="keycap keycap-primary flex min-h-13 items-center self-end justify-self-start px-6 text-lg font-semibold"
+          className="keycap keycap-primary flex min-h-13 items-center justify-self-start px-6 text-lg font-semibold"
         >
           Build a keyboard
         </Link>
       </div>
     </HeroMat>
+  );
+}
+
+/** Three answers to the question that everybody comes with. */
+async function Purposes() {
+  await connection();
+  const parts = await listParts();
+  const stock = await getStock(featuredSkus(parts));
+  const cards = purposes.flatMap(({ name, picks, maxVnd = Infinity }) =>
+    featuredBuilds(parts, stock, [picks])
+      // Prices change, but what the name says has to stay true.
+      .filter(({ totalVnd }) => totalVnd <= maxVnd)
+      .map((build) => ({ ...build, name })),
+  );
+
+  return (
+    <section className="pt-20 lg:pt-28">
+      <div className="mb-8 flex flex-col justify-between gap-x-10 gap-y-3 md:flex-row md:items-end">
+        <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+          What should yours be like?
+        </h2>
+        <Link
+          href="/find"
+          className="keycap flex min-h-12 items-center self-start px-5 font-semibold md:self-auto"
+        >
+          Answer five questions
+        </Link>
+      </div>
+      <ul className="grid gap-x-6 gap-y-8 md:grid-cols-3">
+        {cards.map(({ name, href, mat, keyboard, parts, totalVnd }) => (
+          <li key={name} className="group relative">
+            <span className="block overflow-hidden rounded-xl">
+              <BuildPicture
+                picture={keyboard.picture}
+                mat={mat}
+                sizes="(min-width: 48rem) 24rem, 100vw"
+              />
+            </span>
+            <h3 className="mt-3.5 text-xl leading-snug font-bold">
+              <Link href={href} className="after:absolute after:inset-0">
+                {name}
+              </Link>
+            </h3>
+            <p className="mt-1 text-muted">
+              {parts.map((part) => part.name).join(', ')}
+            </p>
+            <p className="mt-1.5 font-medium tabular-nums">
+              {formatVnd(totalVnd)}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function WhoBuilds() {
+  return (
+    <section className="mt-24 grid gap-x-16 gap-y-10 md:grid-cols-2 lg:mt-32">
+      <div className="border-t-2 border-ink pt-4">
+        <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+          Build it yourself in an evening
+        </h2>
+        <p className="mt-2 max-w-[48ch] text-muted">
+          Nothing has to be soldered. Every build comes with a guide for exactly
+          these parts, with the keyboard in 3D next to each step.
+        </p>
+        <Link
+          href="/builder"
+          className="mt-3 inline-flex min-h-11 items-center font-medium underline underline-offset-4"
+        >
+          Start a build
+        </Link>
+      </div>
+      <div className="border-t-2 border-ink pt-4">
+        <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+          Or let us build it
+        </h2>
+        <p className="mt-2 max-w-[48ch] text-muted">
+          We put it together, press every key and send it ready to type on. If
+          you like, we also lube the switches by hand.
+        </p>
+        <Link
+          href="/assembly"
+          className="mt-3 inline-flex min-h-11 items-center font-medium underline underline-offset-4"
+        >
+          What we do and what it costs
+        </Link>
+      </div>
+    </section>
   );
 }
 

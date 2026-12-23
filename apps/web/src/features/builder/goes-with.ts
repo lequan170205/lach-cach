@@ -1,7 +1,7 @@
-import type { Part, ProductKind, ProductSpecs } from '@shop/contracts';
+import type { Part, PartKind, ProductSpecs } from '@shop/contracts';
 import { misfitOf } from './build';
 
-const partners: Record<ProductKind, ProductKind[]> = {
+const partners: Record<PartKind, PartKind[]> = {
   'keyboard-kit': ['keycap-set', 'switch'],
   switch: ['keyboard-kit'],
   'keycap-set': ['keyboard-kit'],
@@ -13,6 +13,7 @@ export function goesWith(
   parts: Part[],
   count: number,
 ): Part[] {
+  if (specs.kind === 'service') return [];
   const groups = partners[specs.kind].map((kind) =>
     parts.filter((part) => part.specs.kind === kind && fits(specs, part.specs)),
   );
@@ -23,6 +24,7 @@ export function goesWith(
 }
 
 function fits(one: ProductSpecs, other: ProductSpecs): boolean {
+  if (one.kind === 'service' || other.kind === 'service') return false;
   if (one.kind === 'keyboard-kit' && other.kind !== 'keyboard-kit') {
     return misfitOf(one, other) === null;
   }

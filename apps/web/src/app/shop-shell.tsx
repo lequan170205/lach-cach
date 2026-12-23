@@ -65,6 +65,7 @@ const shopPages = [
   { href: '/products?kind=switch', label: 'Switches' },
   { href: '/products?kind=keycap-set', label: 'Keycaps' },
   { href: '/builder', label: 'Keyboard Builder' },
+  { href: '/find', label: 'Find your keyboard' },
   { href: '/cart', label: 'Cart' },
 ];
 

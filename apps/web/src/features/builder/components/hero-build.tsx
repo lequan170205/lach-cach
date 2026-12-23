@@ -22,16 +22,13 @@ export function HeroBuild({
   return (
     <HeroMat colour={shown.mat}>
       {children}
-      <div className="mt-8 grid gap-x-8 gap-y-6 lg:mt-10 lg:grid-cols-[1fr_11rem]">
+      <div className="mt-6 grid gap-y-6 lg:mt-8">
         <TypingKeyboard {...shown.keyboard} />
-        <div className="max-lg:order-last lg:self-end">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
           <p id="other-builds" className="text-sm font-medium">
             Change the colours
           </p>
-          <ul
-            aria-labelledby="other-builds"
-            className="mt-2.5 flex flex-wrap gap-2 lg:grid"
-          >
+          <ul aria-labelledby="other-builds" className="flex flex-wrap gap-2">
             {builds.map((build, each) => (
               <li key={build.name}>
                 <button
@@ -47,7 +44,7 @@ export function HeroBuild({
             ))}
           </ul>
         </div>
-        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5 lg:col-span-2">
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
           <dl className="grid grow gap-x-10 gap-y-1.5 sm:grid-cols-3 sm:gap-y-0 lg:max-w-3xl">
             {shown.parts.map(({ kind, name, totalVnd }) => (
               <div

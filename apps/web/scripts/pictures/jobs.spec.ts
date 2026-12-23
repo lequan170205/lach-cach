@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { seedProducts } from '../../../api/src/database/seed/products';
-import { featuredPicks } from '@/features/builder/featured';
+import { featuredPicks, purposes } from '@/features/builder/featured';
 import {
   addressOf,
   pictureOf,
@@ -16,9 +16,12 @@ const fileOf = (address: string) =>
   join(import.meta.dirname, '../../public', address.replace(/\?.*/, ''));
 
 describe('pictures', () => {
-  const variants = seedProducts.flatMap(({ slug, specs, variants }) =>
-    variants.map(([sku, , , look]) => [sku, slug, specs, look] as const),
-  );
+  const variants = seedProducts
+    // Work gets a small drawing.
+    .filter(({ specs }) => specs.kind !== 'service')
+    .flatMap(({ slug, specs, variants }) =>
+      variants.map(([sku, , , look]) => [sku, slug, specs, look] as const),
+    );
 
   it.each(variants)('has one of %s', (_, slug, specs, appearance) => {
     const picture = pictureOf(slug, specs, appearance);
@@ -32,7 +35,10 @@ describe('pictures', () => {
   });
 
   it('has one of every featured build', () => {
-    for (const picks of featuredPicks) {
+    for (const picks of [
+      ...featuredPicks,
+      ...purposes.map((each) => each.picks),
+    ]) {
       expect(pictureOfBuild(Object.values(picks) as string[])).not.toBeNull();
     }
   });

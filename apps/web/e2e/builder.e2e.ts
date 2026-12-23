@@ -39,6 +39,11 @@ async function recordSounds(page: Page) {
 const bill = (page: Page) => page.getByRole('region', { name: 'Your build' });
 const part = (page: Page, name: string) =>
   page.getByRole('link', { name, exact: true });
+const step = (page: Page, name: 'Kit' | 'Switches' | 'Keycaps' | 'Finish') =>
+  page
+    .getByRole('navigation', { name: 'Steps' })
+    .getByRole('link', { name: new RegExp(`^${name}`) });
+const total = (page: Page) => page.getByTestId('build-total');
 
 test('builds a keyboard and puts all of it into the cart', async ({ page }) => {
   await page.goto('/');
@@ -46,18 +51,20 @@ test('builds a keyboard and puts all of it into the cart', async ({ page }) => {
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: 'Keyboard Builder' })
     .click();
-  await expect(bill(page)).toContainText('Choose a kit, switches and keycaps');
 
   await part(page, 'Keychron Q1 Max, Carbon Black').click();
-  await expect(bill(page)).toContainText('Keychron Q1 Max, Carbon Black');
+  await expect(total(page)).toHaveText(/5,450,000/);
+  await page.getByRole('link', { name: 'Next: switches' }).click();
   await part(page, 'NuPhy Raspberry').click();
-  await expect(bill(page)).toContainText('81 keys: 1 box of 90, 9 spare');
-  await expect(bill(page)).toContainText('Choose keycaps');
+  await page.getByRole('link', { name: 'Next: keycaps' }).click();
   await part(page, 'Keychron XDA Retro').click();
-  await expect(page).toHaveURL(COMPLETE);
+  await expect(total(page)).toHaveText(TOTAL);
+  await page.getByRole('link', { name: 'Next: finish' }).click();
+
+  await expect(bill(page)).toContainText('81 keys: 1 box of 90, 9 spare');
+  await expect(page).toHaveURL(`${COMPLETE}&step=finish`);
   await page.getByRole('button', { name: 'Add all to cart' }).click();
   await expect(page.getByText('Added everything to your cart.')).toBeVisible();
-  await expect(page.getByTestId('build-total')).toHaveText(TOTAL);
   await expect(page.getByTestId('cart-count')).toHaveText('3');
   await page.getByRole('link', { name: 'View cart' }).click();
   await expect(page.getByRole('main')).toContainText(TOTAL);
@@ -84,11 +91,9 @@ test('starts from a keyboard on the home page', async ({ page }) => {
 
 test('leaves out what does not fit, and says why', async ({ page }) => {
   await page.goto(COMPLETE);
+  await step(page, 'Kit').click();
   await part(page, 'Tofu60 Redux').click();
-
-  await expect(bill(page)).toContainText(
-    'Removed Keychron XDA Retro. Not enough keys for a 60% layout.',
-  );
+  await step(page, 'Keycaps').click();
   await expect(part(page, 'Keychron XDA Retro')).toHaveCount(0);
   // What fits is listed first.
   await expect(
@@ -97,12 +102,19 @@ test('leaves out what does not fit, and says why', async ({ page }) => {
       .getByRole('heading', { level: 3 })
       .last(),
   ).toHaveText('Keychron XDA Retro');
+
+  await step(page, 'Finish').click();
+  await expect(bill(page)).toContainText(
+    'Removed Keychron XDA Retro. Not enough keys for a 60% layout.',
+  );
   await expect(
     page.getByRole('button', { name: 'Add all to cart' }),
   ).toBeHidden();
 
   // Going back to the kit brings the keycaps back.
+  await step(page, 'Kit').click();
   await part(page, 'Keychron Q1 Max, Carbon Black').click();
+  await step(page, 'Finish').click();
   await expect(bill(page)).toContainText('81 keys');
   await expect(
     page.getByRole('button', { name: 'Add all to cart' }),
@@ -130,8 +142,8 @@ test('opens the same keyboard from a shared link', async ({
     /819,000/,
     /^Keychron XDA Retro/,
     /1,190,000/,
-    TOTAL,
   ]);
+  await expect(total(friend)).toHaveText(TOTAL);
   await expect(friend).toHaveTitle(
     'Keychron Q1 Max + NuPhy Raspberry + Keychron XDA Retro | Lach Cach',
   );
@@ -153,6 +165,7 @@ test('explains a link with a part that is no longer sold', async ({ page }) => {
   await expect(
     page.getByText('1 part in this link is no longer on sale.'),
   ).toBeVisible();
+  await step(page, 'Finish').click();
   await expect(bill(page)).toContainText('NuPhy Raspberry');
 });
 
@@ -163,23 +176,175 @@ test('works around boxes that are sold out', async ({ page }) => {
 
   await setStock('RASPBERRY-36', 2);
   await page.reload();
-  await expect(bill(page)).toContainText(
-    'NuPhy Raspberry is sold out. Pick something else to order the whole build.',
-  );
+  await expect(bill(page)).toContainText('Sold out');
+  await expect(
+    page.getByRole('button', { name: 'Add all to cart' }),
+  ).toBeHidden();
+  await expect(
+    page.getByRole('link', { name: 'Choose other switches' }),
+  ).toBeVisible();
 });
 
-test('chooses for someone who cannot', async ({ page }) => {
-  await page.goto('/builder');
-  await page.getByRole('button', { name: 'Pick a build for me' }).click();
+test('narrows the kits down', async ({ page }) => {
+  await page.goto('/builder?step=kit');
+  const kits = page
+    .getByRole('region', { name: 'Kit', exact: true })
+    .getByRole('heading', { level: 3 });
+  await expect(kits).toHaveCount(11);
 
+  await page.getByRole('button', { name: 'TKL' }).click();
+  await expect(kits).toHaveText(['Neo80 V2', 'Keychron Q3 Max']);
+  await page.getByRole('button', { name: 'With a knob' }).click();
+  await expect(kits).toHaveText(['Keychron Q3 Max']);
+  await page.getByRole('button', { name: '60%' }).click();
+  await page.getByRole('button', { name: 'TKL' }).click();
+  await page.getByRole('button', { name: 'Clear the filters' }).click();
+  await expect(kits).toHaveCount(11);
+});
+
+test('plays a switch without choosing it', async ({ page }) => {
+  const played = await recordSounds(page);
+  await page.goto('/builder?kit=Q1MAX-BLACK');
+  await page.getByRole('button', { name: 'Listen to Cherry MX Blue' }).click();
+
+  // Seven keys go down and up, each with the keyboard around the switch.
+  await expect.poll(async () => (await played()).length).toBe(28);
+  await expect(page).toHaveURL('/builder?kit=Q1MAX-BLACK');
+});
+
+test('checks a build with parts that the customer has already', async ({
+  page,
+}) => {
+  await page.goto('/builder?kit=Q1MAX-BLACK&step=switches');
+  await page.getByRole('link', { name: 'I already have switches' }).click();
+  await page.getByRole('link', { name: 'Next: keycaps' }).click();
+  await page.getByRole('link', { name: 'I already have keycaps' }).click();
+  await page.getByRole('link', { name: 'Next: finish' }).click();
+
+  await expect(bill(page)).toContainText('Your own switches');
+  await expect(
+    page.getByRole('heading', { name: 'Have 81 switches ready' }),
+  ).toBeVisible();
+  await expect(page.getByText(/1\.75u right Shift/)).toBeVisible();
+  // Nobody can test a keyboard of which half is somewhere else.
+  await expect(
+    page.getByRole('link', { name: 'Built and tested' }),
+  ).toHaveCount(0);
+  await page.getByRole('button', { name: 'Add all to cart' }).click();
+  await expect(page.getByTestId('cart-count')).toHaveText('1');
+});
+
+test('orders a keyboard that the shop builds', async ({ page }) => {
+  await page.goto(COMPLETE);
+  await page.getByRole('link', { name: /^Built and tested/ }).click();
+  await expect(total(page)).toHaveText(/7,709,000/);
+  await page.getByRole('button', { name: 'Add all to cart' }).click();
+  await expect(page.getByTestId('cart-count')).toHaveText('4');
+  await page.getByRole('link', { name: 'View cart' }).click();
+  await expect(page.getByRole('link', { name: 'Check out' })).toBeVisible();
+
+  // Without the kit there is nothing to build.
+  await page
+    .getByRole('button', { name: 'Remove Keychron Q1 Max from the cart' })
+    .click();
+  await expect(
+    page.getByText('1 keyboard to build, but no kit for it.'),
+  ).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Check out' })).toHaveCount(0);
+});
+
+test('compares the builds that were saved', async ({ page }) => {
+  await page.goto(COMPLETE);
+  await page.getByRole('button', { name: 'Save it' }).click();
+  await page.goto('/builder?kit=TOFU60-BLACK&switch=own&keycap=own');
+  await page.getByRole('button', { name: 'Save it' }).click();
+  // They stay on the device.
+  await page.goto('/builder');
+  await page.getByRole('button', { name: 'Saved (2)' }).click();
+
+  const table = page.getByRole('dialog', { name: 'Compare your builds' });
+  await expect(table.getByRole('row', { name: /^Kit/ })).toContainText(
+    'Tofu60 Redux',
+  );
+  await expect(table.getByRole('row', { name: /^Switches/ })).toContainText(
+    'Your own',
+  );
+  await table.getByRole('button', { name: 'Remove' }).first().click();
+  await table.getByRole('link', { name: 'Open' }).click();
+  await expect(table).toBeHidden();
+  await expect(bill(page)).toContainText('Keychron Q1 Max, Carbon Black');
+});
+
+test('explains how to put this keyboard together', async ({ page }) => {
+  await page.goto(COMPLETE);
+  await page.getByRole('link', { name: 'See the building guide' }).click();
+
+  await expect(
+    page.getByRole('heading', { name: '3. Put in 81 switches' }),
+  ).toBeVisible();
+
+  // Finds the switches that are not in properly.
+  await page.getByRole('button', { name: 'Start the key test' }).click();
+  await page.keyboard.press('KeyA');
+  await page.keyboard.press('Space');
+  await expect(page.getByText('2 of 80 keys work.')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(
+    page.getByRole('button', { name: 'Start the key test' }),
+  ).toBeVisible();
+
+  await page.getByRole('link', { name: 'To the build' }).click();
+  await expect(page).toHaveURL(COMPLETE);
+});
+
+test('finds a keyboard for whoever answers a few questions', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Answer five questions' }).click();
+  await page.getByRole('link', { name: /^TKL/ }).click();
+  await page.getByRole('link', { name: /^With a bump/ }).click();
+  await expect(page).toHaveURL('/find?size=tkl&feel=bump');
+  await expect(page.getByText('TKL, with 87 keys')).toBeVisible();
+  await expect(page.getByText(/^A bump you can feel/)).toBeVisible();
+
+  const found = await page.getByTestId('found-total').textContent();
+  await page.getByRole('link', { name: 'Open this build' }).click();
+  await expect(total(page)).toHaveText(found!);
   await expect(
     page.getByRole('button', { name: 'Add all to cart' }),
   ).toBeVisible();
 });
 
+test('types a line and says how it went', async ({ page }) => {
+  await page.goto('/');
+  // Until then, another keyboard keeps its place.
+  await expect(
+    page.getByRole('link', { name: 'Open this build' }),
+  ).toBeVisible();
+  const line = page.getByRole('textbox', { name: /^Type this line/ });
+  const text = (await page
+    .locator('label', { has: line })
+    .locator('.sr-only')
+    .textContent())!.replace('Type this line: ', '');
+  await expect(async () => {
+    await line.press('KeyG');
+    await expect(line).toHaveValue('g', { timeout: 500 });
+  }).toPass();
+  await line.press('Backspace');
+  await line.pressSequentially(text);
+  await expect(page.getByTestId('typing-result')).toContainText(
+    /\d+ words a minute, 9\d% right/,
+  );
+  await page.getByRole('button', { name: 'Another line' }).click();
+  await expect(line).toHaveValue('');
+  await expect(line).toBeFocused();
+});
+
 test('starts from a keyboard the shop put together', async ({ page }) => {
   await page.goto('/builder');
-  await page.getByRole('button', { name: 'Akko 9009 Retro' }).click();
+  await page.getByRole('link', { name: 'Akko 9009 Retro' }).click();
 
   await expect(
     page.getByRole('button', { name: 'Add all to cart' }),
@@ -191,6 +356,7 @@ test('starts from a product', async ({ page }) => {
   await page.getByRole('link', { name: 'Build with these switches' }).click();
 
   await expect(page).toHaveURL('/builder?switch=RASPBERRY-36');
+  await step(page, 'Finish').click();
   await expect(bill(page)).toContainText('NuPhy Raspberry');
 });
 
@@ -208,15 +374,16 @@ test('types along, with sound', async ({ page }) => {
   await page.keyboard.up('KeyA');
   await expect(pressed).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Hear how it sounds' }).click();
-  await expect(page.getByText(/real NuPhy Raspberry switches/)).toBeVisible();
+  const sound = page.getByRole('button', { name: 'Sound of this build' });
+  await sound.click();
+  await expect(sound).toHaveAttribute('aria-pressed', 'true');
   // Plays a few keys by itself.
   await expect(pressed).toHaveCount(1);
   // The space bar is a key here. It neither scrolls nor presses the button.
   await page.keyboard.press('Space');
-  await expect(page.getByText(/real NuPhy Raspberry switches/)).toBeVisible();
+  await expect(sound).toHaveAttribute('aria-pressed', 'true');
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
-  await page.getByRole('button', { name: 'Turn the sound off' }).click();
+  await sound.click();
   await expect(pressed).toHaveCount(0);
   expect(errors).toEqual([]);
 });
@@ -252,6 +419,7 @@ test('works while the scripts are still loading', async ({ page }) => {
 
   await page.goto('/builder?switch=RASPBERRY-36&keycap=KCXDA-RETRO');
   await part(page, 'Keychron Q1 Max, Carbon Black').click();
+  await step(page, 'Finish').click();
   await expect(bill(page)).toContainText('81 keys');
   await page.getByRole('button', { name: 'Add all to cart' }).click();
   await expect(page.getByTestId('cart-count')).toHaveText('3');

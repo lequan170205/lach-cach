@@ -1,13 +1,21 @@
-import type { Part, ProductSpecs, Stock } from '@shop/contracts';
+import type {
+  Part,
+  ProductSpecs,
+  ProductVariant,
+  Stock,
+} from '@shop/contracts';
 import { describe, expect, it } from 'vitest';
 import {
   billOf,
   builderHref,
+  missingFrom,
   misfitOf,
+  nextStep,
+  OWN,
+  picksFrom,
   picksOf,
   readPicks,
   settle,
-  surprise,
   switchesNeeded,
   toOptions,
   type SpecsOf,
@@ -212,32 +220,87 @@ describe('billOf', () => {
   });
 });
 
-describe('surprise', () => {
-  const steps = [0, 0.2, 0.4, 0.6, 0.8, 0.999];
-  const everyDraw = steps.flatMap((a) =>
-    steps.flatMap((b) => steps.map((c) => [a, b, c])),
-  );
+const services: ProductVariant[] = [
+  {
+    ...{ sku: 'ASSEMBLY', name: 'Built', priceVnd: 25, packSize: 1 },
+    appearance: { base: '#111111', detail: '#222222', accent: '#333333' },
+  },
+];
 
-  it('always gives a build that fits and is in stock', () => {
-    const stock = { ...plenty, 'KIT75-A': 0, 'THREE-35': 1 };
-    for (const draw of everyDraw) {
-      const numbers = [...draw];
-      const build = settle(
-        options,
-        surprise(options, stock, () => numbers.shift()!)!,
-      );
-      expect(build.leftOut).toEqual([]);
-      expect(billOf(build, stock)).toMatchObject({
-        isComplete: true,
-        isAvailable: true,
-      });
-    }
+describe('own parts', () => {
+  const build = settle(options, picks('KIT75-A', OWN, 'FULL'));
+
+  it('completes a build without selling them', () => {
+    expect(missingFrom(build)).toEqual([]);
+    expect(billOf(build, plenty)).toMatchObject({
+      ...{ totalVnd: 350, isComplete: true, isAvailable: true },
+      cartLines: [
+        { sku: 'KIT75-A', quantity: 1 },
+        { sku: 'FULL', quantity: 1 },
+      ],
+    });
   });
 
-  it('gives up when nothing fits', () => {
-    // Only the 3-pin kit is left, and no switch for it.
-    const stock = { ...plenty, 'KIT75-A': 0, 'KIT75-B': 0, 'THREE-35': 0 };
-    expect(surprise(options, stock)).toBeNull();
+  it('stays in the link', () => {
+    expect(builderHref(picksOf(build))).toBe(
+      '/builder?kit=KIT75-A&switch=own&keycap=FULL',
+    );
+  });
+});
+
+describe('assembly', () => {
+  const wanted = {
+    ...picks('KIT75-A', 'FIVE-35', 'FULL'),
+    assembly: 'ASSEMBLY',
+  };
+
+  it('is one more line on the bill', () => {
+    const build = settle(options, wanted, services);
+    const bill = billOf(build, { ...plenty, ASSEMBLY: 5 })!;
+    expect(bill.cartLines).toContainEqual({ sku: 'ASSEMBLY', quantity: 1 });
+    const without = billOf({ ...build, assembly: null }, plenty)!;
+    expect(bill.totalVnd - without.totalVnd).toBe(25);
+    expect(picksOf(build).assembly).toBe('ASSEMBLY');
+  });
+
+  it('needs all three parts from the shop', () => {
+    const own = settle(options, { ...wanted, switch: OWN }, services);
+    expect(own.assembly).toBeNull();
+    const misfit = settle(
+      options,
+      { ...wanted, 'keycap-set': 'SMALL' },
+      services,
+    );
+    expect(misfit.assembly).toBeNull();
+  });
+
+  it('cannot be ordered when nobody has time for it', () => {
+    const build = settle(options, wanted, services);
+    expect(billOf(build, plenty)?.isAvailable).toBe(false);
+  });
+});
+
+describe('nextStep', () => {
+  it('goes on with the first part that is missing', () => {
+    const next = (...skus: Parameters<typeof picks>) =>
+      nextStep(settle(options, picks(...skus)));
+    expect(next()).toBe('kit');
+    expect(next('KIT75-A')).toBe('switches');
+    expect(next('KIT75-A', OWN)).toBe('keycaps');
+    expect(next('KIT75-A', 'FIVE-35', 'FULL')).toBe('finish');
+  });
+});
+
+describe('picksFrom', () => {
+  it('finds the build in an order, whatever size the boxes have', () => {
+    expect(picksFrom(options, ['KIT75-B', 'FIVE-70', 'ASSEMBLY'])).toEqual(
+      picks('KIT75-B', 'FIVE-35', OWN),
+    );
+  });
+
+  it('does not guess which of two kits it was', () => {
+    expect(picksFrom(options, ['KIT60', 'KIT75-A'])).toBeNull();
+    expect(picksFrom(options, ['FULL'])).toBeNull();
   });
 });
 

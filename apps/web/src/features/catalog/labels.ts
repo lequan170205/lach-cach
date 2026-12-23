@@ -4,6 +4,7 @@ export const kindLabels: Record<ProductKind, string> = {
   'keyboard-kit': 'Keyboard kits',
   switch: 'Switches',
   'keycap-set': 'Keycaps',
+  service: 'Services',
 };
 
 export const layoutLabels: Record<Layout, string> = {
@@ -48,6 +49,8 @@ export function specHeadline(specs: ProductSpecs): string {
       return `${feelLabels[specs.feel]}, ${specs.actuationGrams} g${specs.silent ? ', silent' : ''}`;
     case 'keycap-set':
       return `${profileLabels[specs.profile]} profile, ${specs.material.toUpperCase()}`;
+    case 'service':
+      return 'Work by our own hands';
   }
 }
 
@@ -80,5 +83,7 @@ export function specRows(
           specs.layouts.map((layout) => layoutLabels[layout]).join(', '),
         ],
       ];
+    case 'service':
+      return [];
   }
 }

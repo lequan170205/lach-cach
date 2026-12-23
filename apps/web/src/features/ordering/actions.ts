@@ -96,6 +96,11 @@ function explain({
         message:
           'Something sold out while you were filling in the form. No order was placed.',
       };
+    case 'SERVICE_WITHOUT_KIT':
+      return {
+        message:
+          'We can only build keyboards whose kit is in the same order. Remove the assembly from your cart, or add a kit.',
+      };
     case 'TOTAL_CHANGED':
       return {
         message:

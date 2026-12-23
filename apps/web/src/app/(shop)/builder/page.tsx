@@ -9,9 +9,9 @@ import {
   toOptions,
 } from '@/features/builder/build';
 import { Builder } from '@/features/builder/components/builder';
+import { LoadingStudio } from '@/features/builder/components/loading-studio';
 import { titleOf } from '@/features/builder/describe';
 import { getStock, listParts } from '@/features/catalog/api';
-import { LoadingScreen } from '@/shared/loading-block';
 
 type Props = PageProps<'/builder'>;
 
@@ -48,14 +48,9 @@ export async function generateMetadata({
 
 export default function BuilderPage() {
   return (
-    <div className="pt-6 lg:pt-10">
-      <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl">
-        Keyboard Builder
-      </h1>
-      <Suspense fallback={<LoadingScreen />}>
-        <Workbench />
-      </Suspense>
-    </div>
+    <Suspense fallback={<LoadingStudio title="Keyboard Builder" />}>
+      <Workbench />
+    </Suspense>
   );
 }
 

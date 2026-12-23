@@ -1,5 +1,7 @@
 # 9. The keyboard builder
 
+_Extended by [ADR 0015](0015-builder-for-real-use.md): steps, advice, a guide, assembly and builds saved on the device._
+
 ## Context
 
 Customers choose a kit, switches and keycaps, and see the finished keyboard with its total price. Every choice has to respond instantly. Parts that do not fit must be blocked with a reason, and a build can be sent to a friend.

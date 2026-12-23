@@ -3,7 +3,7 @@ import {
   type Appearance,
   type CartLine,
   type Part,
-  type ProductKind,
+  type PartKind,
   type ProductSpecs,
   type ProductVariant,
   type Stock,
@@ -12,13 +12,16 @@ import { layoutOf } from '@/features/model/layouts';
 import { toQuery } from '@/shared/search-params';
 import { cheapestBoxes } from './boxes';
 
-export type SpecsOf<Kind extends ProductKind> = Extract<
+/** Instead of a SKU: the customer has these already. */
+export const OWN = 'own';
+
+export type SpecsOf<Kind extends PartKind> = Extract<
   ProductSpecs,
   { kind: Kind }
 >;
 
 /** One thing to choose: a kit in one colour, or a switch in all its box sizes. */
-export interface Option<Kind extends ProductKind> {
+export interface Option<Kind extends PartKind> {
   /** The first of its SKUs, which stands for it in links. */
   id: string;
   slug: string;
@@ -31,14 +34,17 @@ export interface Option<Kind extends ProductKind> {
 }
 
 /** An option of a kind that is only known at run time. */
-export type AnyOption<Kind extends ProductKind = ProductKind> = {
+export type AnyOption<Kind extends PartKind = PartKind> = {
   [Each in Kind]: Option<Each>;
 }[Kind];
 
-export type Options = { [Kind in ProductKind]: Option<Kind>[] };
+export type Options = { [Kind in PartKind]: Option<Kind>[] };
 
 /** SKUs as they come from the link: perhaps outdated, perhaps not compatible. */
-export type Picks = { [Kind in ProductKind]?: string };
+export type Picks = { [Kind in PartKind]?: string } & {
+  /** The SKU of the service that puts it together. */
+  assembly?: string;
+};
 
 export type Misfit = 'too-many-pins' | 'missing-keys';
 
@@ -50,6 +56,10 @@ export interface Build {
   leftOut: { option: AnyOption<'switch' | 'keycap-set'>; reason: Misfit }[];
   /** How many picks are no longer sold. */
   gone: number;
+  /** What the customer has at home and does not need to buy. */
+  own: PartKind[];
+  /** The shop puts it together, if all the parts come from the shop. */
+  assembly: ProductVariant | null;
 }
 
 export function toOptions(parts: Part[]): Options {
@@ -71,7 +81,7 @@ export function toOptions(parts: Part[]): Options {
   return options;
 }
 
-const oneByOne = <Kind extends ProductKind>(
+const oneByOne = <Kind extends PartKind>(
   { slug, name, variants }: Part,
   specs: SpecsOf<Kind>,
 ): Option<Kind>[] =>
@@ -121,8 +131,12 @@ export function misfitOf(
  * a switch or keycap set that does not go with it is left out. It stays in the
  * picks, so going back to the previous kit brings it back.
  */
-export function settle(options: Options, picks: Picks): Build {
-  const find = <Kind extends ProductKind>(kind: Kind) =>
+export function settle(
+  options: Options,
+  picks: Picks,
+  services: ProductVariant[] = [],
+): Build {
+  const find = <Kind extends PartKind>(kind: Kind) =>
     options[kind].find(({ boxes }) =>
       boxes.some(({ sku }) => sku === picks[kind]),
     ) ?? null;
@@ -134,10 +148,13 @@ export function settle(options: Options, picks: Picks): Build {
     keycaps: find('keycap-set'),
     leftOut: [],
     gone: 0,
+    own: (['switch', 'keycap-set'] as const).filter(
+      (kind) => picks[kind] === OWN,
+    ),
+    assembly: null,
   };
-  build.gone =
-    Object.values(picks).filter(Boolean).length -
-    [build.kit, build.switches, build.keycaps].filter(Boolean).length;
+  const wanted = slots.filter(([kind]) => picks[kind] && picks[kind] !== OWN);
+  build.gone = wanted.filter(([, slot]) => !build[slot]).length;
 
   if (!kit) return build;
   for (const slot of ['switches', 'keycaps'] as const) {
@@ -148,8 +165,22 @@ export function settle(options: Options, picks: Picks): Build {
       build[slot] = null;
     }
   }
+  if (canAssemble(build)) {
+    build.assembly = services.find(({ sku }) => sku === picks.assembly) ?? null;
+  }
   return build;
 }
+
+/** Nobody can test a keyboard of which half is at the customer's home. */
+export const canAssemble = ({ kit, switches, keycaps }: Build): boolean =>
+  Boolean(kit && switches && keycaps);
+
+/** The ways in which the shop puts a keyboard together, cheapest first. */
+export const servicesIn = (parts: Part[]): ProductVariant[] =>
+  parts
+    .filter(({ specs }) => specs.kind === 'service')
+    .flatMap(({ variants }) => variants)
+    .sort((a, b) => a.priceVnd - b.priceVnd);
 
 /** What the 3D model has to show. */
 export const modelOf = <
@@ -189,10 +220,12 @@ export const slots = [
   ['keyboard-kit', 'kit'],
   ['switch', 'switches'],
   ['keycap-set', 'keycaps'],
-] as const satisfies [ProductKind, keyof Build][];
+] as const satisfies [PartKind, keyof Build][];
 
-export const missingFrom = (build: Build): ProductKind[] =>
-  slots.filter(([, slot]) => !build[slot]).map(([kind]) => kind);
+export const missingFrom = (build: Build): PartKind[] =>
+  slots
+    .filter(([kind, slot]) => !build[slot] && !build.own.includes(kind))
+    .map(([kind]) => kind);
 
 /** What to buy for one part of a build with this kit. */
 export function purchaseOf(
@@ -230,8 +263,8 @@ export function purchaseOf(
 
 export interface Bill {
   /** Null for a part that is not chosen yet. */
-  lines: Record<ProductKind, Purchase | null>;
-  /** Of the parts chosen so far. */
+  lines: Record<PartKind, Purchase | null>;
+  /** Of everything chosen so far. */
   totalVnd: number;
   isComplete: boolean;
   isAvailable: boolean;
@@ -240,7 +273,7 @@ export interface Bill {
 
 /** @returns null without a kit, which decides how many switches it takes. */
 export function billOf(build: Build, stock: Stock): Bill | null {
-  const { kit, switches, keycaps } = build;
+  const { kit, switches, keycaps, assembly } = build;
   if (!kit) return null;
   const lines = {
     'keyboard-kit': purchaseOf(kit, kit, stock),
@@ -250,46 +283,20 @@ export function billOf(build: Build, stock: Stock): Bill | null {
   const chosen = Object.values(lines).filter((line) => line !== null);
   return {
     lines,
-    totalVnd: chosen.reduce((sum, { totalVnd }) => sum + totalVnd, 0),
-    isComplete: chosen.length === 3,
-    isAvailable: chosen.every(({ isAvailable }) => isAvailable),
-    cartLines: chosen.flatMap(({ boxes }) =>
-      boxes.map(({ variant, quantity }) => ({ sku: variant.sku, quantity })),
+    totalVnd: chosen.reduce(
+      (sum, { totalVnd }) => sum + totalVnd,
+      assembly?.priceVnd ?? 0,
     ),
-  };
-}
-
-/** A complete build that can be ordered now, or null if the shop is that empty. */
-export function surprise(
-  options: Options,
-  stock: Stock,
-  random: () => number = Math.random,
-): Picks | null {
-  const oneOf = <Item>(items: Item[]): Item | undefined =>
-    items[Math.floor(random() * items.length)];
-  const fitting = <Kind extends 'switch' | 'keycap-set'>(
-    kind: Kind,
-    kit: Option<'keyboard-kit'>,
-  ) =>
-    (options[kind] as AnyOption<'switch' | 'keycap-set'>[]).filter(
-      (option) =>
-        !misfitOf(kit.specs, option.specs) &&
-        purchaseOf(option, kit, stock).isAvailable,
-    );
-
-  const kit = oneOf(
-    options['keyboard-kit'].filter(
-      (each) =>
-        purchaseOf(each, each, stock).isAvailable &&
-        fitting('switch', each).length > 0 &&
-        fitting('keycap-set', each).length > 0,
-    ),
-  );
-  if (!kit) return null;
-  return {
-    'keyboard-kit': kit.id,
-    switch: oneOf(fitting('switch', kit))?.id,
-    'keycap-set': oneOf(fitting('keycap-set', kit))?.id,
+    isComplete: missingFrom(build).length === 0,
+    isAvailable:
+      chosen.every(({ isAvailable }) => isAvailable) &&
+      (!assembly || (stock[assembly.sku] ?? 0) > 0),
+    cartLines: [
+      ...chosen.flatMap(({ boxes }) =>
+        boxes.map(({ variant, quantity }) => ({ sku: variant.sku, quantity })),
+      ),
+      ...(assembly ? [{ sku: assembly.sku, quantity: 1 }] : []),
+    ],
   };
 }
 
@@ -300,26 +307,74 @@ const paramNames = {
   'keyboard-kit': 'kit',
   switch: 'switch',
   'keycap-set': 'keycap',
-} as const satisfies Record<ProductKind, string>;
+} as const satisfies Record<PartKind, string>;
 
 export const readPicks = (read: (name: string) => string | null): Picks => ({
   'keyboard-kit': read(paramNames['keyboard-kit']) ?? undefined,
   switch: read(paramNames.switch) ?? undefined,
   'keycap-set': read(paramNames['keycap-set']) ?? undefined,
+  assembly: read('assembly') ?? undefined,
 });
 
-export const queryOf = (picks: Picks): string =>
+/** What the page shows. Not part of the build, so shared links go without. */
+export const STEPS = ['kit', 'switches', 'keycaps', 'finish'] as const;
+export type Step = (typeof STEPS)[number];
+
+const stepFor = {
+  'keyboard-kit': 'kit',
+  switch: 'switches',
+  'keycap-set': 'keycaps',
+} as const satisfies Record<PartKind, Step>;
+
+/** Where to go on: the first part that is missing. */
+export const nextStep = (build: Build): Step => {
+  const [missing] = missingFrom(build);
+  return missing ? stepFor[missing] : 'finish';
+};
+
+export const readStep = (value: string | null): Step | undefined =>
+  STEPS.find((step) => step === value);
+
+export const queryOf = (picks: Picks, step?: Step): string =>
   toQuery({
     [paramNames['keyboard-kit']]: picks['keyboard-kit'],
     [paramNames.switch]: picks.switch,
     [paramNames['keycap-set']]: picks['keycap-set'],
+    assembly: picks.assembly,
+    step,
   });
 
-export const builderHref = (picks: Picks): string => PATH + queryOf(picks);
+export const builderHref = (picks: Picks, step?: Step): string =>
+  PATH + queryOf(picks, step);
+
+export const guideHref = (picks: Picks): string =>
+  `${PATH}/guide${queryOf(picks)}`;
 
 /** Only what is really in the build, so a shared link opens without a warning. */
-export const picksOf = ({ kit, switches, keycaps }: Build): Picks => ({
+export const picksOf = ({
+  kit,
+  switches,
+  keycaps,
+  own,
+  assembly,
+}: Build): Picks => ({
   'keyboard-kit': kit?.id,
-  switch: switches?.id,
-  'keycap-set': keycaps?.id,
+  switch: own.includes('switch') ? OWN : switches?.id,
+  'keycap-set': own.includes('keycap-set') ? OWN : keycaps?.id,
+  assembly: assembly?.sku,
 });
+
+/** The build in a list of SKUs, or null unless there is exactly one kit. */
+export function picksFrom(options: Options, skus: string[]): Picks | null {
+  const [kits, switches, keycaps] = slots.map(([kind]) =>
+    (options[kind] as AnyOption[]).filter(({ boxes }) =>
+      boxes.some(({ sku }) => skus.includes(sku)),
+    ),
+  );
+  if (kits!.length !== 1) return null;
+  return {
+    'keyboard-kit': kits![0]!.id,
+    switch: switches![0]?.id ?? OWN,
+    'keycap-set': keycaps![0]?.id ?? OWN,
+  };
+}

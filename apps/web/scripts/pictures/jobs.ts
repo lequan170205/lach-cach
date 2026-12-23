@@ -1,6 +1,6 @@
 import { seedProducts } from '../../../api/src/database/seed/products';
 import type { Picks } from '@/features/builder/build';
-import { featuredPicks } from '@/features/builder/featured';
+import { featuredPicks, purposes } from '@/features/builder/featured';
 import {
   EXPLODED_ASPECT,
   LIFT,
@@ -126,6 +126,8 @@ const productJobs = variants.flatMap(
           },
         ];
       }
+      case 'service':
+        return [];
     }
   },
 );
@@ -133,26 +135,28 @@ const productJobs = variants.flatMap(
 const partsOf = (picks: Picks) =>
   Object.values(picks).map((sku) => find(sku!)) as [Found, Found, Found];
 
-const buildJobs = featuredPicks.map((picks): Job => {
-  const [kit, switches, keycaps] = partsOf(picks);
-  return {
-    ...{ list: 'builds', key: [`${kit.sku} ${switches.sku} ${keycaps.sku}`] },
-    file: `build-${nameOf(kit.sku)}`,
-    widths: BUILD_WIDTHS,
-    scene: {
-      kit: { ...kit, specs: kit.specs as KitSpecs },
-      switches: {
-        appearance: switches.appearance,
-        stem: stemOf(switches.slug),
+const buildJobs = [...featuredPicks, ...purposes.map(({ picks }) => picks)].map(
+  (picks): Job => {
+    const [kit, switches, keycaps] = partsOf(picks);
+    return {
+      ...{ list: 'builds', key: [`${kit.sku} ${switches.sku} ${keycaps.sku}`] },
+      file: `build-${nameOf(kit.sku)}`,
+      widths: BUILD_WIDTHS,
+      scene: {
+        kit: { ...kit, specs: kit.specs as KitSpecs },
+        switches: {
+          appearance: switches.appearance,
+          stem: stemOf(switches.slug),
+        },
+        keycaps: {
+          appearance: keycaps.appearance,
+          profile: (keycaps.specs as { profile: KeycapProfile }).profile,
+        },
+        ...{ view: typingView, aspect: BUILD_ASPECT },
       },
-      keycaps: {
-        appearance: keycaps.appearance,
-        profile: (keycaps.specs as { profile: KeycapProfile }).profile,
-      },
-      ...{ view: typingView, aspect: BUILD_ASPECT },
-    },
-  };
-});
+    };
+  },
+);
 
 const [navy, panda, canvas] = partsOf(featuredPicks[0]!);
 const layerJobs = (['kit', 'switches', 'keycaps'] as const).map(

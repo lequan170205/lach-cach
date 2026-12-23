@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { removeFromCart } from '@/features/cart/actions';
 import { isOrderable, quoteCart } from '@/features/cart/api';
+import { extraServices } from '@/features/cart/extra-services';
 import { readCart } from '@/features/cart/cart-cookie';
 import { CartLine } from '@/features/cart/components/cart-line';
 import { formatCount } from '@/shared/format';
@@ -55,6 +56,7 @@ async function CartContents() {
   }
 
   const quote = await quoteCart(cart.lines);
+  const extra = extraServices(quote.lines);
 
   return (
     <div className="mt-6 grid gap-10 lg:grid-cols-[1fr_23rem] lg:gap-14">
@@ -76,6 +78,16 @@ async function CartContents() {
               Remove from cart
             </SubmitButton>
           </form>
+        )}
+        {extra > 0 && (
+          <p className="mb-4 rounded-xl bg-tile p-4 font-medium ring-2 ring-esc">
+            {formatCount(extra, 'keyboard')} to build, but no kit for it. Remove
+            the assembly, or{' '}
+            <Link href="/builder" className="underline underline-offset-4">
+              add a kit
+            </Link>
+            .
+          </p>
         )}
         <ul className="border-t-2 border-ink">
           {quote.lines.map((line) => (

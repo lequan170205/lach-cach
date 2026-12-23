@@ -401,6 +401,18 @@
     "GMK67-BLACK MXRED-45 DOMIKEY-DOLCH": {
       "file": "build-gmk67-black",
       "version": "150b86c1"
+    },
+    "M1V5-WHITE SILENTPINK-35 KCOEM-BLUISH": {
+      "file": "build-m1v5-white",
+      "version": "281bc4a5"
+    },
+    "F75-GREEN MXRED-45 AKKO-9009": {
+      "file": "build-f75-green",
+      "version": "fde1aaa3"
+    },
+    "HI75-GREEN MXBLUE-45 KCXDA-RETRO": {
+      "file": "build-hi75-green",
+      "version": "17a3b3e1"
     }
   },
   "layers": {

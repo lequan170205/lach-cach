@@ -133,6 +133,11 @@ test('fits a narrow phone', async ({ page }) => {
     '/products',
     '/builder',
     '/builder?kit=NEO80-BLUE&switch=RASPBERRY-36&keycap=GMK-OLIVIA',
+    '/builder?step=kit',
+    '/builder?kit=NEO80-BLUE&step=switches',
+    '/builder/guide?kit=NEO80-BLUE',
+    '/find',
+    '/assembly',
     '/cart',
     '/checkout',
     '/track-order',
@@ -167,6 +172,8 @@ test('keeps the page still while it loads', async ({ page }) => {
     '/products/kailh-box-navy',
     '/builder',
     '/builder?kit=NEO80-BLUE&switch=RASPBERRY-36&keycap=GMK-OLIVIA',
+    '/builder/guide?kit=NEO80-BLUE&switch=RASPBERRY-36&keycap=GMK-OLIVIA',
+    '/find',
   ]) {
     await page.goto(path, { waitUntil: 'networkidle' });
     const total = await page.evaluate(

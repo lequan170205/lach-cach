@@ -1,7 +1,7 @@
-import type { ProductDetail, ProductKind, ProductSpecs } from '@shop/contracts';
+import type { PartKind, ProductDetail, ProductSpecs } from '@shop/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { Fragment, Suspense } from 'react';
 import { builderHref } from '@/features/builder/build';
 import { AddToCart } from '@/features/cart/components/add-to-cart';
@@ -61,6 +61,8 @@ async function Product({ params }: { params: Props['params'] }) {
   if (!product) notFound();
 
   const { kind } = product.specs;
+  // Work has no picture and no colours to choose, but a page that explains it.
+  if (kind === 'service') redirect('/assembly');
   // Not awaited: the cached page shows at once and the stock streams in.
   const stock = getStock(product.variants.map((variant) => variant.sku));
 
@@ -158,7 +160,7 @@ const choices = {
   switch: { part: 'kit', label: 'In this kit' },
 } as const;
 
-async function Listen({ slug, kind }: { slug: string; kind: ProductKind }) {
+async function Listen({ slug, kind }: { slug: string; kind: PartKind }) {
   if (kind === 'keycap-set') return null;
   const [first, ...others] = pairsWith(slug, await listParts());
   if (!first) return null;
@@ -173,7 +175,7 @@ const goesWithLabels = {
 
 async function GoesWith({ specs }: { specs: ProductSpecs }) {
   const parts = goesWith(specs, await listParts(), 4);
-  if (parts.length === 0) return null;
+  if (parts.length === 0 || specs.kind === 'service') return null;
   return (
     <section className="mt-20 lg:mt-28">
       <h2 className="text-3xl font-extrabold tracking-tight">

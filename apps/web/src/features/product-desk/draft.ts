@@ -51,6 +51,7 @@ const defaultSpecs: Record<ProductKind, ProductSpecs> = {
     material: 'pbt',
     layouts: ['60', '65'],
   },
+  service: { kind: 'service' },
 };
 
 export const emptyDraft = (kind: ProductKind): ProductDraft => ({

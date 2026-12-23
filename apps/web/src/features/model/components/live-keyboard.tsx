@@ -7,7 +7,7 @@ import {
   type PointerEvent,
   type ReactNode,
 } from 'react';
-import { typingView, type View } from '../camera';
+import { explodedView, typingView, type View } from '../camera';
 import type { Build, KeyboardScene } from '../scene';
 
 /** Further than this and a finger is not pressing a key any more. */
@@ -34,6 +34,8 @@ export function LiveKeyboard({
   view: firstView = typingView,
   sameScale,
   hasViews,
+  isApart = false,
+  tools,
   pressed,
   onKey,
   className,
@@ -46,6 +48,10 @@ export function LiveKeyboard({
   sameScale?: boolean;
   /** Buttons to look from another side, for whoever does not drag. */
   hasViews?: boolean;
+  /** Shows what is under the keycaps. */
+  isApart?: boolean;
+  /** More buttons next to those. */
+  tools?: ReactNode;
   pressed?: ReadonlySet<string>;
   onKey?: (code: string, isDown: boolean) => void;
   /** Has to give it a size. */
@@ -124,7 +130,11 @@ export function LiveKeyboard({
   useEffect(() => {
     if (pressed) scene?.setPressed(pressed);
   }, [scene, pressed]);
-  useEffect(() => scene?.turnTo(view), [scene, view]);
+  useEffect(() => {
+    // Straight from above, the parts would hide each other.
+    scene?.turnTo(isApart ? explodedView : view);
+    scene?.takeApart(isApart);
+  }, [scene, view, isApart]);
   useEffect(() => {
     if (!scene) return;
     const observer = new ResizeObserver(([entry]) => {
@@ -191,41 +201,56 @@ export function LiveKeyboard({
     </div>
   );
   if (!hasViews) return stage;
-  if (hasFailed) {
-    return (
-      <>
-        {stage}
-        <p className="mt-3 text-center text-sm" role="status">
-          This device cannot show it in 3D.
-        </p>
-      </>
-    );
-  }
+  const place = views.findIndex(
+    ([, { turn, height }]) => turn === view.turn && height === view.height,
+  );
   return (
     <>
       {stage}
       {/* Keeps its place while the keyboard loads. */}
-      <div
-        className={`mt-3 flex flex-wrap items-center justify-center gap-2 ${scene ? '' : 'invisible'}`}
-      >
-        <span className="w-full text-center text-sm font-medium sm:mr-1 sm:w-auto">
-          Drag it, or look from
-        </span>
-        {views.map(([name, each]) => (
-          <button
-            key={name}
-            type="button"
-            // A new object, so that it also turns back after a drag.
-            onClick={() => setView({ ...each })}
-            className="keycap min-h-11 cursor-pointer px-3 text-sm font-medium"
+      <div className="mt-3 flex items-center justify-center gap-2 sm:flex-wrap">
+        {hasFailed ? (
+          <p className="text-center text-sm" role="status">
+            This device cannot show it in 3D.
+          </p>
+        ) : (
+          <div
+            className={`flex gap-2 max-sm:contents ${scene ? '' : 'invisible'}`}
           >
-            {name}
-          </button>
-        ))}
+            {tools && (
+              <button
+                type="button"
+                onClick={() =>
+                  setView({ ...views[(place + 1) % views.length]![1] })
+                }
+                className={`${tool} sm:hidden`}
+              >
+                Turn it
+              </button>
+            )}
+            {views.map(([name, each]) => (
+              <button
+                key={name}
+                type="button"
+                // A new object, so that it also turns back after a drag.
+                onClick={() => setView({ ...each })}
+                // A phone has no room for all of them.
+                className={`${tool} ${tools ? 'max-sm:hidden' : ''}`}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+        )}
+        {tools}
       </div>
     </>
   );
 }
+
+/** On a phone they share the row, so that it never breaks in two. */
+export const tool =
+  'keycap min-h-11 cursor-pointer px-1 text-sm font-medium max-sm:max-w-32 max-sm:flex-1 sm:px-3';
 
 const views: [name: string, view: View][] = [
   ['Front', typingView],

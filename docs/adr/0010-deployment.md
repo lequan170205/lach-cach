@@ -26,7 +26,7 @@ The shop has to stay online for months without costing money. There is a Mac at 
 ## Trade-offs
 
 - **If the machine at home is off or offline, the shop is down.** Visitors see an error page after 10 seconds at most.
-- **The two halves are updated separately.** Vercel deploys every new commit, the backend is updated by hand. The API may therefore only gain things and never change or drop what the running web app still uses, and the backend goes first.
+- **The two halves are updated one after the other**, the backend first ([ADR 0012](0012-continuous-deployment.md)). The API may therefore only gain things and never change or drop what the running web app still uses.
 - **A price on a page can be up to a minute old** after an admin changes it, because each Vercel machine has its own cache. Nobody pays an old price: the API computes it again and says so if the total has changed.
 - **About every 5 seconds, one request waits for a short extra transaction** that looks for expired orders.
 - **The database has no backup yet.**

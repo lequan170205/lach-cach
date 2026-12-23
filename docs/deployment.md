@@ -10,8 +10,10 @@ On the server, create the secrets and start everything. Create them only once, b
 for name in API_KEY BANK_WEBHOOK_SECRET POSTGRES_PASSWORD; do
   echo "$name=$(openssl rand -hex 32)"
 done > .env
-docker compose -f compose.server.yaml up -d --build --wait
+docker compose -f compose.server.yaml up -d --wait
 ```
+
+This runs the published image, which is built for ARM processors such as Apple's.
 
 Then add the first admin. The password is random and shown only once:
 
@@ -21,7 +23,7 @@ docker compose -f compose.server.yaml exec api node dist/cli/staff.js add mai@ex
 
 ## 2. Tunnel
 
-Point a fixed HTTPS address at `http://localhost:4000`. There, `/health` has to answer `{"status":"ok"}`, and `/products` has to answer 403.
+Point a fixed HTTPS address at `http://localhost:4000`. There, `/health` has to answer with `"status":"ok"`, and `/products` has to answer 403.
 
 ## 3. Web
 
@@ -35,9 +37,19 @@ Import the repository into Vercel, choose `apps/web` as the root directory, add 
 
 ## Updates
 
-Vercel deploys every commit on `main`. The backend goes first:
+Every push to `main` that passes the tests releases itself:
+
+1. GitHub tests the code and the image of the backend, then publishes the image.
+2. The server notices it within a minute, runs the migrations and replaces the API. `docker compose -f compose.server.yaml logs updater` shows what it did.
+3. The `deploy` job turns green once `/health` names the new version.
+
+To make Vercel wait for the backend, open **Settings > Deployment Checks** of the project and add the GitHub check `deploy`.
+
+Only a change to `compose.server.yaml` or `deploy/update.sh` itself has to be fetched by hand:
 
 ```bash
 git pull
-docker compose -f compose.server.yaml up -d --build --wait
+docker compose -f compose.server.yaml up -d --wait
 ```
+
+[ADR 0012](adr/0012-continuous-deployment.md) explains why the server fetches its updates.

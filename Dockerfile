@@ -23,7 +23,7 @@ ENV SITE_URL=$SITE_URL NEXT_OUTPUT=standalone
 RUN mkdir -p apps/web/public && pnpm --filter @shop/web build
 
 FROM node:22-alpine AS api
-ENV NODE_ENV=production PORT=4000
+ENV NODE_ENV=production PORT=4000 NPM_CONFIG_UPDATE_NOTIFIER=false
 WORKDIR /app
 COPY --from=build-api /out ./
 # Tells the server and /health which commit this is.

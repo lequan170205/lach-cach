@@ -27,6 +27,7 @@ A personal full-stack project in TypeScript: Next.js, NestJS and PostgreSQL. The
 - **Two admins cannot overwrite each other**, and stock counts stay right while customers keep buying. [Test](apps/api/test/admin.integration-spec.ts) · [Decision](docs/adr/0008-concurrent-editing.md)
 - **Every admin action is on record**, in the same transaction as the change. The database itself refuses to edit the log. [Decision](docs/adr/0007-staff-access-and-audit.md)
 - **The API is closed by default.** A test walks through every route without the key and expects a 403. [Test](apps/api/test/api-key.integration-spec.ts) · [Decision](docs/adr/0010-deployment.md)
+- **Every push releases itself.** The backend image that passed the tests goes to the server, which fetches it without giving GitHub a way in. A failed migration leaves the old version running. [Workflow](.github/workflows/ci.yml) · [Decision](docs/adr/0012-continuous-deployment.md)
 - **The shop works before its scripts load.** Links and forms are real ones, down to the checkout. [Test](apps/web/e2e/purchase.e2e.ts)
 
 ## Architecture
@@ -69,12 +70,13 @@ apps/
     e2e/               Browser tests
 packages/
   contracts/           Zod schemas shared by API and web
+deploy/                How the server updates itself
 docs/adr/              Why things are the way they are
 ```
 
 `@shop/contracts` is the single source for the shape of data over HTTP. The API validates requests with it, and the web app validates responses with the same schemas.
 
-The reasons behind the larger choices, with their trade-offs, are in [11 short decision records](docs/adr). The look of the shop is described in [DESIGN.md](DESIGN.md).
+The reasons behind the larger choices, with their trade-offs, are in [12 short decision records](docs/adr). The look of the shop is described in [DESIGN.md](DESIGN.md).
 
 ## Run it
 

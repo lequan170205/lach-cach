@@ -83,6 +83,53 @@ test.describe('on a device that can show 3D', () => {
     await page.keyboard.up('KeyH');
     expect(await stillOf(stage)).toBe(quiet);
   });
+
+  test('lets go of every key when two fingers type', async ({
+    page,
+    context,
+  }) => {
+    await page.goto('/products/kailh-box-navy');
+    const stage = page.locator('[data-live]').last();
+    await stage.scrollIntoViewIfNeeded();
+    await expect(stage).toHaveAttribute('data-live', 'true', {
+      timeout: 20_000,
+    });
+    const quiet = await stillOf(stage);
+
+    const { x, y, width, height } = (await stage.boundingBox())!;
+    const finger = (id: number, across: number) => ({
+      ...{ id, x: x + width * across, y: y + height * 0.5 },
+    });
+    const [left, right] = [finger(1, 0.35), finger(2, 0.65)];
+    const browser = await context.newCDPSession(page);
+    const touch = (
+      type: 'touchStart' | 'touchEnd',
+      ...touchPoints: { id: number; x: number; y: number }[]
+    ) => browser.send('Input.dispatchTouchEvent', { type, touchPoints });
+
+    await touch('touchStart', left);
+    await touch('touchStart', left, right);
+    expect(await stillOf(stage)).not.toBe(quiet);
+    await touch('touchEnd', right);
+    await touch('touchEnd');
+    expect(await stillOf(stage)).toBe(quiet);
+  });
+
+  test('comes back when the device takes its memory away', async ({ page }) => {
+    await page.goto('/products/monsgeek-m1-v5');
+    await page.getByRole('button', { name: 'Turn it around in 3D' }).click();
+    const canvas = (await liveIn(page)).locator('canvas');
+
+    await canvas.evaluate((element: HTMLCanvasElement) => {
+      element.id = 'lost';
+      const context = element.getContext('webgl2')!;
+      context.getExtension('WEBGL_lose_context')!.loseContext();
+    });
+    await expect(page.locator('#lost')).toHaveCount(0);
+    await liveIn(page);
+    await expect(canvas).toHaveCount(1);
+    await expect(page.getByText(/cannot show it in 3D/)).toHaveCount(0);
+  });
 });
 
 test.describe('on a device where 3D would be slow', () => {

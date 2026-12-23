@@ -4,6 +4,7 @@ import {
   enterAs,
   expectNoSidewaysScroll,
   heading,
+  phoneOf,
   placeOrder,
   setStock,
 } from './support';
@@ -24,7 +25,7 @@ test('finds an order again by its code and phone number', async ({ page }) => {
 
   // What was typed is still there, so only the mistake needs fixing.
   await expect(page.getByLabel('Order code')).toHaveValue(code.toLowerCase());
-  await page.getByLabel('Phone number on the order').fill('0912 345 678');
+  await page.getByLabel('Phone number on the order').fill(phoneOf(page));
   await page.getByRole('button', { name: 'Find order' }).click();
   await expect(heading(page, new RegExp(code))).toBeVisible();
 });

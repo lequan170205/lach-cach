@@ -16,6 +16,14 @@ const contact = {
   address: '12 Le Loi, District 1, Ho Chi Minh City',
 };
 
+/** Different people have different phone numbers. */
+const buyer = (index: number) => ({
+  contact: {
+    ...contact,
+    phone: `0987${String(index).padStart(6, '0')}`,
+  },
+});
+
 describe('Ordering API', () => {
   let app: TestApp['app'];
   let db: TestApp['db'];
@@ -209,8 +217,8 @@ describe('Ordering API', () => {
       await setStock('KCOEM-BLUISH', 1);
 
       const responses = await Promise.all(
-        Array.from({ length: 100 }, () =>
-          place([{ sku: 'KCOEM-BLUISH', quantity: 1 }], 1_290_000),
+        Array.from({ length: 100 }, (_, i) =>
+          place([{ sku: 'KCOEM-BLUISH', quantity: 1 }], 1_290_000, buyer(i)),
         ),
       );
 
@@ -244,7 +252,7 @@ describe('Ordering API', () => {
 
       const responses = await Promise.all(
         Array.from({ length: 60 }, (_, i) =>
-          place(i % 2 ? lines : lines.toReversed(), 629_000),
+          place(i % 2 ? lines : lines.toReversed(), 629_000, buyer(i)),
         ),
       );
 
@@ -268,6 +276,59 @@ describe('Ordering API', () => {
 
       expect(statuses(responses)).toEqual({ 200: 1, 409: 9 });
       expect(await stockOf('BOXNAVY-35')).toBe(5);
+    });
+  });
+
+  describe('taking more than a fair share', () => {
+    const navy = (quantity: number) => [{ sku: 'BOXNAVY-35', quantity }];
+    const statusesOf = async (sent: PromiseLike<request.Response>[]) =>
+      (await Promise.all(sent))
+        .map(({ status }) => status)
+        .sort((a, b) => a - b);
+
+    it('stops one phone number after 5 orders in an hour, even at once', async () => {
+      await setStock('BOXNAVY-35', 100);
+
+      expect(
+        await statusesOf(
+          Array.from({ length: 12 }, () => place(navy(1), 520_000)),
+        ),
+      ).toEqual([...Array(5).fill(201), ...Array(7).fill(429)]);
+      expect(await stockOf('BOXNAVY-35')).toBe(95);
+      expect(await orderCount()).toBe(5);
+
+      // Everyone else still gets their order.
+      await placed(navy(1), 520_000, buyer(1));
+      await db
+        .update(orders)
+        .set({ placedAt: new Date(Date.now() - 61 * 60 * 1000) });
+      await placed(navy(1), 520_000);
+    });
+
+    it('counts 10 of a product across orders, until they are cancelled', async () => {
+      await setStock('BOXNAVY-35', 25);
+      const order = await placed(navy(8), 3_920_000);
+
+      const refused = await place(navy(3), 1_470_000).expect(429);
+      expect(refused.body).toMatchObject({
+        code: 'TOO_MANY_UNITS',
+        details: { skus: ['BOXNAVY-35'] },
+      });
+      expect(await stockOf('BOXNAVY-35')).toBe(17);
+
+      await http().post(`/orders/${order.id}/cancel`).expect(200);
+      await placed(navy(3), 1_470_000);
+    });
+
+    it('stops a script that makes up phone numbers', async () => {
+      await setStock('BOXNAVY-35', 100);
+      for (let i = 0; i < 60; i += 1) {
+        await placed(navy(1), 520_000, buyer(i));
+      }
+
+      const response = await place(navy(1), 520_000, buyer(60)).expect(429);
+      expect(response.body.code).toBe('TOO_MANY_ORDERS');
+      expect(await stockOf('BOXNAVY-35')).toBe(40);
     });
   });
 

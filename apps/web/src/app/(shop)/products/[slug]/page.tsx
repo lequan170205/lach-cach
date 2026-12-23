@@ -49,7 +49,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default function ProductPage({ params }: Props) {
   return (
-    <Suspense fallback={<div className="bleed h-[40rem] bg-tile" />}>
+    <Suspense fallback={<div className="bleed h-dvh min-h-[40rem] bg-tile" />}>
       <Product params={params} />
     </Suspense>
   );

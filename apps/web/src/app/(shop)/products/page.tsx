@@ -52,7 +52,7 @@ async function ProductResults({
   const lastPage = Math.max(1, Math.ceil(total / query.pageSize));
 
   return (
-    <div className="mt-6 grid gap-x-12 gap-y-6 lg:grid-cols-[13rem_1fr] lg:gap-y-10">
+    <div className="mt-6 grid grid-cols-1 gap-x-12 gap-y-6 lg:grid-cols-[13rem_1fr] lg:gap-y-10">
       <div className="lg:col-span-2">
         <KindTabs query={query} />
       </div>
@@ -84,6 +84,7 @@ async function ProductResults({
           </div>
         ) : (
           <div className={productGrid}>
+            <h2 className="sr-only">Results</h2>
             {items.map((product) => (
               <ProductCard key={product.slug} product={product} />
             ))}

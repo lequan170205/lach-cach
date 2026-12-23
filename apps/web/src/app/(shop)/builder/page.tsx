@@ -11,7 +11,7 @@ import {
 import { Builder } from '@/features/builder/components/builder';
 import { titleOf } from '@/features/builder/describe';
 import { getStock, listParts } from '@/features/catalog/api';
-import { LoadingBlock } from '@/shared/loading-block';
+import { LoadingScreen } from '@/shared/loading-block';
 
 type Props = PageProps<'/builder'>;
 
@@ -52,7 +52,7 @@ export default function BuilderPage() {
       <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl">
         Keyboard Builder
       </h1>
-      <Suspense fallback={<LoadingBlock />}>
+      <Suspense fallback={<LoadingScreen />}>
         <Workbench />
       </Suspense>
     </div>

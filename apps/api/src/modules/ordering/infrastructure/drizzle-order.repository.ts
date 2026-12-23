@@ -1,4 +1,4 @@
-import { and, asc, eq, lte } from 'drizzle-orm';
+import { and, asc, count, eq, gte, lte, notInArray, sql } from 'drizzle-orm';
 import type { DbSession } from '../../../database/db-session.js';
 import { Money } from '../../../shared/domain/money.js';
 import { OrderRepository } from '../application/order.repository.js';
@@ -87,6 +87,45 @@ export class DrizzleOrderRepository extends OrderRepository {
       .limit(1)
       .for('update', { skipLocked: true });
     return row ? this.restore(row) : null;
+  }
+
+  async lockPhone(phone: string): Promise<void> {
+    await this.session.executor.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${`order from ${phone}`}, 0))`,
+    );
+  }
+
+  async countSince(since: Date, phone: string) {
+    const [row] = await this.session.executor
+      .select({
+        total: count(),
+        fromPhone:
+          sql`count(*) filter (where ${orders.phone} = ${phone})`.mapWith(
+            Number,
+          ),
+      })
+      .from(orders)
+      .where(gte(orders.placedAt, since));
+    return row!;
+  }
+
+  async countUnitsSince(since: Date, phone: string) {
+    const rows = await this.session.executor
+      .select({
+        sku: orderLines.sku,
+        units: sql`sum(${orderLines.quantity})`.mapWith(Number),
+      })
+      .from(orderLines)
+      .innerJoin(orders, eq(orders.id, orderLines.orderId))
+      .where(
+        and(
+          gte(orders.placedAt, since),
+          eq(orders.phone, phone),
+          notInArray(orders.status, ['expired', 'cancelled', 'returned']),
+        ),
+      )
+      .groupBy(orderLines.sku);
+    return new Map(rows.map(({ sku, units }) => [sku, units]));
   }
 
   private async restore(row: OrderRow): Promise<Order> {

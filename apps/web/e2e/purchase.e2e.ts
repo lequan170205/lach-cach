@@ -4,6 +4,7 @@ import {
   checkOut,
   expectNoSidewaysScroll,
   fillContact,
+  phoneOf,
   setStock,
   stockOf,
 } from './support';
@@ -32,7 +33,7 @@ test('buys two products, then cancels the order', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: /^Order LC-\w+ received$/ }),
   ).toBeVisible();
-  await expect(page.getByText('0912345678')).toBeVisible();
+  await expect(page.getByText(phoneOf(page))).toBeVisible();
   await expect(page.getByTestId('cart-count')).toBeHidden();
   expect(await stockOf('BOXNAVY-35')).toBe(8);
   expect(await stockOf('AKKO-9009')).toBe(9);
@@ -62,6 +63,28 @@ test('points at each invalid field and keeps what was typed', async ({
   await expect(page.getByLabel('Recipient')).toHaveValue('An Nguyen');
   await expect(page.getByLabel('Phone number')).toHaveValue('123');
   await expect(page.getByLabel(/Cash on delivery/)).toBeChecked();
+  // On a phone the button is a long way below the first mistake.
+  await expect(page.getByLabel('Phone number')).toBeFocused();
+  await expect(page.getByLabel('Phone number')).toBeInViewport();
+});
+
+test('lets nobody take all there is of a product', async ({ page }) => {
+  await setStock('BOXNAVY-35', 25);
+  await addToCart(page, 'kailh-box-navy');
+  await page.goto('/cart');
+  for (let count = 2; count <= 10; count += 1) {
+    await page.getByRole('button', { name: 'One more Kailh BOX Navy' }).click();
+    await expect(page.getByTestId('cart-count')).toHaveText(String(count));
+  }
+  await checkOut(page, 'Cash');
+  await page.waitForURL('**/orders/*');
+
+  await addToCart(page, 'kailh-box-navy');
+  await checkOut(page, 'Cash');
+  await expect(
+    page.getByText(/One phone number can order 10 of the same product/),
+  ).toBeInViewport();
+  expect(await stockOf('BOXNAVY-35')).toBe(15);
 });
 
 test('explains it when someone else buys the last one first', async ({
@@ -102,7 +125,7 @@ test('does not order twice when the first answer was lost', async ({
 });
 
 test('fits a narrow phone', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 740 });
+  await page.setViewportSize({ width: 320, height: 640 });
   await addToCart(page, 'qwertykeys-neo80-v2');
   await expectNoSidewaysScroll(page);
   for (const path of [
@@ -120,6 +143,32 @@ test('fits a narrow phone', async ({ page }) => {
   ]) {
     await page.goto(path, { waitUntil: 'networkidle' });
     await expectNoSidewaysScroll(page);
+  }
+});
+
+test('keeps the page still while it loads', async ({ page }) => {
+  await page.addInitScript(() => {
+    const shifts = { total: 0 };
+    Object.assign(window, { shifts });
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        shifts.total += (entry as unknown as { value: number }).value;
+      }
+    }).observe({ type: 'layout-shift', buffered: true });
+  });
+  for (const path of [
+    '/',
+    '/products',
+    '/products/kailh-box-navy',
+    '/builder',
+    '/builder?kit=NEO80-BLUE&switch=RASPBERRY-36&keycap=GMK-OLIVIA',
+  ]) {
+    await page.goto(path, { waitUntil: 'networkidle' });
+    const total = await page.evaluate(
+      () => (window as unknown as { shifts: { total: number } }).shifts.total,
+    );
+    // Google calls anything up to 0.1 good.
+    expect(total, path).toBeLessThan(0.05);
   }
 });
 

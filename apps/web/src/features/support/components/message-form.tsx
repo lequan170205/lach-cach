@@ -2,12 +2,14 @@
 
 import { useActionState } from 'react';
 import { Field } from '@/shared/field';
+import { useShowProblem } from '@/shared/use-show-problem';
 import { sendMessage, type MessageField, type MessageState } from '../actions';
 
 const initialState: MessageState = { values: {}, fieldErrors: {} };
 
 export function MessageForm() {
   const [state, action, pending] = useActionState(sendMessage, initialState);
+  const form = useShowProblem(state);
 
   if (state.sentFrom) {
     return (
@@ -27,7 +29,7 @@ export function MessageForm() {
   });
 
   return (
-    <form action={action} noValidate className="mt-8 space-y-6">
+    <form ref={form} action={action} noValidate className="mt-8 space-y-6">
       <p role="alert" className="font-medium text-esc empty:hidden">
         {state.error}
       </p>

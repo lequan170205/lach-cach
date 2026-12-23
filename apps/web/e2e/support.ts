@@ -50,9 +50,19 @@ export async function checkOut(page: Page, payment: 'QR' | 'Cash') {
   await page.getByRole('button', { name: 'Place order' }).click();
 }
 
+const phones = new WeakMap<Page, string>();
+
+/** One for every buyer, because a number may order only a few times an hour. */
+export function phoneOf(buyer: Page): string {
+  const digits = Math.random().toFixed(6).slice(2);
+  const phone = phones.get(buyer) ?? `0912${digits}`;
+  phones.set(buyer, phone);
+  return phone;
+}
+
 export async function fillContact(page: Page) {
   await page.getByLabel('Recipient').fill('An Nguyen');
-  await page.getByLabel('Phone number').fill('0912 345 678');
+  await page.getByLabel('Phone number').fill(phoneOf(page));
   await page
     .getByLabel('Delivery address')
     .fill('12 Le Loi, District 1, Ho Chi Minh City');

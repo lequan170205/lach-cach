@@ -13,6 +13,17 @@ import type { Build, KeyboardScene } from '../scene';
 /** Further than this and a finger is not pressing a key any more. */
 const DRAG_FROM = 8;
 const DEGREES_PER_PIXEL = 0.35;
+/** A device that loses it again this soon cannot really show it. */
+const TOO_SOON_MS = 10_000;
+const MAX_TRIES = 3;
+
+interface Finger {
+  x: number;
+  y: number;
+  /** The key it holds down. */
+  code: string | null;
+  isTurning: boolean;
+}
 
 /**
  * A keyboard to turn around and to type on. Where a device cannot show it, it
@@ -47,52 +58,63 @@ export function LiveKeyboard({
   const [scene, setScene] = useState<KeyboardScene | null>(null);
   const [hasFailed, setHasFailed] = useState(false);
   const [isDrawn, setIsDrawn] = useState(false);
-  const held = useRef<{
-    x: number;
-    y: number;
-    code: string | null;
-    isTurning: boolean;
-  } | null>(null);
+  const fingers = useRef(new Map<number, Finger>());
   const [view, setView] = useState(firstView);
-  const start = useRef({ view, sameScale });
+  const firstLook = useRef({ view, sameScale });
 
   useEffect(() => {
     const element = box.current!;
-    const canvas = document.createElement('canvas');
-    canvas.className = 'absolute inset-0 size-full';
-    let opened: KeyboardScene | null = null;
-    let isGone = false;
+    let tries = 0;
+    let close = () => {};
 
-    const giveUp = () => {
-      // Browsers show a canvas that has failed as a broken picture.
-      canvas.remove();
-      setScene(null);
-      setHasFailed(true);
-    };
-    const open = async () => {
-      const { openScene } = await import('../scene');
-      const next = await openScene(canvas, {
-        ...start.current,
-        isCalm: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    const start = () => {
+      const canvas = document.createElement('canvas');
+      canvas.className = 'absolute inset-0 size-full';
+      let opened: KeyboardScene | null = null;
+      let openedAt = 0;
+      let isGone = false;
+
+      const open = async () => {
+        const { openScene } = await import('../scene');
+        const next = await openScene(canvas, {
+          ...firstLook.current,
+          isCalm: matchMedia('(prefers-reduced-motion: reduce)').matches,
+        });
+        if (isGone) return next.close();
+        opened = next;
+        openedAt = performance.now();
+        element.append(canvas);
+        setScene(next);
+      };
+      const stopWaiting = whenNeeded(element, () => {
+        open().catch(() => {
+          // Without a graphics card or a network.
+          if (isGone) return;
+          close();
+          setHasFailed(true);
+        });
       });
-      if (isGone) return next.close();
-      opened = next;
-      element.append(canvas);
-      setScene(next);
+      // Phones take the memory back from a page that nobody looks at.
+      const startAgain = () => {
+        close();
+        tries = performance.now() - openedAt < TOO_SOON_MS ? tries + 1 : 1;
+        if (tries < MAX_TRIES) start();
+        else setHasFailed(true);
+      };
+      canvas.addEventListener('webglcontextlost', startAgain);
+      close = () => {
+        if (isGone) return;
+        isGone = true;
+        stopWaiting();
+        canvas.removeEventListener('webglcontextlost', startAgain);
+        // Browsers show a canvas that has failed as a broken picture.
+        canvas.remove();
+        opened?.close();
+        setScene(null);
+      };
     };
-    const stopWaiting = whenNeeded(element, () => {
-      // Without a graphics card or a network.
-      open().catch(() => !isGone && giveUp());
-    });
-    canvas.addEventListener('webglcontextlost', giveUp);
-    return () => {
-      isGone = true;
-      stopWaiting();
-      canvas.removeEventListener('webglcontextlost', giveUp);
-      canvas.remove();
-      opened?.close();
-      setScene(null);
-    };
+    start();
+    return () => close();
   }, []);
 
   const buildId = JSON.stringify(build);
@@ -116,9 +138,10 @@ export function LiveKeyboard({
   // Keys cannot go down in a picture, but in a drawing they can.
   if (hasFailed && !isDrawn && pressed && pressed.size > 0) setIsDrawn(true);
 
-  const letGo = () => {
-    if (held.current?.code) onKey?.(held.current.code, false);
-    held.current = null;
+  const letGo = ({ pointerId }: PointerEvent) => {
+    const code = fingers.current.get(pointerId)?.code;
+    if (code) onKey?.(code, false);
+    fingers.current.delete(pointerId);
   };
 
   const stage = (
@@ -126,8 +149,11 @@ export function LiveKeyboard({
       ref={box}
       data-live={scene !== null}
       className={`group/live relative ${scene ? 'cursor-grab touch-pan-y select-none active:cursor-grabbing' : ''} ${className ?? ''}`}
+      onPointerUp={letGo}
+      onPointerCancel={letGo}
       {...(scene && {
         onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
+          if (event.button !== 0) return;
           const { left, top, width, height } =
             event.currentTarget.getBoundingClientRect();
           event.currentTarget.setPointerCapture(event.pointerId);
@@ -137,26 +163,24 @@ export function LiveKeyboard({
               (event.clientX - left) / width,
               (event.clientY - top) / height,
             );
-          held.current = {
+          fingers.current.set(event.pointerId, {
             ...{ x: event.clientX, y: event.clientY },
             ...{ code: code ?? null, isTurning: false },
-          };
+          });
           if (code) onKey?.(code, true);
         },
         onPointerMove: (event: PointerEvent<HTMLDivElement>) => {
-          const from = held.current;
+          const from = fingers.current.get(event.pointerId);
           if (!from) return;
           const [x, y] = [event.clientX - from.x, event.clientY - from.y];
           if (!from.isTurning && Math.hypot(x, y) < DRAG_FROM) return;
           if (from.code) onKey?.(from.code, false);
-          held.current = {
+          fingers.current.set(event.pointerId, {
             ...{ x: event.clientX, y: event.clientY },
             ...{ code: null, isTurning: true },
-          };
+          });
           scene.turnBy(-x * DEGREES_PER_PIXEL, y * DEGREES_PER_PIXEL);
         },
-        onPointerUp: letGo,
-        onPointerCancel: letGo,
       })}
     >
       <div

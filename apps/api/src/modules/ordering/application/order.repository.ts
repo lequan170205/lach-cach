@@ -22,4 +22,17 @@ export abstract class OrderRepository {
    * process is already working on.
    */
   abstract findOverdueForUpdate(now: Date): Promise<Order | null>;
+
+  /** Other orders with this number wait here until the transaction ends. */
+  abstract lockPhone(phone: string): Promise<void>;
+  /** From one phone number, and from everyone together. */
+  abstract countSince(
+    since: Date,
+    phone: string,
+  ): Promise<{ fromPhone: number; total: number }>;
+  /** By SKU. Leaves out what went back on sale. */
+  abstract countUnitsSince(
+    since: Date,
+    phone: string,
+  ): Promise<Map<string, number>>;
 }

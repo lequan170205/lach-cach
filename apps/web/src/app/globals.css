@@ -6,7 +6,7 @@
   --color-line: #c5ceda;
   --color-ink: #17233a;
   --color-muted: #4f5d75;
-  --color-esc: #cf3820;
+  --color-esc: #bf311b;
   /* Charts only. Red would look like an alarm there. */
   --color-chart: #2f62a8;
   --font-sans: var(--font-archivo), system-ui, sans-serif;
@@ -128,7 +128,7 @@ p {
   color: white;
 
   &:hover {
-    background-color: #d63d25;
+    background-color: #cf3820;
   }
 }
 

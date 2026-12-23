@@ -11,6 +11,7 @@ import {
   type PaymentMethod,
 } from '../domain/order.js';
 import { newOrderCode } from '../domain/order-code.js';
+import { keepWithinLimits } from './order-limits.js';
 import type { OrderRepository } from './order.repository.js';
 
 export interface PlaceOrderCommand {
@@ -58,6 +59,7 @@ export class PlaceOrder {
       // The order goes first: if the same request is being handled twice, the
       // second one stops here and never touches the stock.
       if (!(await this.orders.add(order, command.idempotencyKey))) return false;
+      await keepWithinLimits(this.orders, order);
       await this.inventory.reserve(order.lines);
       return true;
     });

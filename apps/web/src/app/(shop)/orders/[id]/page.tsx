@@ -10,6 +10,7 @@ import { cancelOrder } from '@/features/ordering/actions';
 import { getOrder } from '@/features/ordering/api';
 import { OrderLines } from '@/features/ordering/components/order-lines';
 import { formatDateTime, formatTime, formatVnd } from '@/shared/format';
+import { LoadingScreen } from '@/shared/loading-block';
 import { SubmitButton } from '@/shared/submit-button';
 
 type Props = PageProps<'/orders/[id]'>;
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
 
 export default function OrderPage({ params }: Props) {
   return (
-    <Suspense fallback={<div className="mt-12 h-96 rounded-xl bg-tile" />}>
+    <Suspense fallback={<LoadingScreen />}>
       <OrderDetail params={params} />
     </Suspense>
   );

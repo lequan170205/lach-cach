@@ -13,7 +13,7 @@ The values are in [`globals.css`](apps/web/src/app/globals.css).
 | `line`  | `#c5ceda` | Thin lines, borders of inputs                           |
 | `ink`   | `#17233a` | Text, bold lines, the footer                            |
 | `muted` | `#4f5d75` | Secondary text, only on `desk` and `tile`               |
-| `esc`   | `#cf3820` | Main buttons and errors, like the Esc key on a keyboard |
+| `esc`   | `#bf311b` | Main buttons and errors, like the Esc key on a keyboard |
 
 Nobody picks the colour of a mat. [`matOf`](apps/web/src/features/catalog/art/mat.ts) takes the hue of the most vivid colour of the product and brings it to a lightness on which `ink` is readable. Secondary text on a mat is `ink/80`, not `muted`.
 

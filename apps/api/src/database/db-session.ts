@@ -4,7 +4,7 @@ import type { Database } from './database.js';
 
 type Executor = Pick<
   Database,
-  'select' | 'insert' | 'update' | 'delete' | 'transaction'
+  'select' | 'insert' | 'update' | 'delete' | 'execute' | 'transaction'
 >;
 
 /**

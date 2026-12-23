@@ -303,7 +303,8 @@ describe('Admin', () => {
           .update(stockItems)
           .set({ available: 10 })
           .where(eq(stockItems.sku, SKU));
-        codes.push((await place()).code);
+        const phone = `0987${String(i).padStart(6, '0')}`;
+        codes.push((await place('cod', { phone })).code);
       }
       // All at the same moment: only the id tells them apart.
       await db.update(orders).set({ placedAt });

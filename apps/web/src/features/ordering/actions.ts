@@ -4,6 +4,7 @@ import {
   contactSchema,
   findOrderSchema,
   keyReusedDetailsSchema,
+  MAX_LINE_QUANTITY,
   type PaymentMethod,
 } from '@shop/contracts';
 import { refresh } from 'next/cache';
@@ -99,6 +100,15 @@ function explain({
       return {
         message:
           'The total has just changed. Check the new amount, then place the order again.',
+      };
+    case 'TOO_MANY_ORDERS':
+      return {
+        message:
+          'There were too many orders in the last hour, from this phone number or in the whole shop. Try again in an hour.',
+      };
+    case 'TOO_MANY_UNITS':
+      return {
+        message: `One phone number can order ${MAX_LINE_QUANTITY} of the same product a day. Order fewer, or cancel an earlier order first.`,
       };
     case 'IDEMPOTENCY_KEY_REUSED':
       return {

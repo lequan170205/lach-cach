@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useActionState } from 'react';
 import type { PaymentMethod } from '@shop/contracts';
 import { Field } from '@/shared/field';
+import { useShowProblem } from '@/shared/use-show-problem';
 import { checkout, type CheckoutState, type ContactField } from '../actions';
 
 const initialState: CheckoutState = {
@@ -34,6 +35,7 @@ export function CheckoutForm({
   orderable: boolean;
 }) {
   const [state, action, pending] = useActionState(checkout, initialState);
+  const form = useShowProblem(state);
 
   const field = (name: ContactField) => ({
     name,
@@ -42,12 +44,16 @@ export function CheckoutForm({
   });
 
   return (
-    <form action={action} noValidate>
+    <form ref={form} action={action} noValidate>
       <input type="hidden" name="expectedTotalVnd" value={totalVnd} />
 
       <div role="alert" className="not-empty:mb-6">
         {state.message && (
-          <div className="rounded-xl bg-tile p-4 ring-2 ring-esc">
+          <div
+            data-problem
+            tabIndex={-1}
+            className="rounded-xl bg-tile p-4 ring-2 ring-esc"
+          >
             <p className="font-medium">{state.message}</p>
             {state.existingOrderId && (
               <Link

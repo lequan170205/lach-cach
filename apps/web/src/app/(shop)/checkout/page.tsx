@@ -7,6 +7,7 @@ import { readCart } from '@/features/cart/cart-cookie';
 import { ProductTile } from '@/features/catalog/art/product-art';
 import { CheckoutForm } from '@/features/ordering/components/checkout-form';
 import { formatVnd } from '@/shared/format';
+import { LoadingScreen } from '@/shared/loading-block';
 import { PriceSummary } from '@/shared/price-summary';
 
 export const metadata: Metadata = {
@@ -20,7 +21,7 @@ export default function CheckoutPage() {
       <h1 className="pt-8 text-4xl font-extrabold tracking-tight sm:text-5xl lg:pt-12">
         Checkout
       </h1>
-      <Suspense fallback={<div className="mt-8 h-96 rounded-xl bg-tile" />}>
+      <Suspense fallback={<LoadingScreen />}>
         <Checkout />
       </Suspense>
     </>

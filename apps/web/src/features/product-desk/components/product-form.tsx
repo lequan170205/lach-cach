@@ -13,6 +13,7 @@ import { ProductArt } from '@/features/catalog/art/product-art';
 import { kindLabels } from '@/features/catalog/labels';
 import { control } from '@/shared/form-styles';
 import { useHydrated } from '@/shared/use-hydrated';
+import { useShowProblem } from '@/shared/use-show-problem';
 import { saveProduct, type SaveState } from '../actions';
 import {
   emptyDraft,
@@ -68,9 +69,11 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
   const shown =
     draft.variants.find(({ key }) => key === shownKey) ?? draft.variants[0];
   const errors = state.fieldErrors ?? {};
+  const form = useShowProblem(state);
 
   return (
     <form
+      ref={form}
       noValidate
       onSubmit={(event) => {
         event.preventDefault();

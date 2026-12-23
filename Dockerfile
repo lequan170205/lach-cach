@@ -19,7 +19,8 @@ FROM source AS build-web
 # Written into the pages that are rendered ahead of time.
 ARG SITE_URL
 ENV SITE_URL=$SITE_URL NEXT_OUTPUT=standalone
-RUN pnpm --filter @shop/web build
+# Git keeps no empty folders, and the image needs this one to copy from.
+RUN mkdir -p apps/web/public && pnpm --filter @shop/web build
 
 FROM node:22-alpine AS api
 ENV NODE_ENV=production PORT=4000

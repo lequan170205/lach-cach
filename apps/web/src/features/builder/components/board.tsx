@@ -71,19 +71,19 @@ export function Board({
           <div className={boardSize}>{empty}</div>
         )}
       </div>
-      <div className="order-2 flex flex-wrap items-center gap-x-4 gap-y-3 pt-2 lg:pt-5">
+      <div className="order-2 grid grid-cols-2 items-center gap-x-2 gap-y-3 pt-2 sm:flex sm:flex-wrap sm:gap-x-4 lg:pt-5">
         {setup && (
           <button
             type="button"
             {...buttonProps}
-            className="keycap min-h-11 cursor-pointer px-4 text-sm font-medium"
+            className="keycap min-h-11 cursor-pointer px-2 text-sm font-medium whitespace-nowrap sm:px-4"
           >
             {isOn ? 'Turn the sound off' : 'Hear how it sounds'}
           </button>
         )}
         {actions}
         {isOn && setup && (
-          <p className="w-full text-sm text-muted" role="status">
+          <p className="col-span-2 w-full text-sm text-muted" role="status">
             Type or tap the picture to listen, and change a part to hear the
             difference. <Heard setup={setup} />
           </p>

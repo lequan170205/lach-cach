@@ -43,7 +43,7 @@ export function Builder({ parts, stock }: { parts: Part[]; stock: Stock }) {
         const picked = surprise(options, stock);
         if (picked) pick(picked);
       }}
-      className="keycap min-h-11 cursor-pointer px-4 text-sm font-medium"
+      className="keycap min-h-11 cursor-pointer px-2 text-sm font-medium whitespace-nowrap sm:px-4"
     >
       {label}
     </button>
@@ -136,20 +136,23 @@ function ReadyMade({
 }) {
   if (builds.length === 0) return null;
   return (
-    <div>
+    <div className="col-span-2">
       <p id="ready-made" className="font-medium">
         Or start from one of our builds
       </p>
-      <ul aria-labelledby="ready-made" className="mt-3 flex flex-wrap gap-2">
+      <ul
+        aria-labelledby="ready-made"
+        className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
+      >
         {builds.map(({ name, picks, keyboard }) => (
           <li key={name}>
             <button
               type="button"
               onClick={() => onPick(picks)}
-              className="keycap flex min-h-11 cursor-pointer items-center gap-2.5 px-3 text-sm font-medium"
+              className="keycap flex min-h-11 w-full cursor-pointer items-center gap-2 px-2 text-sm font-medium sm:gap-2.5 sm:px-3"
             >
               <ColourStrip {...keyboard.keycaps.appearance} />
-              {name}
+              <span className="text-left leading-tight text-balance">{name}</span>
             </button>
           </li>
         ))}

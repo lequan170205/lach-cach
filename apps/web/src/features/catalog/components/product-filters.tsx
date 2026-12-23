@@ -37,7 +37,7 @@ interface Props {
 export function KindTabs({ query }: Pick<Props, 'query'>) {
   return (
     <nav aria-label="Product type">
-      <ul className="grid grid-cols-2 gap-1.5 min-[400px]:flex min-[400px]:flex-wrap sm:gap-2">
+      <ul className="grid grid-cols-2 gap-1.5 whitespace-nowrap min-[400px]:flex sm:gap-2">
         {[undefined, ...PRODUCT_KINDS].map((kind) => (
           <li key={kind ?? 'all'}>
             <Link

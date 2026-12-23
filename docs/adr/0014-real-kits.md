@@ -17,7 +17,7 @@ Photos would solve that, but they belong to the makers and shops. So do the logo
 
 Both use the camera in `camera.ts`. The picture is there first, and the live keyboard takes its place in the same position.
 
-**The live view only runs where it runs well.** Its code is loaded when the keyboard is about to be seen and the page has nothing else to do. It draws a frame when something changes and is idle otherwise. Without a graphics card the picture stays, or the drawing if no picture fits.
+**The live view only runs where it runs well.** Its code is loaded when the keyboard is about to be seen and the page has nothing else to do. It draws a frame when something changes and is idle otherwise. Without a graphics card the picture stays. Keys cannot go down in a picture, so a drawing takes its place as soon as somebody types.
 
 **The pictures are committed.** `apps/web/scripts/pictures/make.mjs` compares each model, camera and light with what it was when the picture was taken, and only takes those that changed. The whole catalogue takes almost an hour on four cores, which is too long for CI. A test fails if a product in the seed has no picture.
 

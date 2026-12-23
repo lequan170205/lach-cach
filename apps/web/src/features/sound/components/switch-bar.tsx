@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { matOf } from '@/features/catalog/art/mat';
 import { PictureOf } from '@/features/catalog/art/picture-of';
-import { pictureOf } from '@/features/catalog/art/pictures';
+import { pictureOf, PRESSED_WIDTH } from '@/features/catalog/art/pictures';
 import { SwitchArt } from '@/features/catalog/art/switch-art';
 import { specHeadline } from '@/features/catalog/labels';
 import { KeySound, loadSetup } from '../key-sound';
@@ -48,7 +48,7 @@ export function SwitchBar({ switches }: { switches: HeardSwitch[] }) {
         return (
           <li
             key={setup.switches.id}
-            className="relative pb-6 text-center"
+            className="relative overflow-hidden pb-6 text-center"
             style={{ background: matOf(appearance) }}
           >
             <button
@@ -75,11 +75,13 @@ export function SwitchBar({ switches }: { switches: HeardSwitch[] }) {
             </button>
             <Link
               href={`/products/${setup.switches.id}`}
-              className="inline-block px-2 text-lg leading-snug font-semibold underline-offset-4 hover:underline"
+              className="relative inline-block px-2 text-lg leading-snug font-semibold underline-offset-4 hover:underline"
             >
               {name}
             </Link>
-            <p className="px-2 text-sm text-ink/80">{specHeadline(specs)}</p>
+            <p className="relative px-2 text-sm text-ink/80">
+              {specHeadline(specs)}
+            </p>
           </li>
         );
       })}
@@ -111,9 +113,10 @@ function PressedSwitch({
           key={position}
           picture={picture}
           detail={position}
-          widths={[360]}
-          sizes="10rem"
-          className={`absolute inset-0 mx-auto h-full object-contain ${
+          widths={[PRESSED_WIDTH]}
+          sizes="17rem"
+          // Larger than its place, which only the shadow reaches out of.
+          className={`pointer-events-none absolute top-1/2 left-1/2 h-[165%] max-w-none -translate-1/2 ${
             (position === 'down') === isDown ? '' : 'opacity-0'
           }`}
         />

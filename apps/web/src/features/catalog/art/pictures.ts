@@ -9,6 +9,10 @@ export const PICTURE_ASPECT = 4 / 3;
 export const BUILD_WIDTHS = [640, 1100, 1800];
 export const BUILD_ASPECT = 5 / 2;
 
+/** One switch to press, with room for its shadow in a square picture. */
+export const PRESSED_WIDTH = 480;
+export const PRESSED_ZOOM = 0.58;
+
 export interface Picture {
   file: string;
   /** Changes with the picture, so that browsers can keep it for a year. */

@@ -15,8 +15,8 @@ const DRAG_FROM = 8;
 const DEGREES_PER_PIXEL = 0.35;
 
 /**
- * A keyboard to turn around and to type on. Shows its children, a drawing, where
- * a device cannot show it.
+ * A keyboard to turn around and to type on. Where a device cannot show it, it
+ * stays a picture or a drawing.
  */
 export function LiveKeyboard({
   build,
@@ -39,13 +39,14 @@ export function LiveKeyboard({
   onKey?: (code: string, isDown: boolean) => void;
   /** Has to give it a size. */
   className?: string;
-  /** Shown while it loads, instead of the drawing. */
+  /** Shown instead of the drawing, until somebody types. */
   poster?: ReactNode;
   children?: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<KeyboardScene | null>(null);
   const [hasFailed, setHasFailed] = useState(false);
+  const [isDrawn, setIsDrawn] = useState(false);
   const held = useRef<{
     x: number;
     y: number;
@@ -63,6 +64,8 @@ export function LiveKeyboard({
     let isGone = false;
 
     const giveUp = () => {
+      // Browsers show a canvas that has failed as a broken picture.
+      canvas.remove();
       setScene(null);
       setHasFailed(true);
     };
@@ -74,6 +77,7 @@ export function LiveKeyboard({
       });
       if (isGone) return next.close();
       opened = next;
+      element.append(canvas);
       setScene(next);
     };
     const stopWaiting = whenNeeded(element, () => {
@@ -81,7 +85,6 @@ export function LiveKeyboard({
       open().catch(() => !isGone && giveUp());
     });
     canvas.addEventListener('webglcontextlost', giveUp);
-    element.append(canvas);
     return () => {
       isGone = true;
       stopWaiting();
@@ -109,6 +112,9 @@ export function LiveKeyboard({
     observer.observe(box.current!);
     return () => observer.disconnect();
   }, [scene]);
+
+  // Keys cannot go down in a picture, but in a drawing they can.
+  if (hasFailed && !isDrawn && pressed && pressed.size > 0) setIsDrawn(true);
 
   const letGo = () => {
     if (held.current?.code) onKey?.(held.current.code, false);
@@ -156,7 +162,7 @@ export function LiveKeyboard({
       <div
         className={`size-full transition-opacity duration-300 motion-reduce:transition-none ${scene ? 'opacity-0' : ''}`}
       >
-        {poster && !hasFailed ? poster : children}
+        {isDrawn || !poster ? children : poster}
       </div>
     </div>
   );
@@ -178,7 +184,9 @@ export function LiveKeyboard({
       <div
         className={`mt-3 flex flex-wrap items-center justify-center gap-2 ${scene ? '' : 'invisible'}`}
       >
-        <span className="mr-1 text-sm font-medium">Drag it, or look from</span>
+        <span className="w-full text-center text-sm font-medium sm:mr-1 sm:w-auto">
+          Drag it, or look from
+        </span>
         {views.map(([name, each]) => (
           <button
             key={name}

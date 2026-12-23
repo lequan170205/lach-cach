@@ -6,16 +6,16 @@ An online shop for mechanical keyboards, where you put together your own keyboar
 
 **[Visit the shop: lach-cach.vercel.app](https://lach-cach.vercel.app)**
 
-[![The home page: a keyboard that types along, with its parts and price](docs/images/home.png)](https://lach-cach.vercel.app)
+[![The home page: a keyboard that types along, with its parts and price](docs/images/home.webp)](https://lach-cach.vercel.app)
 
 A personal full-stack project in TypeScript: Next.js, NestJS and PostgreSQL. The products are real and every switch can be heard, in recordings of the real thing. The shop itself is not: it has no connection to the brands, nothing is shipped, and payments are simulated with signed webhooks, the way a real bank would report them.
 
 ## A look around
 
-|                                                                                                                                                                                                                |                                                                                                                                                                                                             |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [![The keyboard builder](docs/images/builder.png)](https://lach-cach.vercel.app/builder)<br>**Keyboard Builder.** Parts that do not fit are blocked with a reason. The link is the build, so it can be shared. | [![The product list](docs/images/products.png)](https://lach-cach.vercel.app/products)<br>**Catalog.** Search, filters and sorting. Every picture is taken from a 3D model in the real size of the product. |
-| ![An order waiting for a bank transfer](docs/images/payment.png)<br>**Payment.** Scan a VietQR code, and the order confirms itself when the money arrives.                                                     | ![The admin overview](docs/images/admin.png)<br>**Admin area.** Orders, stock, products, refunds, revenue, customer messages and an audit log.                                                              |
+|                                                                                                                                                                                                                 |                                                                                                                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [![The keyboard builder](docs/images/builder.webp)](https://lach-cach.vercel.app/builder)<br>**Keyboard Builder.** Parts that do not fit are blocked with a reason. The link is the build, so it can be shared. | [![The product list](docs/images/products.webp)](https://lach-cach.vercel.app/products)<br>**Catalog.** Search, filters and sorting. Every picture is taken from a 3D model in the real size of the product. |
+| ![An order waiting for a bank transfer](docs/images/payment.webp)<br>**Payment.** Scan a VietQR code, and the order confirms itself when the money arrives.                                                     | ![The admin overview](docs/images/admin.webp)<br>**Admin area.** Orders, stock, products, refunds, revenue, customer messages and an audit log.                                                              |
 
 ## Engineering highlights
 

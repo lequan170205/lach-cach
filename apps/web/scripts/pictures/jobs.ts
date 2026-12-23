@@ -12,6 +12,8 @@ import {
   PICTURE_WIDTHS,
   BUILD_WIDTHS,
   BUILD_ASPECT,
+  PRESSED_WIDTH,
+  PRESSED_ZOOM,
 } from '@/features/catalog/art/pictures';
 import { showcase } from '@/features/catalog/art/showcase';
 import {
@@ -94,11 +96,12 @@ const productJobs = variants.flatMap(
             scene: { switches, view: shape.view, aspect: PICTURE_ASPECT },
           },
           ...[0, 1].map((pressed) => ({
-            ...{ ...shared, small: true, widths: [360] },
+            ...{ ...shared, small: true, widths: [PRESSED_WIDTH] },
             detail: pressed ? 'down' : 'up',
             file: `${slug}-${pressed ? 'down' : 'up'}`,
             scene: {
-              ...{ switches, pressed, zoom: 0.86 },
+              // Far away, so that all of the shadow fits.
+              ...{ switches, pressed, zoom: PRESSED_ZOOM },
               ...{ view: switchView, aspect: 1 },
             },
           })),

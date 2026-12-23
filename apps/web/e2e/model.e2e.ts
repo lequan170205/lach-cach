@@ -8,24 +8,17 @@ test.use({
 });
 
 /** The shop would rather show a picture than let a processor draw. */
-const allowProcessor = (page: Page) =>
+const hideProcessor = (page: Page) =>
   page.addInitScript(() => {
-    type Open = (
-      this: HTMLCanvasElement,
-      type: string,
-      how?: object,
-    ) => unknown;
-    const prototype = HTMLCanvasElement.prototype as unknown as {
-      getContext: Open;
-    };
-    const open = prototype.getContext;
-    prototype.getContext = function (type, how) {
-      return open.call(
-        this,
-        type,
-        how && { ...how, failIfMajorPerformanceCaveat: false },
-      );
-    };
+    const prototype = WebGL2RenderingContext.prototype;
+    const getExtension = prototype.getExtension as (name: string) => unknown;
+    Object.assign(prototype, {
+      getExtension(name: string) {
+        return name === 'WEBGL_debug_renderer_info'
+          ? null
+          : getExtension.call(this, name);
+      },
+    });
   });
 
 const liveIn = async (page: Page): Promise<Locator> => {
@@ -51,7 +44,7 @@ async function stillOf(stage: Locator): Promise<string> {
 }
 
 test.describe('on a device that can show 3D', () => {
-  test.beforeEach(({ page }) => allowProcessor(page));
+  test.beforeEach(({ page }) => hideProcessor(page));
 
   test('turns a kit around', async ({ page }) => {
     await page.goto('/products/monsgeek-m1-v5');
@@ -92,11 +85,32 @@ test.describe('on a device that can show 3D', () => {
   });
 });
 
-test('keeps the picture where 3D would be slow', async ({ page }) => {
-  await page.goto('/products/monsgeek-m1-v5');
-  await page.getByRole('button', { name: 'Turn it around in 3D' }).click();
-  await expect(
-    page.getByText('This device cannot show it in 3D.'),
-  ).toBeVisible();
-  await expect(page.getByAltText('MonsGeek M1 V5, Dark Night')).toBeVisible();
+test.describe('on a device where 3D would be slow', () => {
+  test('keeps the picture', async ({ page }) => {
+    await page.goto('/products/monsgeek-m1-v5');
+    await page.getByRole('button', { name: 'Turn it around in 3D' }).click();
+    await expect(
+      page.getByText('This device cannot show it in 3D.'),
+    ).toBeVisible();
+    await expect(page.getByAltText('MonsGeek M1 V5, Dark Night')).toBeVisible();
+    await expect(page.locator('canvas')).toHaveCount(0);
+  });
+
+  test('draws the keyboard of the home page once somebody types', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const stage = page.locator('[data-live]').first();
+    await expect(stage.locator('img')).toBeVisible();
+    // Has tried and given up.
+    await expect(stage.locator('canvas')).toHaveCount(0);
+
+    const pressed = stage.locator('.key[data-pressed="true"]');
+    await expect(async () => {
+      await page.keyboard.down('KeyH');
+      await expect(pressed).toHaveCount(1, { timeout: 500 });
+    }).toPass();
+    await page.keyboard.up('KeyH');
+    await expect(pressed).toHaveCount(0);
+  });
 });

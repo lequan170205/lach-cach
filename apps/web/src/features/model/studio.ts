@@ -22,9 +22,14 @@ import { cameraFor, type Size, type View } from './camera';
 export function createStudio(canvas: HTMLCanvasElement) {
   const renderer = new WebGLRenderer({
     ...{ canvas, antialias: true, alpha: true },
-    // A picture is better than a keyboard that a processor has to draw.
     failIfMajorPerformanceCaveat: true,
   });
+  // A picture is better than a keyboard that a processor has to draw, and some
+  // browsers do not count that as a caveat.
+  if (isProcessor(renderer.getContext())) {
+    renderer.forceContextLoss();
+    throw new Error('There is no graphics card');
+  }
   renderer.toneMapping = NeutralToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -81,6 +86,16 @@ export function createStudio(canvas: HTMLCanvasElement) {
       renderer.forceContextLoss();
     },
   };
+}
+
+function isProcessor(context: WebGLRenderingContext | WebGL2RenderingContext) {
+  const details = context.getExtension('WEBGL_debug_renderer_info');
+  const name = String(
+    context.getParameter(
+      details ? details.UNMASKED_RENDERER_WEBGL : context.RENDERER,
+    ),
+  );
+  return /swiftshader|llvmpipe|basic render|software/i.test(name);
 }
 
 export type Studio = ReturnType<typeof createStudio>;

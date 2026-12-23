@@ -123,6 +123,12 @@ export function CheckoutForm({
           </div>
         </fieldset>
 
+        {orderable && (
+          <p className="text-sm text-muted">
+            Lach Cach is a personal project, so you can try all of this safely:
+            you will not be charged and nothing is shipped.
+          </p>
+        )}
         {orderable ? (
           <button
             disabled={pending}

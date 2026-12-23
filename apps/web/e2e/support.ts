@@ -81,7 +81,7 @@ export async function enterAs(page: Page, role: StaffRole) {
 
 /** The buyer stays on the order page. @returns the code of the order. */
 export async function placeOrder(buyer: Page, payment: 'QR' | 'Cash') {
-  await addToCart(buyer, 'steady-red');
+  await addToCart(buyer, 'kailh-box-navy');
   await checkOut(buyer, payment);
   const title = heading(buyer, /LC-[0-9A-Z]{8}/);
   await expect(title).toBeVisible();

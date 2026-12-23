@@ -109,7 +109,7 @@ export function parseWhole(text: string): number {
   return /^\d+$/.test(digits) ? Number(digits) : Number.NaN;
 }
 
-/** "Steady Red 35" becomes "steady-red-35". */
+/** "BOX Navy 35" becomes "box-navy-35". */
 export function slugify(text: string): string {
   return text
     .normalize('NFD')

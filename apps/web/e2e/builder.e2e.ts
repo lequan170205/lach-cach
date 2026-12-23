@@ -2,19 +2,39 @@ import { expect, test, type Page } from '@playwright/test';
 import { setStock } from './support';
 
 const COMPLETE =
-  '/builder?kit=SKY75-GRAPHITE&switch=TIMBERBROWN-35&keycap=FLOATINGMARKET-CHERRY';
+  '/builder?kit=Q1MAX-BLACK&switch=RASPBERRY-36&keycap=KCXDA-RETRO';
 
-// 3,390,000 + 245,000 + 469,000 + 890,000
-const TOTAL = /₫4,994,000/;
+// 5,450,000 + 819,000 + 1,190,000
+const TOTAL = /₫7,459,000/;
 
 test.beforeEach(async () => {
   for (const sku of [
-    ...['SKY75-GRAPHITE', 'CANOE60-WHITE', 'FLOATINGMARKET-CHERRY'],
-    ...['TIMBERBROWN-35', 'TIMBERBROWN-70', 'CLOUD65L-INK', 'SNAPPYBLUE-35'],
+    ...['Q1MAX-BLACK', 'TOFU60-BLACK', 'KCXDA-RETRO', 'AKKO-9009'],
+    ...['RASPBERRY-36', 'RASPBERRY-90', 'NEO65-RETRO', 'NKCREAM-35'],
   ]) {
     await setStock(sku, 25);
   }
 });
+
+/** How loud each sound was that the page has played so far. */
+async function recordSounds(page: Page) {
+  await page.addInitScript(() => {
+    const peaks: number[] = [];
+    Object.assign(window, { peaks });
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (when, from = 0, length) {
+      const { sampleRate } = this.buffer!;
+      const samples = this.buffer!.getChannelData(0).subarray(
+        from * sampleRate,
+        (from + length!) * sampleRate,
+      );
+      peaks.push(samples.reduce((max, each) => Math.max(max, each), 0));
+      return start.call(this, when, from, length);
+    };
+  });
+  return () =>
+    page.evaluate(() => (window as unknown as { peaks: number[] }).peaks);
+}
 
 const bill = (page: Page) => page.getByRole('region', { name: 'Your build' });
 const part = (page: Page, name: string) =>
@@ -28,19 +48,17 @@ test('builds a keyboard and puts all of it into the cart', async ({ page }) => {
     .click();
   await expect(bill(page)).toContainText('Choose a kit, switches and keycaps');
 
-  await part(page, 'Sky 75, Graphite').click();
-  await expect(bill(page)).toContainText('Sky 75, Graphite');
-  await part(page, 'Timber Brown').click();
-  await expect(bill(page)).toContainText(
-    '82 keys: 1 box of 35 and 1 box of 70, 23 spare',
-  );
+  await part(page, 'Keychron Q1 Max, Carbon Black').click();
+  await expect(bill(page)).toContainText('Keychron Q1 Max, Carbon Black');
+  await part(page, 'NuPhy Raspberry').click();
+  await expect(bill(page)).toContainText('82 keys: 1 box of 90, 8 spare');
   await expect(bill(page)).toContainText('Choose keycaps');
-  await part(page, 'Floating Market').click();
+  await part(page, 'Keychron XDA Retro').click();
   await expect(page).toHaveURL(COMPLETE);
   await page.getByRole('button', { name: 'Add all to cart' }).click();
   await expect(page.getByText('Added everything to your cart.')).toBeVisible();
   await expect(page.getByTestId('build-total')).toHaveText(TOTAL);
-  await expect(page.getByTestId('cart-count')).toHaveText('4');
+  await expect(page.getByTestId('cart-count')).toHaveText('3');
   await page.getByRole('link', { name: 'View cart' }).click();
   await expect(page.getByRole('main')).toContainText(TOTAL);
 });
@@ -50,39 +68,41 @@ test('starts from a keyboard on the home page', async ({ page }) => {
   page.on('pageerror', (error) => errors.push(error));
   await page.goto('/');
 
-  await page.getByRole('button', { name: 'Floating Market' }).click();
-  await expect(page.getByText('Cloud 65 Lite, Ink')).toBeVisible();
-  await page.getByRole('button', { name: 'Hear the Chestnut switch' }).click();
+  await page.getByRole('button', { name: 'Akko 9009 Retro' }).click();
+  await expect(page.getByText('Neo65, Retro White')).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Hear the Cherry MX Brown switch' })
+    .click();
   await page.getByRole('link', { name: 'Open this build' }).click();
 
   await expect(page).toHaveURL(
-    '/builder?kit=CLOUD65L-INK&switch=SNAPPYBLUE-35&keycap=FLOATINGMARKET-CHERRY',
+    '/builder?kit=NEO65-RETRO&switch=NKCREAM-35&keycap=AKKO-9009',
   );
-  await expect(bill(page)).toContainText('Cloud 65 Lite, Ink');
+  await expect(bill(page)).toContainText('Neo65, Retro White');
   expect(errors).toEqual([]);
 });
 
 test('leaves out what does not fit, and says why', async ({ page }) => {
   await page.goto(COMPLETE);
-  await part(page, 'Canoe 60').click();
+  await part(page, 'Tofu60 Redux').click();
 
   await expect(bill(page)).toContainText(
-    'Removed Timber Brown. This kit only takes 3-pin switches.',
+    'Removed Keychron XDA Retro. Not enough keys for a 60% layout.',
   );
-  await expect(part(page, 'Timber Brown')).toHaveCount(0);
+  await expect(part(page, 'Keychron XDA Retro')).toHaveCount(0);
   // What fits is listed first.
   await expect(
     page
-      .getByRole('region', { name: 'Switch' })
+      .getByRole('region', { name: 'Keycaps' })
       .getByRole('heading', { level: 3 })
-      .first(),
-  ).toHaveText('Snappy Blue');
+      .last(),
+  ).toHaveText('Keychron XDA Retro');
   await expect(
     page.getByRole('button', { name: 'Add all to cart' }),
   ).toBeHidden();
 
-  // Going back to the kit brings the switch back.
-  await part(page, 'Sky 75, Graphite').click();
+  // Going back to the kit brings the keycaps back.
+  await part(page, 'Keychron Q1 Max, Carbon Black').click();
   await expect(bill(page)).toContainText('82 keys');
   await expect(
     page.getByRole('button', { name: 'Add all to cart' }),
@@ -104,16 +124,16 @@ test('opens the same keyboard from a shared link', async ({
   const friend = await (await browser.newContext()).newPage();
   await friend.goto(link);
   await expect(bill(friend).getByRole('definition')).toHaveText([
-    'Sky 75, Graphite',
-    /3,390,000/,
-    /^Timber Brown82 keys/,
-    /714,000/,
-    /^Floating Market/,
-    /890,000/,
+    'Keychron Q1 Max, Carbon Black',
+    /5,450,000/,
+    /^NuPhy Raspberry82 keys/,
+    /819,000/,
+    /^Keychron XDA Retro/,
+    /1,190,000/,
     TOTAL,
   ]);
   await expect(friend).toHaveTitle(
-    'Sky 75 + Timber Brown + Floating Market | Lach Cach',
+    'Keychron Q1 Max + NuPhy Raspberry + Keychron XDA Retro | Lach Cach',
   );
 
   // The picture that a chat app shows with the link.
@@ -128,23 +148,23 @@ test('opens the same keyboard from a shared link', async ({
 });
 
 test('explains a link with a part that is no longer sold', async ({ page }) => {
-  await page.goto('/builder?kit=NOT-SOLD&switch=TIMBERBROWN-35');
+  await page.goto('/builder?kit=NOT-SOLD&switch=RASPBERRY-36');
 
   await expect(
     page.getByText('1 part in this link is no longer on sale.'),
   ).toBeVisible();
-  await expect(bill(page)).toContainText('Timber Brown');
+  await expect(bill(page)).toContainText('NuPhy Raspberry');
 });
 
 test('works around boxes that are sold out', async ({ page }) => {
-  await setStock('TIMBERBROWN-70', 0);
+  await setStock('RASPBERRY-90', 0);
   await page.goto(COMPLETE);
-  await expect(bill(page)).toContainText('82 keys: 3 boxes of 35');
+  await expect(bill(page)).toContainText('82 keys: 3 boxes of 36');
 
-  await setStock('TIMBERBROWN-35', 2);
+  await setStock('RASPBERRY-36', 2);
   await page.reload();
   await expect(bill(page)).toContainText(
-    'Timber Brown is sold out. Pick something else to order the whole build.',
+    'NuPhy Raspberry is sold out. Pick something else to order the whole build.',
   );
 });
 
@@ -159,7 +179,7 @@ test('chooses for someone who cannot', async ({ page }) => {
 
 test('starts from a keyboard the shop put together', async ({ page }) => {
   await page.goto('/builder');
-  await page.getByRole('button', { name: 'Floating Market' }).click();
+  await page.getByRole('button', { name: 'Akko 9009 Retro' }).click();
 
   await expect(
     page.getByRole('button', { name: 'Add all to cart' }),
@@ -167,11 +187,11 @@ test('starts from a keyboard the shop put together', async ({ page }) => {
 });
 
 test('starts from a product', async ({ page }) => {
-  await page.goto('/products/timber-brown');
+  await page.goto('/products/nuphy-raspberry');
   await page.getByRole('link', { name: 'Build with these switches' }).click();
 
-  await expect(page).toHaveURL('/builder?switch=TIMBERBROWN-35');
-  await expect(bill(page)).toContainText('Timber Brown');
+  await expect(page).toHaveURL('/builder?switch=RASPBERRY-36');
+  await expect(bill(page)).toContainText('NuPhy Raspberry');
 });
 
 test('types along, with sound', async ({ page }) => {
@@ -189,26 +209,41 @@ test('types along, with sound', async ({ page }) => {
   await expect(pressed).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Hear how it sounds' }).click();
-  await expect(page.getByText(/The sound is simulated/)).toBeVisible();
+  await expect(
+    page.getByText(/You hear real Raspberry switches/),
+  ).toBeVisible();
   // Plays a few keys by itself.
   await expect(pressed).toHaveCount(1);
   // The space bar is a key here. It neither scrolls nor presses the button.
   await page.keyboard.press('Space');
-  await expect(page.getByText(/The sound is simulated/)).toBeVisible();
+  await expect(
+    page.getByText(/You hear real Raspberry switches/),
+  ).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await page.getByRole('button', { name: 'Turn the sound off' }).click();
   await expect(pressed).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
+test('plays the recording of the switch on the page', async ({ page }) => {
+  const played = await recordSounds(page);
+  await page.goto('/products/cherry-mx-red');
+  const file = page.waitForResponse('**/sounds/cherry-mx-red.flac');
+  await page.getByRole('button', { name: 'Turn the sound on' }).click();
+  expect((await file).status()).toBe(200);
+  await expect(page.getByText(/recorded by Mechvibes/)).toBeVisible();
+
+  // The demo types ten keys, and every key makes a sound on both ways.
+  await expect.poll(async () => (await played()).length).toBe(20);
+  expect(Math.min(...(await played()))).toBeGreaterThan(0.05);
+});
+
 test('works while the scripts are still loading', async ({ page }) => {
   await page.route('**/_next/static/**/*.js', (route) => route.abort());
 
-  await page.goto(
-    '/builder?switch=TIMBERBROWN-35&keycap=FLOATINGMARKET-CHERRY',
-  );
-  await part(page, 'Sky 75, Graphite').click();
+  await page.goto('/builder?switch=RASPBERRY-36&keycap=KCXDA-RETRO');
+  await part(page, 'Keychron Q1 Max, Carbon Black').click();
   await expect(bill(page)).toContainText('82 keys');
   await page.getByRole('button', { name: 'Add all to cart' }).click();
-  await expect(page.getByTestId('cart-count')).toHaveText('4');
+  await expect(page.getByTestId('cart-count')).toHaveText('3');
 });

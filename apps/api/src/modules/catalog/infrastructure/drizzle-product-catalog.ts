@@ -69,6 +69,7 @@ export class DrizzleProductCatalog extends ProductCatalog {
           specs: products.specs,
           minPrice: pricing.minPrice,
           maxPrice: pricing.maxPrice,
+          fromPackSize: pricing.fromPackSize,
           appearances: pricing.appearances,
         })
         .from(products)
@@ -89,7 +90,7 @@ export class DrizzleProductCatalog extends ProductCatalog {
         .innerJoin(pricing, eq(pricing.productId, products.id))
         .where(filters)
         .groupBy(products.brand)
-        .orderBy(asc(products.brand)),
+        .orderBy(sql`lower(${products.brand})`),
     ]);
 
     return {
@@ -183,6 +184,10 @@ export class DrizzleProductCatalog extends ProductCatalog {
         productId: productVariants.productId,
         minPrice: sql<number>`min(${productVariants.priceVnd})`.as('min_price'),
         maxPrice: sql<number>`max(${productVariants.priceVnd})`.as('max_price'),
+        fromPackSize:
+          sql<number>`(array_agg(${productVariants.packSize} order by ${productVariants.priceVnd}))[1]`.as(
+            'from_pack_size',
+          ),
         appearances: sql<
           Appearance[]
         >`jsonb_agg(${productVariants.appearance} order by ${productVariants.position})`.as(

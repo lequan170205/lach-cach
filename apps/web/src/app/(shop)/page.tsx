@@ -2,16 +2,12 @@ import type { Metadata } from 'next';
 import type { Part, ProductKind } from '@shop/contracts';
 import Link from 'next/link';
 import { connection } from 'next/server';
-import { Suspense, type ReactNode } from 'react';
+import { Fragment, Suspense, type ReactNode } from 'react';
 import { ExplodedArt } from '@/features/catalog/art/exploded-art';
 import { matOf } from '@/features/catalog/art/mat';
 import { showcase } from '@/features/catalog/art/showcase';
 import { featuredBuilds, featuredSkus } from '@/features/builder/featured';
 import { HeroBuild, HeroMat } from '@/features/builder/components/hero-build';
-import {
-  SwitchBar,
-  type HeardSwitch,
-} from '@/features/builder/components/switch-bar';
 import { getStock, listParts, listProducts } from '@/features/catalog/api';
 import {
   ProductCard,
@@ -19,6 +15,11 @@ import {
   ProductGridSkeleton,
 } from '@/features/catalog/components/product-card';
 import { TypingKeyboard } from '@/features/catalog/components/typing-keyboard';
+import {
+  SwitchBar,
+  type HeardSwitch,
+} from '@/features/sound/components/switch-bar';
+import { authors, recordingOf } from '@/features/sound/recording';
 import { formatVnd } from '@/shared/format';
 
 // Links to the shop carry tracking codes that do not make it another page.
@@ -106,14 +107,19 @@ function StaticHero() {
   );
 }
 
+/** Fills every row, however many fit next to each other. */
+const SWITCHES_TO_HEAR = 12;
+
 async function Parts() {
   await connection();
   const parts = await listParts();
-  const switches = parts.flatMap(({ slug, name, specs, variants }) =>
-    specs.kind === 'switch' && variants[0]
-      ? [{ slug, name, specs, appearance: variants[0].appearance }]
-      : [],
-  );
+  const switches = parts.flatMap(({ slug, name, specs, variants }) => {
+    const recording = recordingOf(slug);
+    const [first] = variants;
+    return recording && first
+      ? [{ recording, name, specs, appearance: first.appearance }]
+      : [];
+  });
 
   return (
     <>
@@ -147,7 +153,7 @@ async function Parts() {
           </div>
         </div>
       </section>
-      <Listen switches={switches} />
+      <Listen switches={switches.slice(0, SWITCHES_TO_HEAR)} />
     </>
   );
 }
@@ -196,8 +202,17 @@ function Listen({ switches }: { switches: HeardSwitch[] }) {
           Every switch has its own sound
         </h2>
         <p className="max-w-[46ch] text-muted">
-          Press a switch to hear it. The sounds are simulated from the specs,
-          not recorded.
+          Press a switch to hear it. These are recordings of the real ones, made
+          by{' '}
+          {authors.map(({ name, href }, index) => (
+            <Fragment key={name}>
+              {index > 0 && (index < authors.length - 1 ? ', ' : ' and ')}
+              <a href={href} className="underline underline-offset-4">
+                {name}
+              </a>
+            </Fragment>
+          ))}
+          .
         </p>
       </div>
       <div className="col-[full]!">

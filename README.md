@@ -8,7 +8,7 @@ An online shop for mechanical keyboards, where you put together your own keyboar
 
 [![The home page: a keyboard that types along, with its parts and price](docs/images/home.png)](https://lach-cach.vercel.app)
 
-A personal full-stack project in TypeScript: Next.js, NestJS and PostgreSQL. The brands and products are fictional, and so is the bank: payments are simulated with signed webhooks, the way a real bank would report them.
+A personal full-stack project in TypeScript: Next.js, NestJS and PostgreSQL. The products are real and every switch can be heard, in recordings of the real thing. The shop itself is not: it has no connection to the brands, nothing is shipped, and payments are simulated with signed webhooks, the way a real bank would report them.
 
 ## A look around
 
@@ -24,6 +24,7 @@ A personal full-stack project in TypeScript: Next.js, NestJS and PostgreSQL. The
 - **Pressing "Place order" twice makes one order**, even if the first answer got lost on the way. [Test](apps/web/e2e/purchase.e2e.ts) · [Decision](docs/adr/0005-cart-in-a-cookie.md)
 - **Clean Architecture that CI enforces.** The domain knows nothing about NestJS or the database, and an import in the wrong direction fails the build. [Rules](apps/api/.dependency-cruiser.cjs) · [Decision](docs/adr/0001-modular-monolith.md)
 - **The builder finds the cheapest boxes of switches** with dynamic programming, limited by what is in stock, and is checked against brute force. [Code](apps/web/src/features/builder/boxes.ts) · [Decision](docs/adr/0009-keyboard-builder.md)
+- **You hear the real switch.** Recordings with an open licence are cut at the exact moment a key goes down and comes up, by a script that anyone can run again. [Listen](https://lach-cach.vercel.app/products/novelkeys-cream) · [Code](apps/web/src/features/sound/key-sound.ts) · [Decision](docs/adr/0013-real-products-and-sounds.md)
 - **Two admins cannot overwrite each other**, and stock counts stay right while customers keep buying. [Test](apps/api/test/admin.integration-spec.ts) · [Decision](docs/adr/0008-concurrent-editing.md)
 - **Every admin action is on record**, in the same transaction as the change. The database itself refuses to edit the log. [Decision](docs/adr/0007-staff-access-and-audit.md)
 - **The API is closed by default.** A test walks through every route without the key and expects a 403. [Test](apps/api/test/api-key.integration-spec.ts) · [Decision](docs/adr/0010-deployment.md)

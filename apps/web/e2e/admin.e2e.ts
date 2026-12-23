@@ -13,7 +13,7 @@ import {
   transfer,
 } from './support';
 
-const SKU = 'STEADYRED-35';
+const SKU = 'BOXNAVY-35';
 /** Someone else, with a browser of their own. */
 async function newPerson(browser: Browser, role: StaffRole): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
@@ -76,7 +76,7 @@ test('staff deliver an order while the buyer watches', async ({
 
   await staff.getByRole('button', { name: 'Handed to the courier' }).click();
   const deliver = staff.getByRole('button', {
-    name: /^Delivered, collected ₫205,000/,
+    name: /^Delivered, collected ₫520,000/,
   });
   await expect(deliver).toBeVisible();
   await buyer.reload();
@@ -133,13 +133,13 @@ test('only an admin refunds, and it is on record', async ({
   const content = await buyer.getByText(/^LC[0-9A-Z]{8}$/).innerText();
   // Pays twice by mistake.
   for (let paid = 0; paid < 2; paid++) {
-    await transfer(request, { amountVnd: 205_000, content });
+    await transfer(request, { amountVnd: 520_000, content });
   }
 
   const staff = await newPerson(browser, 'staff');
   await openOrder(staff, code);
   await expect(
-    staff.getByText(/Waiting for an admin to refund ₫205,000/),
+    staff.getByText(/Waiting for an admin to refund ₫520,000/),
   ).toBeVisible();
   await expect(staff.getByLabel('Transaction number')).toBeHidden();
 
@@ -152,7 +152,7 @@ test('only an admin refunds, and it is on record', async ({
   await expect(admin.getByText(/transaction FT26357001$/)).toBeVisible();
   await buyer.reload();
   await expect(
-    buyer.getByText(/We have sent ₫205,000 back to you/),
+    buyer.getByText(/We have sent ₫520,000 back to you/),
   ).toBeVisible();
 });
 
@@ -197,9 +197,9 @@ test('counts stock up and down, but never below zero', async ({ page }) => {
   await page.goto(`/admin/products?q=${SKU}`);
   await page
     .getByRole('main')
-    .getByRole('link', { name: 'Steady Red' })
+    .getByRole('link', { name: 'Kailh BOX Navy' })
     .click();
-  await expect(heading(page, 'Steady Red')).toBeVisible();
+  await expect(heading(page, 'Kailh BOX Navy')).toBeVisible();
   // Staff count goods, they do not set prices.
   await expect(page.getByRole('button', { name: 'Save changes' })).toHaveCount(
     0,
@@ -250,7 +250,7 @@ test.describe('a new product', () => {
       NEW_NAME,
     );
 
-    await page.getByLabel('Brand').fill('Tempo');
+    await page.getByLabel('Brand').fill('Gateron');
     await page
       .getByLabel('Description')
       .fill('A smooth linear switch with a light spring.');
@@ -285,7 +285,7 @@ test.describe('a new product', () => {
 
   test('takes no input until the page is ready for it', async ({ page }) => {
     const { rows } = await db.query<{ id: string }>(
-      `select id from products where slug = 'steady-red'`,
+      `select id from products where slug = 'kailh-box-navy'`,
     );
     await enterAs(page, 'admin');
     const slowNetwork = Promise.withResolvers<void>();
@@ -312,7 +312,7 @@ test.describe('a new product', () => {
     browser,
   }) => {
     const { rows } = await db.query<{ id: string }>(
-      `select id from products where slug = 'steady-red'`,
+      `select id from products where slug = 'kailh-box-navy'`,
     );
     const path = `/admin/products/${rows[0]!.id}`;
     await enterAs(page, 'admin');

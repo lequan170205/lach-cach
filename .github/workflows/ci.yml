@@ -65,7 +65,7 @@ jobs:
       - name: Run the whole shop
         run: docker compose up -d --build --wait
       - name: Read from the database through both containers
-        run: curl -fsS http://localhost:3000/products/steady-red | grep -c 'Steady Red'
+        run: curl -fsS http://localhost:3000/products/kailh-box-navy | grep -c 'Kailh BOX Navy'
       - name: Draw a preview image with the bundled fonts
         run: curl -fsS http://localhost:3000/builder/image | file - | grep -q PNG
       # A change to the web app alone keeps the version, and the backend running.
@@ -84,7 +84,7 @@ jobs:
           done > .env
           docker compose -f compose.server.yaml up -d --wait api
           . ./.env
-          curl -fsS -H "X-Api-Key: $API_KEY" http://localhost:4000/products/steady-red
+          curl -fsS -H "X-Api-Key: $API_KEY" http://localhost:4000/products/kailh-box-navy
           curl -fsS http://localhost:4000/health | grep ${{ steps.version.outputs.version }}
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:4000/products)" = 403
           docker compose -f compose.server.yaml exec -T api node dist/cli/staff.js add mai@example.com Mai admin | grep -q Added

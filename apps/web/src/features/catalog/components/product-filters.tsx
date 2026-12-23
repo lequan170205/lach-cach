@@ -18,9 +18,9 @@ const sortLabels: Record<ProductSort, string> = {
 };
 
 const priceRanges = [
-  { label: 'Under ₫500,000', minPrice: undefined, maxPrice: 499_999 },
-  { label: '₫500,000 to ₫1.5 million', minPrice: 500_000, maxPrice: 1_500_000 },
-  { label: 'Over ₫1.5 million', minPrice: 1_500_001, maxPrice: undefined },
+  { label: 'Under ₫1 million', minPrice: undefined, maxPrice: 999_999 },
+  { label: '₫1 to 3 million', minPrice: 1_000_000, maxPrice: 3_000_000 },
+  { label: 'Over ₫3 million', minPrice: 3_000_001, maxPrice: undefined },
 ];
 
 /*

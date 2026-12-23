@@ -13,8 +13,8 @@ import { bankTransfers } from '../src/modules/payment/infrastructure/payment.sch
 import { sign } from '../src/modules/payment/presentation/webhook-signature.js';
 import { startTestApp, TEST_BANK_SECRET, type TestApp } from './test-app.js';
 
-const SKU = 'STEADYRED-35';
-const OTHER_SKU = 'SNAPPYBLUE-35';
+const SKU = 'MXRED-45';
+const OTHER_SKU = 'MXBROWN-45';
 
 describe('Paying by bank transfer', () => {
   let app: TestApp['app'];
@@ -60,7 +60,7 @@ describe('Paying by bank transfer', () => {
           address: '12 Le Loi, District 1, Ho Chi Minh City',
         },
         paymentMethod: 'bank-transfer',
-        expectedTotalVnd: 380_000,
+        expectedTotalVnd: 1_180_000,
       })
       .expect(201);
     return orderSchema.parse(response.body);
@@ -106,7 +106,7 @@ describe('Paying by bank transfer', () => {
 
     const instructions = paymentInstructionsSchema.parse(response.body);
     expect(instructions).toMatchObject({
-      amountDueVnd: 380_000,
+      amountDueVnd: 1_180_000,
       reference: order.code.replace('-', ''),
       expiresAt: order.expiresAt,
       isSandbox: true,
@@ -123,7 +123,7 @@ describe('Paying by bank transfer', () => {
 
     expect(await load(order)).toMatchObject({
       status: 'placed',
-      receivedVnd: 380_000,
+      receivedVnd: 1_180_000,
       refundDueVnd: 0,
     });
     expect(await stockOf(SKU)).toBe(8);
@@ -164,12 +164,12 @@ describe('Paying by bank transfer', () => {
     const order = await placeUnpaid();
 
     await Promise.all(
-      Array.from({ length: 10 }, () => report(transferFor(order, 38_000))),
+      Array.from({ length: 10 }, () => report(transferFor(order, 118_000))),
     );
 
     expect(await load(order)).toMatchObject({
       status: 'placed',
-      receivedVnd: 380_000,
+      receivedVnd: 1_180_000,
     });
   });
 
@@ -180,7 +180,7 @@ describe('Paying by bank transfer', () => {
     const response = await http()
       .get(`/orders/${order.id}/payment`)
       .expect(200);
-    expect(response.body.amountDueVnd).toBe(180_000);
+    expect(response.body.amountDueVnd).toBe(980_000);
   });
 
   it('keeps a transfer that names no order, for someone to look into', async () => {
@@ -204,7 +204,7 @@ describe('Paying by bank transfer', () => {
     await report(transferFor(order)).expect(204);
     await http().post(`/orders/${order.id}/cancel`).expect(200);
 
-    expect((await load(order)).refundDueVnd).toBe(380_000);
+    expect((await load(order)).refundDueVnd).toBe(1_180_000);
     expect(await stockOf(SKU)).toBe(10);
   });
 
@@ -281,8 +281,8 @@ describe('Paying by bank transfer', () => {
 
       expect(await load(order)).toMatchObject({
         status: 'expired',
-        receivedVnd: 380_000,
-        refundDueVnd: 380_000,
+        receivedVnd: 1_180_000,
+        refundDueVnd: 1_180_000,
       });
       // The first product was available, but must not stay reserved.
       expect(await stockOf(SKU)).toBe(10);
@@ -314,12 +314,12 @@ describe('Paying by bank transfer', () => {
     const order = await placeUnpaid();
     await http()
       .post('/sandbox-bank/transfers')
-      .send({ amountVnd: 380_000, content: order.code, reports: 3 })
+      .send({ amountVnd: 1_180_000, content: order.code, reports: 3 })
       .expect(204);
 
     expect(await load(order)).toMatchObject({
       status: 'placed',
-      receivedVnd: 380_000,
+      receivedVnd: 1_180_000,
     });
     const { rows } = await db.execute(
       sql`select count(*)::int as total from bank_transfers`,

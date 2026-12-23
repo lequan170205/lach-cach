@@ -44,18 +44,18 @@ describe('Catalog API', () => {
     expect(parts).toHaveLength(seedProducts.length);
     expect(
       parts
-        .find(({ slug }) => slug === 'timber-brown')
+        .find(({ slug }) => slug === 'cherry-mx-brown')
         ?.variants.map(({ sku, packSize }) => [sku, packSize]),
     ).toEqual([
-      ['TIMBERBROWN-35', 35],
-      ['TIMBERBROWN-70', 70],
+      ['MXBROWN-45', 45],
+      ['MXBROWN-110', 110],
     ]);
   });
 
   it('shows every product exactly once across pages', async () => {
     const pages = await Promise.all(
       [1, 2, 3, 4].map((page) =>
-        list({ page, pageSize: 5, sort: 'price-asc' }),
+        list({ page, pageSize: 9, sort: 'price-asc' }),
       ),
     );
     const slugs = pages.flatMap((page) => page.items.map((item) => item.slug));
@@ -64,11 +64,11 @@ describe('Catalog API', () => {
     expect(new Set(slugs).size).toBe(seedProducts.length);
   });
 
-  it.each(['mist', 'MIST', 'Míst'])(
-    'finds "Mist 65" when searching for "%s"',
+  it.each(['neo65', 'NEO', 'Néo'])(
+    'finds "Neo65" when searching for "%s"',
     async (q) => {
       const page = await list({ q });
-      expect(page.items.map((item) => item.slug)).toContain('mist-65');
+      expect(page.items.map((item) => item.slug)).toContain('qwertykeys-neo65');
     },
   );
 
@@ -86,33 +86,43 @@ describe('Catalog API', () => {
     });
 
     expect(page.items.map((item) => item.slug)).toEqual([
-      'cloud-65-lite',
-      'whistle-stop-tkl',
-      'mist-65',
+      'leobog-hi75',
+      'monsgeek-m1-v5',
+      'keychron-v1-max',
+      'kbdfans-tofu60-redux',
     ]);
   });
 
   it('shows the lowest variant price and says when prices differ', async () => {
-    const { items } = await list({ kind: 'keyboard-kit', pageSize: 48 });
+    const { items } = await list({ pageSize: 48 });
     const find = (slug: string) => items.find((item) => item.slug === slug);
 
-    expect(find('mist-65')).toMatchObject({
-      priceFromVnd: 2_790_000,
+    expect(find('cherry-mx-red')).toMatchObject({
+      priceFromVnd: 590_000,
+      fromPackSize: 45,
       hasPriceRange: true,
     });
-    expect(find('cloud-65-lite')).toMatchObject({
-      priceFromVnd: 1_390_000,
+    expect(find('qwertykeys-neo65')).toMatchObject({
+      priceFromVnd: 3_210_000,
+      fromPackSize: 1,
       hasPriceRange: false,
     });
   });
 
   it('keeps offering the other brands when one is selected', async () => {
-    const page = await list({ kind: 'switch', brand: 'Tempo' });
+    const page = await list({ kind: 'switch', brand: 'Kailh' });
 
-    expect(page.items.every((item) => item.brand === 'Tempo')).toBe(true);
+    expect(page.items.every((item) => item.brand === 'Kailh')).toBe(true);
     expect(page.brands).toEqual([
-      { name: 'Keysmith', count: 2 },
-      { name: 'Tempo', count: 4 },
+      { name: 'Cherry', count: 4 },
+      { name: 'Drop', count: 1 },
+      { name: 'Everglide', count: 1 },
+      { name: 'Gateron', count: 2 },
+      { name: 'Kailh', count: 2 },
+      { name: 'LEOBOG', count: 1 },
+      { name: 'NovelKeys', count: 1 },
+      { name: 'NuPhy', count: 1 },
+      { name: 'ZealPC', count: 1 },
     ]);
   });
 
@@ -130,31 +140,34 @@ describe('Catalog API', () => {
 
   it('returns one product with its variants in display order', async () => {
     const response = await request(app.getHttpServer())
-      .get('/products/mist-65')
+      .get('/products/qwertykeys-neo65')
       .expect(200);
     const product = productDetailSchema.parse(response.body);
 
     expect(product.variants.map((variant) => variant.sku)).toEqual([
-      'MIST65-NAVY',
-      'MIST65-SILVER',
-      'MIST65-CORAL',
+      'NEO65-NAVY',
+      'NEO65-TEAL',
+      'NEO65-RETRO',
+      'NEO65-BURGUNDY',
     ]);
   });
 
   it('hides products that are not published', async () => {
     await db.execute(
-      sql`update products set status = 'archived' where slug = 'hush'`,
+      sql`update products set status = 'archived' where slug = 'kailh-box-silent-pink'`,
     );
 
-    await request(app.getHttpServer()).get('/products/hush').expect(404);
-    expect((await list({ q: 'hush' })).total).toBe(0);
+    await request(app.getHttpServer())
+      .get('/products/kailh-box-silent-pink')
+      .expect(404);
+    expect((await list({ q: 'silent pink' })).total).toBe(0);
     const parts = await request(app.getHttpServer()).get('/parts').expect(200);
     expect(partListSchema.parse(parts.body)).not.toContainEqual(
-      expect.objectContaining({ slug: 'hush' }),
+      expect.objectContaining({ slug: 'kailh-box-silent-pink' }),
     );
 
     await db.execute(
-      sql`update products set status = 'published' where slug = 'hush'`,
+      sql`update products set status = 'published' where slug = 'kailh-box-silent-pink'`,
     );
   });
 
@@ -164,12 +177,12 @@ describe('Catalog API', () => {
 
   it('can be seeded again without duplicates or lost edits', async () => {
     await db.execute(
-      sql`update products set name = 'Hush 2' where slug = 'hush'`,
+      sql`update products set name = 'Silent Pink 2' where slug = 'kailh-box-silent-pink'`,
     );
 
     await seed(db);
 
     expect((await list()).total).toBe(seedProducts.length);
-    expect((await list({ q: 'hush 2' })).total).toBe(1);
+    expect((await list({ q: 'silent pink 2' })).total).toBe(1);
   });
 });

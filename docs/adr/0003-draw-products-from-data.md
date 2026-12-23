@@ -2,7 +2,7 @@
 
 ## Context
 
-The products are fictional, so there are no photos of them, and photos of other brands are protected by copyright. The keyboard builder (ADR 0009) has to combine any kit, switch and keycaps into one picture.
+The products are real (ADR 0013), but the photos of them belong to their makers and shops. The keyboard builder (ADR 0009) has to combine any kit, switch and keycaps into one picture.
 
 ## Decision
 
@@ -12,6 +12,6 @@ The same data gives two views. The front view (`keyboard-art.tsx`) is for typing
 
 ## Trade-offs
 
-- It cannot show materials and light the way a photo does.
+- It cannot show materials and light the way a photo does, and leaves out details such as the knob of a small board. The product page says that it is a drawing.
 - In return, a new colour needs no new picture, and the builder reuses these exact components.
 - SVG inside the HTML makes pages heavier: a list of 12 products is about 80 KB compressed. To stay there, identical shapes are drawn once and reused, and the drawing components are client components. Otherwise React would send each picture twice, once as HTML and once in the data next to it.

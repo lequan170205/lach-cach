@@ -58,6 +58,8 @@ export const productSummarySchema = z.object({
   brand: z.string(),
   specs: productSpecsSchema,
   priceFromVnd: z.int().nonnegative(),
+  /** How many pieces that price buys. An older API does not say. */
+  fromPackSize: z.int().positive().default(1),
   hasPriceRange: z.boolean(),
   appearances: z.array(appearanceSchema),
 });

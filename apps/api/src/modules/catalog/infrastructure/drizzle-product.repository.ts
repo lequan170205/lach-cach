@@ -109,7 +109,7 @@ const toRow = (product: Product) => ({
 function asConflict(error: unknown): ConflictError | null {
   const cause = error instanceof Error ? error.cause : null;
   if (!(cause instanceof DatabaseError) || cause.code !== '23505') return null;
-  // For example: Key (sku)=(STEADYRED-35) already exists.
+  // For example: Key (sku)=(BOXNAVY-35) already exists.
   const value = /\)=\((.+)\)/.exec(cause.detail ?? '')?.[1];
   return cause.table === 'product_variants'
     ? new ConflictError('SKU_TAKEN', `SKU ${value} is in use`, { sku: value })

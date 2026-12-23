@@ -8,7 +8,7 @@ import {
   setStock,
 } from './support';
 
-test.beforeEach(() => setStock('STEADYRED-35', 10));
+test.beforeEach(() => setStock('BOXNAVY-35', 10));
 
 test('finds an order again by its code and phone number', async ({ page }) => {
   const code = await placeOrder(page, 'Cash');
@@ -32,7 +32,7 @@ test('finds an order again by its code and phone number', async ({ page }) => {
 test('brings a question to the staff', async ({ page, browser }) => {
   // A phone number may send only a few messages an hour.
   await db.query('delete from messages');
-  const question = `When will the Chestnut switch be back? ${crypto.randomUUID()}`;
+  const question = `When will the Holy Panda X be back? ${crypto.randomUUID()}`;
   await page.goto('/contact');
   await page.getByRole('button', { name: 'Send message' }).click();
   await expect(page.getByText('Enter your name.')).toBeVisible();
@@ -72,7 +72,7 @@ test('tells search engines and chat apps what a page is', async ({
   request,
 }) => {
   const sitemap = await (await request.get('/sitemap.xml')).text();
-  for (const path of ['/products/steady-red', '/builder', '/returns']) {
+  for (const path of ['/products/kailh-box-navy', '/builder', '/returns']) {
     expect(sitemap).toContain(`${path}</loc>`);
   }
   expect(await (await request.get('/robots.txt')).text()).toContain(
@@ -81,7 +81,7 @@ test('tells search engines and chat apps what a page is', async ({
 
   for (const [path, title] of [
     ['/', /Lach Cach/],
-    ['/products/steady-red', /Steady Red/],
+    ['/products/kailh-box-navy', /Kailh BOX Navy/],
     ['/warranty', /Warranty/],
   ] as const) {
     await page.goto(path);

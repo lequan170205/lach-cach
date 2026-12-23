@@ -7,7 +7,7 @@ export default function NotFound() {
     <div className="py-14 lg:py-20">
       <KeycapWord
         word="404"
-        colours={{ ...showcase.keycaps, detail: showcase.body.accent }}
+        colours={{ ...showcase.keycaps, detail: showcase.spark }}
         className="w-full max-w-md"
       />
       <h1 className="mt-10 text-4xl font-extrabold tracking-tight sm:text-5xl">

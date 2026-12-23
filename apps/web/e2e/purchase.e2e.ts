@@ -9,19 +9,19 @@ import {
 } from './support';
 
 test.beforeEach(async () => {
-  await setStock('STEADYRED-35', 10);
-  await setStock('LIGHTHOUSE-CHERRY', 10);
+  await setStock('BOXNAVY-35', 10);
+  await setStock('AKKO-9009', 10);
 });
 
 test('buys two products, then cancels the order', async ({ page }) => {
-  await addToCart(page, 'steady-red');
-  await addToCart(page, 'lighthouse');
+  await addToCart(page, 'kailh-box-navy');
+  await addToCart(page, 'akko-9009-retro');
   await expect(page.getByTestId('cart-count')).toHaveText('2');
 
   await page.getByRole('link', { name: 'View cart' }).click();
-  await page.getByRole('button', { name: 'One more Steady Red' }).click();
+  await page.getByRole('button', { name: 'One more Kailh BOX Navy' }).click();
   await expect(page.getByTestId('cart-count')).toHaveText('3');
-  // 2 × 175,000 + 850,000 passes the free shipping threshold.
+  // 2 × 490,000 + 1,560,000 passes the free shipping threshold.
   await expect(page.getByText('Free', { exact: true })).toBeVisible();
 
   await page.getByRole('link', { name: 'Check out' }).click();
@@ -34,21 +34,21 @@ test('buys two products, then cancels the order', async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByText('0912345678')).toBeVisible();
   await expect(page.getByTestId('cart-count')).toBeHidden();
-  expect(await stockOf('STEADYRED-35')).toBe(8);
-  expect(await stockOf('LIGHTHOUSE-CHERRY')).toBe(9);
+  expect(await stockOf('BOXNAVY-35')).toBe(8);
+  expect(await stockOf('AKKO-9009')).toBe(9);
 
   await page.getByText('Cancel this order').click();
   await page.getByRole('button', { name: 'Yes, cancel the order' }).click();
   await expect(
     page.getByRole('heading', { name: /^Order LC-\w+ cancelled$/ }),
   ).toBeVisible();
-  expect(await stockOf('STEADYRED-35')).toBe(10);
+  expect(await stockOf('BOXNAVY-35')).toBe(10);
 });
 
 test('points at each invalid field and keeps what was typed', async ({
   page,
 }) => {
-  await addToCart(page, 'steady-red');
+  await addToCart(page, 'kailh-box-navy');
   await page.goto('/checkout');
   await page.getByLabel('Recipient').fill('An Nguyen');
   await page.getByLabel('Phone number').fill('123');
@@ -67,10 +67,10 @@ test('points at each invalid field and keeps what was typed', async ({
 test('explains it when someone else buys the last one first', async ({
   page,
 }) => {
-  await addToCart(page, 'steady-red');
+  await addToCart(page, 'kailh-box-navy');
   await page.goto('/checkout');
   await fillContact(page);
-  await setStock('STEADYRED-35', 0);
+  await setStock('BOXNAVY-35', 0);
   await page.getByRole('button', { name: 'Place order' }).click();
 
   await expect(page.getByText(/Something sold out while/)).toBeVisible();
@@ -84,7 +84,7 @@ test('does not order twice when the first answer was lost', async ({
   page,
   context,
 }) => {
-  await addToCart(page, 'steady-red');
+  await addToCart(page, 'kailh-box-navy');
   const cartBefore = await context.cookies();
   const order = async () => {
     await checkOut(page, 'Cash');
@@ -98,18 +98,18 @@ test('does not order twice when the first answer was lost', async ({
   const second = await order();
 
   expect(second).toBe(first);
-  expect(await stockOf('STEADYRED-35')).toBe(9);
+  expect(await stockOf('BOXNAVY-35')).toBe(9);
 });
 
 test('fits a narrow phone', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  await addToCart(page, 'night-tkl');
+  await addToCart(page, 'qwertykeys-neo80-v2');
   await expectNoSidewaysScroll(page);
   for (const path of [
     '/',
     '/products',
     '/builder',
-    '/builder?kit=NIGHTTKL-MIDNIGHT&switch=TIMBERBROWN-35&keycap=FLOATINGMARKET-CHERRY',
+    '/builder?kit=NEO80-BLUE&switch=RASPBERRY-36&keycap=GMK-OLIVIA',
     '/cart',
     '/checkout',
     '/track-order',
@@ -127,16 +127,16 @@ test('works while the scripts are still loading', async ({ page }) => {
   // The HTML is here, the bundles are not: a slow connection.
   await page.route('**/_next/static/**/*.js', (route) => route.abort());
 
-  await page.goto('/products/steady-red');
+  await page.goto('/products/kailh-box-navy');
   await page.getByRole('button', { name: 'Add to cart' }).click();
   await expect(page.getByText('Added to your cart.')).toBeVisible();
   await page.goto('/cart');
-  await page.getByRole('button', { name: 'One more Steady Red' }).click();
+  await page.getByRole('button', { name: 'One more Kailh BOX Navy' }).click();
   await expect(page.getByTestId('cart-count')).toHaveText('2');
   await checkOut(page, 'Cash');
 
   await expect(
     page.getByRole('heading', { name: /^Order LC-\w+ received$/ }),
   ).toBeVisible();
-  expect(await stockOf('STEADYRED-35')).toBe(8);
+  expect(await stockOf('BOXNAVY-35')).toBe(8);
 });

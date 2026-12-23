@@ -13,6 +13,7 @@ import {
 } from '@/features/catalog/components/product-card';
 import { VariantPicker } from '@/features/catalog/components/variant-picker';
 import { kindLabels, specRows } from '@/features/catalog/labels';
+import { TypingTest } from '@/features/sound/components/typing-test';
 import { shopTerms } from '@/shared/shop-terms';
 import { SITE_URL } from '@/shared/site-url';
 
@@ -116,9 +117,15 @@ async function Product({ params }: { params: Props['params'] }) {
         }
       />
       <div className="mt-12 grid gap-x-14 gap-y-10 lg:mt-16 lg:grid-cols-[1.45fr_1fr]">
-        <p className="max-w-[34ch] text-2xl leading-snug font-medium text-pretty sm:text-3xl sm:leading-snug">
-          {product.description}
-        </p>
+        <div>
+          <p className="max-w-[34ch] text-2xl leading-snug font-medium text-pretty sm:text-3xl sm:leading-snug">
+            {product.description}
+          </p>
+          <p className="mt-6 max-w-[60ch] text-sm text-muted">
+            The pictures are drawings with the layout and the colours of the
+            product, not photos. Details of the real one can look different.
+          </p>
+        </div>
         <section>
           <h2 className="text-xl font-bold">Specs</h2>
           <dl className="mt-3 border-t-2 border-ink">
@@ -134,6 +141,12 @@ async function Product({ params }: { params: Props['params'] }) {
           </dl>
         </section>
       </div>
+      {kind === 'switch' && product.variants[0] && (
+        <TypingTest
+          slug={product.slug}
+          appearance={product.variants[0].appearance}
+        />
+      )}
       <GoesWith specs={product.specs} />
       <script
         type="application/ld+json"
@@ -166,7 +179,10 @@ async function GoesWith({ specs }: { specs: ProductSpecs }) {
   );
 }
 
-/** Lets search engines show the price next to the result. */
+/**
+ * Tells search engines what the page is about. Without the price: nobody should
+ * find a real product here and think that this shop will send it.
+ */
 function structuredData(product: ProductDetail): string {
   return JSON.stringify({
     '@context': 'https://schema.org',
@@ -175,14 +191,6 @@ function structuredData(product: ProductDetail): string {
     description: product.description,
     image: `${SITE_URL}/products/${product.slug}/image`,
     brand: { '@type': 'Brand', name: product.brand },
-    offers: product.variants.map((variant) => ({
-      '@type': 'Offer',
-      sku: variant.sku,
-      name: variant.name,
-      url: `${SITE_URL}/products/${product.slug}`,
-      itemCondition: 'https://schema.org/NewCondition',
-      price: variant.priceVnd,
-      priceCurrency: 'VND',
-    })),
+    url: `${SITE_URL}/products/${product.slug}`,
   }).replaceAll('<', '\\u003c');
 }

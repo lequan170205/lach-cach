@@ -4,8 +4,8 @@ import { emptyDraft, parseWhole, slugify, toDraft, toInput } from './draft';
 
 describe('slugify', () => {
   it.each([
-    ['Steady Red 35', 'steady-red-35'],
-    ['  Mist 65 (v2)  ', 'mist-65-v2'],
+    ['BOX Navy 35', 'box-navy-35'],
+    ['  Neo 65 (v2)  ', 'neo-65-v2'],
     ['CAFÉ', 'cafe'],
     ['!!!', ''],
   ])('turns "%s" into "%s"', (text, slug) => {

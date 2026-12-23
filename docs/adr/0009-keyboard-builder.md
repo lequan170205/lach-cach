@@ -18,16 +18,16 @@ The API does not check these rules on an order. A box of 5-pin switches on its o
 
 **The drawing gives the number of switches.** It is the number of keys in `layouts.ts`, so the picture and the bill cannot disagree.
 
-**Choosing boxes of switches is a knapsack problem.** 82 keys can be 3 boxes of 35, 2 boxes of 70, or one of each. `boxes.ts` finds the cheapest combination in stock with dynamic programming. Taking the box with the lowest price per switch goes wrong when it leaves too many over. A test compares the result with trying every combination, on 300 cases.
+**Choosing boxes of switches is a knapsack problem.** 82 keys can be 3 boxes of 36, 1 box of 90, or one of each. `boxes.ts` finds the cheapest combination in stock with dynamic programming. Taking the box with the lowest price per switch goes wrong when it leaves too many over. A test compares the result with trying every combination, on 300 cases.
 
 **The size of a box belongs to the variant.** It used to belong to the product, so a box of 70 also said 35. Migration 0006 moved it.
 
 **The server draws the preview picture.** A link sent in a chat shows that exact keyboard. The picture reuses the components of the page and becomes a PNG at `/builder/image`. The renderer does not know `color-mix()` from CSS, so the shades are computed in JavaScript (`art/colour.ts`) with the same OKLab formula.
 
-**Web Audio synthesizes the typing sound** from the case material, the mounting, the type of switch and its force. There are no sound files to load. The page says that it is a simulation.
+**The keys play recordings of the chosen switch** (ADR 0013).
 
 ## Trade-offs
 
 - The browser loads all parts on sale at once. That is fine for a few hundred products. More would need filtering by kit in the API.
 - An old link can name a part that is no longer sold. The page says how many are missing and keeps the rest.
-- The simulated sound shows only relative differences and does not replace a recording.
+- The recordings do not change with the kit. Only recording every switch in every kit could show that difference.

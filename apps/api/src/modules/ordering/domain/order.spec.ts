@@ -10,8 +10,8 @@ const contact = {
 };
 
 const line = (overrides: Partial<OrderLine> = {}): OrderLine => ({
-  sku: 'STEADYRED-35',
-  productName: 'Steady Red',
+  sku: 'BOXNAVY-35',
+  productName: 'Kailh BOX Navy',
   variantName: 'Box of 35',
   unitPrice: Money.vnd(175_000),
   quantity: 2,
@@ -77,10 +77,10 @@ describe('Order', () => {
   });
 
   describe('isFor', () => {
-    const order = place([line(), line({ sku: 'SNAPPYBLUE-35', quantity: 1 })]);
+    const order = place([line(), line({ sku: 'OREO-10', quantity: 1 })]);
     const lines = [
-      { sku: 'SNAPPYBLUE-35', quantity: 1 },
-      { sku: 'STEADYRED-35', quantity: 2 },
+      { sku: 'OREO-10', quantity: 1 },
+      { sku: 'BOXNAVY-35', quantity: 2 },
     ];
 
     it('recognises the same request, whatever the line order', () => {
@@ -88,7 +88,7 @@ describe('Order', () => {
     });
 
     it('notices a different quantity, line, address or payment method', () => {
-      const moreUnits = [lines[0]!, { sku: 'STEADYRED-35', quantity: 3 }];
+      const moreUnits = [lines[0]!, { sku: 'BOXNAVY-35', quantity: 3 }];
       const elsewhere = { ...contact, address: '1 Hang Bai, Hanoi' };
 
       expect(order.isFor(moreUnits, contact, 'cod')).toBe(false);

@@ -14,6 +14,10 @@ const nextConfig: NextConfig = {
         { key: 'X-Content-Type-Options', value: 'nosniff' },
       ],
     },
+    {
+      source: '/sounds/:file',
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }],
+    },
   ],
   turbopack: {
     rules: {

@@ -13,11 +13,13 @@ export function summaryOf({
   specs,
   variants,
 }: Part): ProductSummary {
-  const prices = variants.map(({ priceVnd }) => priceVnd);
-  const priceFromVnd = Math.min(...prices);
+  const [cheapest, ...others] = variants.toSorted(
+    (a, b) => a.priceVnd - b.priceVnd,
+  );
+  const { priceVnd: priceFromVnd, packSize: fromPackSize } = cheapest!;
   return {
-    ...{ slug, name, brand, specs, priceFromVnd },
-    hasPriceRange: Math.max(...prices) > priceFromVnd,
+    ...{ slug, name, brand, specs, priceFromVnd, fromPackSize },
+    hasPriceRange: others.some(({ priceVnd }) => priceVnd > priceFromVnd),
     appearances: variants.map(({ appearance }) => appearance),
   };
 }
@@ -65,6 +67,12 @@ export function ProductCard({ product }: { product: ProductSummary }) {
       <p className="mt-1 font-medium tabular-nums">
         {product.hasPriceRange && 'From '}
         {formatVnd(product.priceFromVnd)}
+        {product.fromPackSize > 1 && (
+          <span className="font-normal text-muted">
+            {' '}
+            for {product.fromPackSize}
+          </span>
+        )}
       </p>
     </article>
   );

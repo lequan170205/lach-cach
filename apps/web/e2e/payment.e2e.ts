@@ -15,8 +15,8 @@ const headline = (page: Page, text: RegExp) =>
 const orderId = (page: Page) => page.url().split('/').at(-1)!;
 
 test.beforeEach(async ({ page }) => {
-  await setStock('STEADYRED-35', 10);
-  await addToCart(page, 'steady-red');
+  await setStock('BOXNAVY-35', 10);
+  await addToCart(page, 'kailh-box-navy');
   await checkOut(page, 'QR');
   await expect(headline(page, /awaits payment$/)).toBeVisible();
 });
@@ -32,16 +32,16 @@ test('confirms the order once, however often the bank reports it', async ({
 
   await expect(headline(page, / paid$/)).toBeVisible();
   await expect(page.getByText(/owe you/)).toBeHidden();
-  expect(await stockOf('STEADYRED-35')).toBe(9);
+  expect(await stockOf('BOXNAVY-35')).toBe(9);
 });
 
 test('asks for the rest after a partial payment', async ({ page }) => {
   const code = page.getByRole('img', { name: /VietQR code/ });
-  await expect(code).toHaveAccessibleName(/205,000/);
+  await expect(code).toHaveAccessibleName(/520,000/);
 
   await page.getByRole('button', { name: 'Pay half' }).click();
-  await expect(page.getByText(/We received ₫102,500/)).toBeVisible();
-  await expect(code).toHaveAccessibleName(/102,500/);
+  await expect(page.getByText(/We received ₫260,000/)).toBeVisible();
+  await expect(code).toHaveAccessibleName(/260,000/);
 
   await page.getByRole('button', { name: 'Pay in full', exact: true }).click();
   await expect(headline(page, / paid$/)).toBeVisible();
@@ -53,7 +53,7 @@ test('shows a payment made on another device without a reload', async ({
 }) => {
   const reference = page.getByText(/^LC[0-9A-Z]{8}$/);
   await transfer(request, {
-    amountVnd: 205_000,
+    amountVnd: 520_000,
     content: await reference.innerText(),
   });
 
@@ -65,7 +65,7 @@ test('shows a payment made on another device without a reload', async ({
 test('expires in front of the buyer and releases the stock', async ({
   page,
 }) => {
-  expect(await stockOf('STEADYRED-35')).toBe(9);
+  expect(await stockOf('BOXNAVY-35')).toBe(9);
   await db.query(
     `update orders set expires_at = now() - interval '1 second' where id = $1`,
     [orderId(page)],
@@ -74,7 +74,7 @@ test('expires in front of the buyer and releases the stock', async ({
   // The page asks every 3 seconds, and the API looks for overdue orders at most
   // every 5.
   await expect(headline(page, /has expired$/)).toBeVisible({ timeout: 15_000 });
-  expect(await stockOf('STEADYRED-35')).toBe(10);
+  expect(await stockOf('BOXNAVY-35')).toBe(10);
 });
 
 test('explains the refund when the money comes after the goods are gone', async ({
@@ -87,15 +87,15 @@ test('explains the refund when the money comes after the goods are gone', async 
     [orderId(page)],
   );
   await expect(headline(page, /has expired$/)).toBeVisible({ timeout: 15_000 });
-  await setStock('STEADYRED-35', 0);
+  await setStock('BOXNAVY-35', 0);
 
-  await transfer(request, { amountVnd: 205_000, content: reference });
+  await transfer(request, { amountVnd: 520_000, content: reference });
 
   await expect(
     page.getByText(/someone else had already bought them/),
   ).toBeVisible({
     timeout: 8_000,
   });
-  await expect(page.getByText(/owe you ₫205,000/)).toBeVisible();
+  await expect(page.getByText(/owe you ₫520,000/)).toBeVisible();
   await expectNoSidewaysScroll(page);
 });

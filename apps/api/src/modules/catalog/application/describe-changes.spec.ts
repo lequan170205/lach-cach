@@ -5,9 +5,9 @@ import { describeChanges } from './describe-changes.js';
 const black = { base: '#111111', accent: '#222222', detail: '#333333' };
 const before: ProductSnapshot = {
   id: '5b0f7e2c-3c9e-4c55-9d5c-0d9f0a3c1a11',
-  slug: 'steady-red',
-  name: 'Steady Red',
-  brand: 'Tempo',
+  slug: 'kailh-box-navy',
+  name: 'Kailh BOX Navy',
+  brand: 'Kailh',
   description: 'Switch linear',
   specs: {
     kind: 'switch',

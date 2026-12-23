@@ -8,7 +8,7 @@ import { startTestApp, TEST_PASSWORD, type TestApp } from './test-app.js';
 const message = {
   name: 'An Nguyen',
   phone: '0912345678',
-  text: 'Does the Mist 65 kit take 5-pin switches?',
+  text: 'Does the Neo65 kit take 5-pin switches?',
 };
 
 describe('Support', () => {

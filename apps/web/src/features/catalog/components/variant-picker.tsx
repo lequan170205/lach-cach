@@ -48,6 +48,9 @@ export function VariantPicker({
           >
             {formatVnd(selected.priceVnd)}
           </p>
+          {product.variants.length === 1 && (
+            <p className="mt-1 font-medium">{selected.name}</p>
+          )}
           {product.variants.length > 1 && (
             <fieldset className="mt-6">
               <legend className="text-sm font-medium">Variant</legend>

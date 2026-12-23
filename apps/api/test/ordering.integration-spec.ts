@@ -82,31 +82,31 @@ describe('Ordering API', () => {
     };
 
     it('prices the cart and reports stock without taking any', async () => {
-      await setStock('STEADYRED-35', 5);
+      await setStock('BOXNAVY-35', 5);
 
       const result = await quote([
-        { sku: 'STEADYRED-35', quantity: 2 },
+        { sku: 'BOXNAVY-35', quantity: 2 },
         { sku: 'NO-SUCH', quantity: 1 },
       ]);
 
       expect(result).toMatchObject({
-        lines: [{ sku: 'STEADYRED-35', lineTotalVnd: 350_000, available: 5 }],
+        lines: [{ sku: 'BOXNAVY-35', lineTotalVnd: 980_000, available: 5 }],
         discontinued: ['NO-SUCH'],
-        subtotalVnd: 350_000,
+        subtotalVnd: 980_000,
         shippingVnd: 30_000,
-        totalVnd: 380_000,
+        totalVnd: 1_010_000,
       });
-      expect(await stockOf('STEADYRED-35')).toBe(5);
+      expect(await stockOf('BOXNAVY-35')).toBe(5);
     });
 
     it.each([
       { lines: [] },
-      { lines: [{ sku: 'STEADYRED-35', quantity: 0 }] },
-      { lines: [{ sku: 'STEADYRED-35', quantity: 11 }] },
+      { lines: [{ sku: 'BOXNAVY-35', quantity: 0 }] },
+      { lines: [{ sku: 'BOXNAVY-35', quantity: 11 }] },
       {
         lines: [
-          { sku: 'STEADYRED-35', quantity: 1 },
-          { sku: 'STEADYRED-35', quantity: 1 },
+          { sku: 'BOXNAVY-35', quantity: 1 },
+          { sku: 'BOXNAVY-35', quantity: 1 },
         ],
       },
     ])('rejects %o', async (body) => {
@@ -116,11 +116,11 @@ describe('Ordering API', () => {
 
   describe('placing an order', () => {
     it('stores the order and takes the stock', async () => {
-      await setStock('STEADYRED-35', 5);
+      await setStock('BOXNAVY-35', 5);
 
       const order = await placed(
-        [{ sku: 'STEADYRED-35', quantity: 2 }],
-        380_000,
+        [{ sku: 'BOXNAVY-35', quantity: 2 }],
+        1_010_000,
         {
           contact: { ...contact, phone: '+84 912 345 678' },
         },
@@ -128,63 +128,60 @@ describe('Ordering API', () => {
 
       expect(order).toMatchObject({
         status: 'placed',
-        totalVnd: 380_000,
+        totalVnd: 1_010_000,
         contact: { phone: '0912345678', note: '' },
       });
       expect(order.code).toMatch(/^LC-[0-9A-Z]{8}$/);
-      expect(await stockOf('STEADYRED-35')).toBe(3);
+      expect(await stockOf('BOXNAVY-35')).toBe(3);
 
       const stored = await http().get(`/orders/${order.id}`).expect(200);
       expect(stored.body).toEqual(order);
     });
 
     it('keeps the price paid when the product price changes later', async () => {
-      await setStock('STEADYRED-35', 5);
-      const order = await placed(
-        [{ sku: 'STEADYRED-35', quantity: 1 }],
-        205_000,
-      );
+      await setStock('BOXNAVY-35', 5);
+      const order = await placed([{ sku: 'BOXNAVY-35', quantity: 1 }], 520_000);
 
       await db.execute(
-        sql`update product_variants set price_vnd = 999000 where sku = 'STEADYRED-35'`,
+        sql`update product_variants set price_vnd = 999000 where sku = 'BOXNAVY-35'`,
       );
       const stored = await http().get(`/orders/${order.id}`).expect(200);
       await db.execute(
-        sql`update product_variants set price_vnd = 175000 where sku = 'STEADYRED-35'`,
+        sql`update product_variants set price_vnd = 490000 where sku = 'BOXNAVY-35'`,
       );
 
-      expect(stored.body.totalVnd).toBe(205_000);
+      expect(stored.body.totalVnd).toBe(520_000);
     });
 
     it('refuses a total the buyer did not see', async () => {
       const response = await place(
-        [{ sku: 'STEADYRED-35', quantity: 1 }],
+        [{ sku: 'BOXNAVY-35', quantity: 1 }],
         1_000,
       ).expect(409);
 
       expect(response.body).toMatchObject({
         code: 'TOTAL_CHANGED',
-        details: { totalVnd: 205_000 },
+        details: { totalVnd: 520_000 },
       });
     });
 
     it('takes nothing when one of the lines is short', async () => {
-      await setStock('STEADYRED-35', 5);
-      await setStock('SNAPPYBLUE-35', 1);
+      await setStock('BOXNAVY-35', 5);
+      await setStock('OREO-10', 1);
 
       const response = await place(
         [
-          { sku: 'STEADYRED-35', quantity: 2 },
-          { sku: 'SNAPPYBLUE-35', quantity: 2 },
+          { sku: 'BOXNAVY-35', quantity: 2 },
+          { sku: 'OREO-10', quantity: 2 },
         ],
-        730_000,
+        1_198_000,
       ).expect(409);
 
       expect(response.body).toMatchObject({
         code: 'OUT_OF_STOCK',
-        details: { items: [{ sku: 'SNAPPYBLUE-35', available: 1 }] },
+        details: { items: [{ sku: 'OREO-10', available: 1 }] },
       });
-      expect(await stockOf('STEADYRED-35')).toBe(5);
+      expect(await stockOf('BOXNAVY-35')).toBe(5);
       expect(await orderCount()).toBe(0);
     });
 
@@ -194,8 +191,8 @@ describe('Ordering API', () => {
       ['a key that is not a UUID', { key: 'abc' }],
     ])('rejects %s', async (_case, overrides) => {
       await place(
-        [{ sku: 'STEADYRED-35', quantity: 1 }],
-        205_000,
+        [{ sku: 'BOXNAVY-35', quantity: 1 }],
+        520_000,
         overrides,
       ).expect(400);
     });
@@ -209,58 +206,58 @@ describe('Ordering API', () => {
       }, {});
 
     it('sells the last unit once to 100 simultaneous buyers', async () => {
-      await setStock('POSTOFFICE-OEM', 1);
+      await setStock('KCOEM-BLUISH', 1);
 
       const responses = await Promise.all(
         Array.from({ length: 100 }, () =>
-          place([{ sku: 'POSTOFFICE-OEM', quantity: 1 }], 750_000),
+          place([{ sku: 'KCOEM-BLUISH', quantity: 1 }], 1_290_000),
         ),
       );
 
       expect(statuses(responses)).toEqual({ 201: 1, 409: 99 });
-      expect(await stockOf('POSTOFFICE-OEM')).toBe(0);
+      expect(await stockOf('KCOEM-BLUISH')).toBe(0);
       expect(await orderCount()).toBe(1);
     });
 
     it('creates one order when the same request arrives 20 times', async () => {
-      await setStock('STEADYRED-35', 25);
+      await setStock('BOXNAVY-35', 25);
       const key = crypto.randomUUID();
 
       const responses = await Promise.all(
         Array.from({ length: 20 }, () =>
-          place([{ sku: 'STEADYRED-35', quantity: 1 }], 205_000, { key }),
+          place([{ sku: 'BOXNAVY-35', quantity: 1 }], 520_000, { key }),
         ),
       );
 
       expect(statuses(responses)).toEqual({ 201: 20 });
       expect(new Set(responses.map(({ body }) => body.id)).size).toBe(1);
-      expect(await stockOf('STEADYRED-35')).toBe(24);
+      expect(await stockOf('BOXNAVY-35')).toBe(24);
     });
 
     it('does not deadlock on carts listing the same SKUs in opposite order', async () => {
-      await setStock('STEADYRED-35', 100);
-      await setStock('SNAPPYBLUE-35', 100);
+      await setStock('BOXNAVY-35', 100);
+      await setStock('OREO-10', 100);
       const lines = [
-        { sku: 'STEADYRED-35', quantity: 1 },
-        { sku: 'SNAPPYBLUE-35', quantity: 1 },
+        { sku: 'BOXNAVY-35', quantity: 1 },
+        { sku: 'OREO-10', quantity: 1 },
       ];
 
       const responses = await Promise.all(
         Array.from({ length: 60 }, (_, i) =>
-          place(i % 2 ? lines : lines.toReversed(), 380_000),
+          place(i % 2 ? lines : lines.toReversed(), 629_000),
         ),
       );
 
       expect(statuses(responses)).toEqual({ 201: 60 });
-      expect(await stockOf('STEADYRED-35')).toBe(40);
-      expect(await stockOf('SNAPPYBLUE-35')).toBe(40);
+      expect(await stockOf('BOXNAVY-35')).toBe(40);
+      expect(await stockOf('OREO-10')).toBe(40);
     });
 
     it('returns the stock once when an order is cancelled 10 times', async () => {
-      await setStock('STEADYRED-35', 5);
+      await setStock('BOXNAVY-35', 5);
       const order = await placed(
-        [{ sku: 'STEADYRED-35', quantity: 3 }],
-        555_000,
+        [{ sku: 'BOXNAVY-35', quantity: 3 }],
+        1_470_000,
       );
 
       const responses = await Promise.all(
@@ -270,29 +267,29 @@ describe('Ordering API', () => {
       );
 
       expect(statuses(responses)).toEqual({ 200: 1, 409: 9 });
-      expect(await stockOf('STEADYRED-35')).toBe(5);
+      expect(await stockOf('BOXNAVY-35')).toBe(5);
     });
   });
 
   describe('retrying', () => {
     it('returns the same order even after the stock ran out', async () => {
-      await setStock('POSTOFFICE-OEM', 1);
+      await setStock('KCOEM-BLUISH', 1);
       const key = crypto.randomUUID();
-      const lines = [{ sku: 'POSTOFFICE-OEM', quantity: 1 }];
+      const lines = [{ sku: 'KCOEM-BLUISH', quantity: 1 }];
 
-      const first = await placed(lines, 750_000, { key });
-      const second = await placed(lines, 750_000, { key });
+      const first = await placed(lines, 1_290_000, { key });
+      const second = await placed(lines, 1_290_000, { key });
 
       expect(second.id).toBe(first.id);
     });
 
     it('refuses a key that belongs to a different order', async () => {
-      await setStock('STEADYRED-35', 5);
+      await setStock('BOXNAVY-35', 5);
       const key = crypto.randomUUID();
-      const lines = [{ sku: 'STEADYRED-35', quantity: 1 }];
-      const order = await placed(lines, 205_000, { key });
+      const lines = [{ sku: 'BOXNAVY-35', quantity: 1 }];
+      const order = await placed(lines, 520_000, { key });
 
-      const response = await place(lines, 205_000, {
+      const response = await place(lines, 520_000, {
         key,
         contact: { ...contact, address: '1 Hang Bai, Hoan Kiem, Hanoi' },
       }).expect(409);
@@ -309,10 +306,7 @@ describe('Ordering API', () => {
       http().post('/orders/find').send({ code, phone });
 
     it('takes the code and the phone number the way people write them', async () => {
-      const order = await placed(
-        [{ sku: 'STEADYRED-35', quantity: 1 }],
-        205_000,
-      );
+      const order = await placed([{ sku: 'BOXNAVY-35', quantity: 1 }], 520_000);
       const [, digits] = order.code.split('-');
 
       for (const code of [order.code, ` ${digits!.toLowerCase()} `]) {
@@ -322,10 +316,7 @@ describe('Ordering API', () => {
     });
 
     it('does not tell whether the code or the number was wrong', async () => {
-      const order = await placed(
-        [{ sku: 'STEADYRED-35', quantity: 1 }],
-        205_000,
-      );
+      const order = await placed([{ sku: 'BOXNAVY-35', quantity: 1 }], 520_000);
 
       const wrongPhone = await find(order.code, '0987654321').expect(404);
       const wrongCode = await find('LC-00000000', contact.phone).expect(404);
@@ -341,12 +332,12 @@ describe('Ordering API', () => {
   });
 
   it('reports stock by SKU, and 0 for an unknown one', async () => {
-    await setStock('STEADYRED-35', 5);
+    await setStock('BOXNAVY-35', 5);
     const response = await http()
       .get('/stock')
-      .query({ skus: 'STEADYRED-35,NO-SUCH' })
+      .query({ skus: 'BOXNAVY-35,NO-SUCH' })
       .expect(200);
 
-    expect(response.body).toEqual({ 'STEADYRED-35': 5, 'NO-SUCH': 0 });
+    expect(response.body).toEqual({ 'BOXNAVY-35': 5, 'NO-SUCH': 0 });
   });
 });

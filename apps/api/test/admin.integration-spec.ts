@@ -20,7 +20,7 @@ import { PayableOrders } from '../src/modules/ordering/application/payable-order
 import { orders } from '../src/modules/ordering/infrastructure/ordering.schema.js';
 import { startTestApp, TEST_PASSWORD, type TestApp } from './test-app.js';
 
-const SKU = 'STEADYRED-35';
+const SKU = 'BOXNAVY-35';
 
 const statusesOf = (responses: { status: number }[]) =>
   responses.map(({ status }) => status).sort((a, b) => a - b);
@@ -77,7 +77,7 @@ describe('Admin', () => {
           ...contact,
         },
         paymentMethod,
-        expectedTotalVnd: 380_000,
+        expectedTotalVnd: 1_010_000,
       })
       .expect(201);
     return orderSchema.parse(response.body);
@@ -251,18 +251,18 @@ describe('Admin', () => {
     it('are refunded once, however many admins do it', async () => {
       const order = await place('bank-transfer');
       const reference = order.code.replace('-', '');
-      await app.get(PayableOrders).receive(reference, 380_000);
+      await app.get(PayableOrders).receive(reference, 1_010_000);
       await step(order, 'cancel').expect(200);
 
       const list = () =>
         http().get('/admin/orders').query({ refund: 'due' }).set(staff);
       expect((await list()).body.items).toMatchObject([
-        { code: order.code, refundDueVnd: 380_000 },
+        { code: order.code, refundDueVnd: 1_010_000 },
       ]);
 
       const refund = () =>
         step(order, 'refund', admin).send({
-          amountVnd: 380_000,
+          amountVnd: 1_010_000,
           reference: 'FT26357001',
         });
       const responses = await Promise.all([refund(), refund(), refund()]);
@@ -272,7 +272,7 @@ describe('Admin', () => {
       const [entry] = await auditOf(order.code);
       expect(entry).toMatchObject({
         action: 'order.refunded',
-        details: { amountVnd: 380_000, reference: 'FT26357001' },
+        details: { amountVnd: 1_010_000, reference: 'FT26357001' },
       });
     });
 
@@ -375,7 +375,7 @@ describe('Admin', () => {
       expect(units).toEqual([...units].sort((a, b) => a - b));
       expect(items).toContainEqual({
         sku: SKU,
-        productName: 'Steady Red',
+        productName: 'Kailh BOX Navy',
         variantName: 'Box of 35',
         available: 1,
       });
@@ -387,7 +387,7 @@ describe('Admin', () => {
     const input = (slug: string, change: object = {}) => ({
       slug,
       name: 'Test Beat',
-      brand: 'Tempo',
+      brand: 'Kailh',
       description: 'A switch for testing.',
       specs: {
         kind: 'switch',
@@ -490,7 +490,7 @@ describe('Admin', () => {
       const taken = await http()
         .post('/admin/products')
         .set(admin)
-        .send(input('steady-red'))
+        .send(input('kailh-box-navy'))
         .expect(409);
       expect(taken.body.code).toBe('SLUG_TAKEN');
 
@@ -521,10 +521,10 @@ describe('Admin', () => {
     it('are found by SKU', async () => {
       const { body } = await http()
         .get('/admin/products')
-        .query({ q: 'steadyred-3' })
+        .query({ q: 'boxnavy-3' })
         .set(staff)
         .expect(200);
-      expect(body.items).toMatchObject([{ slug: 'steady-red' }]);
+      expect(body.items).toMatchObject([{ slug: 'kailh-box-navy' }]);
     });
   });
 
@@ -551,10 +551,10 @@ describe('Admin', () => {
       const { days, total } = await report();
       expect(days).toHaveLength(7);
       expect(days.slice(-2)).toEqual([
-        { date: '2026-12-22', revenueVnd: 380_000, orders: 1 },
-        { date: '2026-12-23', revenueVnd: 380_000, orders: 1 },
+        { date: '2026-12-22', revenueVnd: 1_010_000, orders: 1 },
+        { date: '2026-12-23', revenueVnd: 1_010_000, orders: 1 },
       ]);
-      expect(total).toEqual({ revenueVnd: 760_000, orders: 2 });
+      expect(total).toEqual({ revenueVnd: 2_020_000, orders: 2 });
     });
 
     it('compare with the days just before', async () => {
@@ -587,9 +587,9 @@ describe('Admin', () => {
       await app.get(ExpireOrders).execute(new Date(Date.now() + 16 * 60_000));
 
       const { total, topProducts } = await report();
-      expect(total).toEqual({ revenueVnd: 380_000, orders: 1 });
+      expect(total).toEqual({ revenueVnd: 1_010_000, orders: 1 });
       expect(topProducts).toEqual([
-        { name: 'Steady Red', units: 2, revenueVnd: 350_000 },
+        { name: 'Kailh BOX Navy', units: 2, revenueVnd: 980_000 },
       ]);
     });
   });

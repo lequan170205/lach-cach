@@ -3,9 +3,9 @@ import { Product, type ProductProps, type Variant } from './product.js';
 
 const props: ProductProps = {
   id: '5b0f7e2c-3c9e-4c55-9d5c-0d9f0a3c1a11',
-  slug: 'mist-65',
-  name: 'Mist 65',
-  brand: 'Cloudworks',
+  slug: 'neo-65',
+  name: 'Neo65',
+  brand: 'Qwertykeys',
   description: 'Kit 65%',
   specs: {
     kind: 'keyboard-kit',
@@ -17,7 +17,7 @@ const props: ProductProps = {
   },
 };
 
-const variant = (sku = 'MIST65-NAVY'): Variant => ({
+const variant = (sku = 'NEO65-NAVY'): Variant => ({
   sku,
   name: 'Navy',
   price: Money.vnd(2_890_000),
@@ -33,7 +33,7 @@ describe('Product', () => {
     expect(product.variants).toEqual([]);
   });
 
-  it.each(['Mist-65', 'mist 65', '-mist', 'mist--65', ''])(
+  it.each(['Neo-65', 'neo 65', '-neo', 'neo--65', ''])(
     'rejects the slug "%s"',
     (slug) => {
       expect(() => Product.draft({ ...props, slug })).toThrow('Invalid slug');
@@ -127,7 +127,7 @@ describe('Product', () => {
     const before = product.snapshot();
 
     expect(() =>
-      product.revise({ ...props, name: 'Mist 65 v2' }, [variant(), variant()]),
+      product.revise({ ...props, name: 'Neo65 Cu' }, [variant(), variant()]),
     ).toThrow('appears twice');
     expect(product.snapshot()).toEqual(before);
   });

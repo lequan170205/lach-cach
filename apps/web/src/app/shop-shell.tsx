@@ -73,7 +73,7 @@ function Footer() {
     <footer className="page mt-28 bg-ink pt-14 pb-10 text-tile [&_:focus-visible]:outline-tile">
       <KeycapWord
         word="LACH CACH"
-        colours={{ ...showcase.keycaps, detail: showcase.body.accent }}
+        colours={{ ...showcase.keycaps, detail: showcase.spark }}
         className="w-full max-w-lg"
       />
       <div className="mt-12 grid grid-cols-2 gap-x-8 gap-y-10 lg:grid-cols-[1fr_1fr_2fr]">
@@ -88,9 +88,13 @@ function Footer() {
           </ul>
         </section>
       </div>
-      <p className="mt-14 border-t border-tile/20 pt-6 text-sm text-tile/70">
-        Lach Cach is a personal project. Its brands and products are fictional.
-      </p>
+      <div className="mt-14 border-t border-tile/20 pt-6 text-sm text-tile/70">
+        <p className="max-w-[80ch]">
+          Lach Cach is a personal project. The products are real, but nothing is
+          charged or shipped. All brands belong to their owners, who have
+          nothing to do with this site.
+        </p>
+      </div>
     </footer>
   );
 }

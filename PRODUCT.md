@@ -8,4 +8,4 @@ An online shop for mechanical keyboards, where visitors can put together a keybo
 - **Payment:** bank transfer with a QR code, or cash on delivery.
 - **Voice:** short and friendly. The customer is "you", the shop is "we".
 
-The brands and products are fictional, and the footer says so. Do not add reviews, customer numbers or promises that are not real. The shipping fee and the prices on the pages must match the API.
+The products and brands are real, the shop is not: the footer and the checkout say that nothing is charged or shipped. A switch is only added with a recording that may be used (see `apps/web/public/sounds/CREDITS.md`). Do not add reviews, customer numbers or promises that are not real. The shipping fee and the prices on the pages must match the API.

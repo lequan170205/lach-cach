@@ -123,8 +123,9 @@ async function Product({ params }: { params: Props['params'] }) {
             {product.description}
           </p>
           <p className="mt-6 max-w-[60ch] text-sm text-muted">
-            The pictures are drawings with the layout and the colours of the
-            product, not photos. Details of the real one can look different.
+            The pictures are 3D renderings, not photos. They follow the layout,
+            the sizes and the colours of the product, but details of the real
+            one can look different.
           </p>
         </div>
         <section>

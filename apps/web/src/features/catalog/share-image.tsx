@@ -3,27 +3,35 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
 import type { ReactElement } from 'react';
+import sharp from 'sharp';
+import {
+  BUILD_ASPECT,
+  BUILD_WIDTHS,
+  PICTURE_ASPECT,
+  PICTURE_WIDTHS,
+  type Picture,
+} from './art/pictures';
 
 export const shareImageSize = { width: 1200, height: 630 };
 const LARGEST = { width: 1040, height: 370 };
 
 /** The picture that chat apps and social networks show for a link. */
 export async function shareImage({
-  drawing,
   mat,
   title,
+  ...shown
 }: {
-  /** An SVG without text: the renderer cannot draw text inside a picture. */
-  drawing: ReactElement;
   mat: string;
   title: string;
-}): Promise<ImageResponse> {
-  // Next.js refuses a static import, which would be a mistake in a page.
-  const { renderToStaticMarkup } = await import('react-dom/server');
-  const markup = renderToStaticMarkup(drawing);
-  const [, , width = 1, height = 1] =
-    /viewBox="([^"]+)"/.exec(markup)?.[1]?.split(' ').map(Number) ?? [];
-  const scale = Math.min(LARGEST.width / width, LARGEST.height / height);
+} & (
+  | { picture: Picture; isBuild?: boolean }
+  /** An SVG without text: the renderer cannot draw text inside a picture. */
+  | { drawing: ReactElement }
+)): Promise<ImageResponse> {
+  const { src, width, height } =
+    'picture' in shown
+      ? await photograph(shown.picture, shown.isBuild)
+      : await drawn(shown.drawing);
 
   return new ImageResponse(
     <div
@@ -42,11 +50,7 @@ export async function shareImage({
       <div style={{ fontSize: 30, fontWeight: 800 }}>Lach Cach</div>
       <div style={{ display: 'flex', justifyContent: 'center' }}>
         {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text -- not a web page */}
-        <img
-          src={toDataUrl(markup)}
-          width={width * scale}
-          height={height * scale}
-        />
+        <img {...{ src, width, height }} />
       </div>
       <div style={{ fontSize: 44, fontWeight: 800 }}>{title}</div>
     </div>,
@@ -58,6 +62,36 @@ export async function shareImage({
       headers: { 'Cache-Control': 'public, max-age=86400' },
     },
   );
+}
+
+/** The renderer cannot read WebP. */
+async function photograph({ file }: Picture, isBuild = false) {
+  const [, middle] = isBuild ? BUILD_WIDTHS : PICTURE_WIDTHS;
+  const aspect = isBuild ? BUILD_ASPECT : PICTURE_ASPECT;
+  // Has some room around it already.
+  const height = LARGEST.height + 50;
+  const png = await sharp(
+    join(process.cwd(), 'public/pictures', `${file}-${middle}.webp`),
+  )
+    .png()
+    .toBuffer();
+  return {
+    src: `data:image/png;base64,${png.toString('base64')}`,
+    ...{ width: height * aspect, height },
+  };
+}
+
+async function drawn(drawing: ReactElement) {
+  // Next.js refuses a static import, which would be a mistake in a page.
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const markup = renderToStaticMarkup(drawing);
+  const [, , width = 1, height = 1] =
+    /viewBox="([^"]+)"/.exec(markup)?.[1]?.split(' ').map(Number) ?? [];
+  const scale = Math.min(LARGEST.width / width, LARGEST.height / height);
+  return {
+    src: toDataUrl(markup),
+    ...{ width: width * scale, height: height * scale },
+  };
 }
 
 /** The renderer does not know components inside an SVG, only finished markup. */

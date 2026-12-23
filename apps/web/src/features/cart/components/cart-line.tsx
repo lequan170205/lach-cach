@@ -11,6 +11,7 @@ export function CartLine({ line }: { line: CartQuote['lines'][number] }) {
   return (
     <li className="grid grid-cols-[7rem_1fr] gap-x-4 gap-y-3 border-b border-line py-5 sm:grid-cols-[10rem_1fr_auto] sm:gap-x-6">
       <ProductTile
+        slug={line.productSlug}
         specs={line.specs}
         appearance={line.appearance}
         className="self-start rounded-lg"

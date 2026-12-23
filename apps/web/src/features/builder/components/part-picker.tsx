@@ -129,8 +129,10 @@ function Product({
       }`}
     >
       <ProductTile
+        slug={shown.slug}
         specs={specs}
         appearance={shown.appearance}
+        sizes="(min-width: 40rem) 20rem, 50vw"
         className={misfit ? 'opacity-45 grayscale' : ''}
       />
       <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-3.5">
@@ -201,7 +203,7 @@ function offerOf(
   const isSwitch = option.specs.kind === 'switch';
   if (isSwitch && kit) {
     const { totalVnd, isAvailable } = purchaseOf(option, kit, stock);
-    const needed = switchesNeeded(kit.specs.layout);
+    const needed = switchesNeeded(kit);
     return { priceVnd: totalVnd, unit: ` for ${needed} keys`, isAvailable };
   }
   const box = option.boxes[0]!;
@@ -223,8 +225,8 @@ function ruleFor(
       if (!kit)
         return 'The part under each key that decides how it feels and sounds.';
       return kit.specs.switchPins === 5
-        ? `This kit needs ${switchesNeeded(kit.specs.layout)} switches and takes both 3-pin and 5-pin ones.`
-        : `This kit needs ${switchesNeeded(kit.specs.layout)} switches and only takes 3-pin ones.`;
+        ? `This kit needs ${switchesNeeded(kit)} switches and takes both 3-pin and 5-pin ones.`
+        : `This kit needs ${switchesNeeded(kit)} switches and only takes 3-pin ones.`;
     case 'keycap-set':
       return kit
         ? `The set needs every key of a ${layoutLabels[kit.specs.layout]} layout.`

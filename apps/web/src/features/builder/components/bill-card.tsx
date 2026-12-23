@@ -96,8 +96,8 @@ function Line({
             <p className="font-medium">{nameOf(option)}</p>
             {kind === 'switch' && build.kit && purchase && (
               <p className="text-sm text-muted">
-                {switchesNeeded(build.kit.specs.layout)} keys:{' '}
-                {boxesText(purchase, switchesNeeded(build.kit.specs.layout))}
+                {switchesNeeded(build.kit)} keys:{' '}
+                {boxesText(purchase, switchesNeeded(build.kit))}
               </p>
             )}
           </>

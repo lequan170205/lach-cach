@@ -37,7 +37,12 @@ export function ProductCard({ product }: { product: ProductSummary }) {
           style={{ background: matOf(appearance) }}
         >
           <div className="size-full transition-transform duration-300 ease-out group-hover:scale-[1.04] motion-reduce:transition-none">
-            <ProductArt specs={product.specs} appearance={appearance} />
+            <ProductArt
+              slug={product.slug}
+              specs={product.specs}
+              appearance={appearance}
+              sizes="(min-width: 76rem) 24rem, (min-width: 64rem) 33vw, 50vw"
+            />
           </div>
         </div>
       )}

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
 import { CartLink } from '@/features/cart/components/cart-link';
 import { KeycapWord } from '@/features/catalog/art/keycap-word';
-import { showcase } from '@/features/catalog/art/showcase';
+import { showcase, spark } from '@/features/catalog/art/showcase';
 import { shopTerms, supportPages } from '@/shared/shop-terms';
 import { MainNav, NavLinks } from './main-nav';
 
@@ -73,7 +73,7 @@ function Footer() {
     <footer className="page mt-28 bg-ink pt-14 pb-10 text-tile [&_:focus-visible]:outline-tile">
       <KeycapWord
         word="LACH CACH"
-        colours={{ ...showcase.keycaps, detail: showcase.spark }}
+        colours={{ ...showcase.keycaps.appearance, detail: spark }}
         className="w-full max-w-lg"
       />
       <div className="mt-12 grid grid-cols-2 gap-x-8 gap-y-10 lg:grid-cols-[1fr_1fr_2fr]">

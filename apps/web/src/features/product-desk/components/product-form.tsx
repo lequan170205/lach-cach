@@ -90,7 +90,12 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
               style={{ background: shown && matOf(shown.appearance) }}
             >
               {shown && (
-                <ProductArt specs={draft.specs} appearance={shown.appearance} />
+                <ProductArt
+                  slug={draft.slug}
+                  specs={draft.specs}
+                  appearance={shown.appearance}
+                  sizes="24rem"
+                />
               )}
             </div>
             <p className="mt-2 text-sm text-muted">

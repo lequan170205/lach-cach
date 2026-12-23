@@ -1,13 +1,13 @@
 import Link from 'next/link';
 import { KeycapWord } from '@/features/catalog/art/keycap-word';
-import { showcase } from '@/features/catalog/art/showcase';
+import { showcase, spark } from '@/features/catalog/art/showcase';
 
 export default function NotFound() {
   return (
     <div className="py-14 lg:py-20">
       <KeycapWord
         word="404"
-        colours={{ ...showcase.keycaps, detail: showcase.spark }}
+        colours={{ ...showcase.keycaps.appearance, detail: spark }}
         className="w-full max-w-md"
       />
       <h1 className="mt-10 text-4xl font-extrabold tracking-tight sm:text-5xl">

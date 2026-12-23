@@ -46,6 +46,7 @@ export function usePressedKeys(
   }, []);
 
   return {
+    pressed,
     setKey,
     /** For the drawing of one key. */
     keyProps: (code: string) => ({

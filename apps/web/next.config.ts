@@ -18,7 +18,19 @@ const nextConfig: NextConfig = {
       source: '/sounds/:file',
       headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }],
     },
+    {
+      // Their addresses change with them.
+      source: '/pictures/:file',
+      headers: [
+        { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+      ],
+    },
   ],
+  // Found by name, which the build cannot follow.
+  outputFileTracingIncludes: {
+    '/products/*/image': ['./public/pictures/*-720.webp'],
+    '/builder/image': ['./public/pictures/build-*-1100.webp'],
+  },
   turbopack: {
     rules: {
       '*.css': { loaders: ['@tailwindcss/turbopack'], as: '*.css' },

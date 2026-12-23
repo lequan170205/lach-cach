@@ -141,14 +141,14 @@ function ReadyMade({
         Or start from one of our builds
       </p>
       <ul aria-labelledby="ready-made" className="mt-3 flex flex-wrap gap-2">
-        {builds.map(({ name, picks, keycaps }) => (
+        {builds.map(({ name, picks, keyboard }) => (
           <li key={name}>
             <button
               type="button"
               onClick={() => onPick(picks)}
               className="keycap flex min-h-11 cursor-pointer items-center gap-2.5 px-3 text-sm font-medium"
             >
-              <ColourStrip {...keycaps} />
+              <ColourStrip {...keyboard.keycaps.appearance} />
               {name}
             </button>
           </li>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fromOklch, toOklch } from './colour';
+import { fromOklch, toOklch } from '@/shared/colour';
 import { matOf } from './mat';
 
 const navy = { base: '#25365a', detail: '#c4cbd6', accent: '#f2b233' };

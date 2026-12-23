@@ -17,6 +17,15 @@ The values are in [`globals.css`](apps/web/src/app/globals.css).
 
 Nobody picks the colour of a mat. [`matOf`](apps/web/src/features/catalog/art/mat.ts) takes the hue of the most vivid colour of the product and brings it to a lightness on which `ink` is readable. Secondary text on a mat is `ink/80`, not `muted`.
 
+## Pictures
+
+Products are shown as pictures taken from 3D models in their real size ([ADR 0014](docs/adr/0014-real-kits.md)). They all have the same camera and the same light, and no background: the mat is the background, with the shadow of the product on it.
+
+- Kits lie at an angle, keycaps show the corner around Enter, switches come in threes.
+- A whole keyboard is seen from where one sits when typing.
+- Where a keyboard can be turned around, it starts in exactly the position of the picture that it replaces.
+- A colour that nobody has taken a picture of is shown as a drawing (`product-drawing.tsx`), until somebody does.
+
 ## Type
 
 One typeface, Archivo. Headings are wide and heavy (`font-stretch: 118%`, 800). Prices always use `tabular-nums`. No small line of text above a heading.
@@ -37,4 +46,4 @@ Only things to press look like keys. Filters, sorting and navigation are text li
 
 ## Motion
 
-There are three animations, and each explains one thing: keys sink as you type, colour spreads from left to right when the build changes, and the keyboard comes apart as you scroll. All of them are off when the device asks for reduced motion.
+There are three animations, and each explains one thing: keys sink as you type, new parts drop onto the board from left to right when the build changes, and the keyboard comes apart as you scroll. All of them are off when the device asks for reduced motion. The keyboard never turns by itself, only when someone drags it.

@@ -2,14 +2,13 @@ import {
   MAX_LINE_QUANTITY,
   type Appearance,
   type CartLine,
-  type Layout,
   type Part,
   type ProductKind,
   type ProductSpecs,
   type ProductVariant,
   type Stock,
 } from '@shop/contracts';
-import { keyboardLayouts } from '@/features/catalog/art/layouts';
+import { layoutOf } from '@/features/model/layouts';
 import { toQuery } from '@/shared/search-params';
 import { cheapestBoxes } from './boxes';
 
@@ -152,9 +151,32 @@ export function settle(options: Options, picks: Picks): Build {
   return build;
 }
 
+/** What the 3D model has to show. */
+export const modelOf = <
+  Part extends Build['switches'],
+  Caps extends Build['keycaps'],
+>(
+  kit: Option<'keyboard-kit'>,
+  switches: Part,
+  keycaps: Caps,
+) => ({
+  kit: { slug: kit.slug, specs: kit.specs, appearance: kit.appearance },
+  switches: switches && {
+    slug: switches.slug,
+    appearance: switches.appearance,
+  },
+  keycaps: keycaps && {
+    profile: keycaps.specs.profile,
+    appearance: keycaps.appearance,
+  },
+});
+
 /** One switch goes under every key, so the drawing and the bill cannot differ. */
-export const switchesNeeded = (layout: Layout): number =>
-  keyboardLayouts[layout].keys.length;
+export const switchesNeeded = ({
+  slug,
+  specs,
+}: Pick<Option<'keyboard-kit'>, 'slug' | 'specs'>): number =>
+  layoutOf(slug, specs.layout).keys.length;
 
 export interface Purchase {
   boxes: { variant: ProductVariant; quantity: number }[];
@@ -178,8 +200,7 @@ export function purchaseOf(
   kit: Option<'keyboard-kit'>,
   stock: Stock,
 ): Purchase {
-  const needed =
-    option.specs.kind === 'switch' ? switchesNeeded(kit.specs.layout) : 1;
+  const needed = option.specs.kind === 'switch' ? switchesNeeded(kit) : 1;
   const buy = (limitOf: (sku: string) => number) =>
     cheapestBoxes(
       needed,

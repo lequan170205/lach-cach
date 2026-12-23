@@ -6,16 +6,16 @@ An online shop for mechanical keyboards, where you put together your own keyboar
 
 **[Visit the shop: lach-cach.vercel.app](https://lach-cach.vercel.app)**
 
-[![The home page: a keyboard that types along, with its parts and price](docs/images/home.png)](https://lach-cach.vercel.app)
+[![The home page: a keyboard that types along, with its parts and price](docs/images/home.webp)](https://lach-cach.vercel.app)
 
 A personal full-stack project in TypeScript: Next.js, NestJS and PostgreSQL. The products are real and every switch can be heard, in recordings of the real thing. The shop itself is not: it has no connection to the brands, nothing is shipped, and payments are simulated with signed webhooks, the way a real bank would report them.
 
 ## A look around
 
-|                                                                                                                                                                                                                |                                                                                                                                                                               |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [![The keyboard builder](docs/images/builder.png)](https://lach-cach.vercel.app/builder)<br>**Keyboard Builder.** Parts that do not fit are blocked with a reason. The link is the build, so it can be shared. | [![The product list](docs/images/products.png)](https://lach-cach.vercel.app/products)<br>**Catalog.** Search, filters and sorting. Every picture is drawn from product data. |
-| ![An order waiting for a bank transfer](docs/images/payment.png)<br>**Payment.** Scan a VietQR code, and the order confirms itself when the money arrives.                                                     | ![The admin overview](docs/images/admin.png)<br>**Admin area.** Orders, stock, products, refunds, revenue, customer messages and an audit log.                                |
+|                                                                                                                                                                                                                 |                                                                                                                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [![The keyboard builder](docs/images/builder.webp)](https://lach-cach.vercel.app/builder)<br>**Keyboard Builder.** Parts that do not fit are blocked with a reason. The link is the build, so it can be shared. | [![The product list](docs/images/products.webp)](https://lach-cach.vercel.app/products)<br>**Catalog.** Search, filters and sorting. Every picture is taken from a 3D model in the real size of the product. |
+| ![An order waiting for a bank transfer](docs/images/payment.webp)<br>**Payment.** Scan a VietQR code, and the order confirms itself when the money arrives.                                                     | ![The admin overview](docs/images/admin.webp)<br>**Admin area.** Orders, stock, products, refunds, revenue, customer messages and an audit log.                                                              |
 
 ## Engineering highlights
 
@@ -24,6 +24,7 @@ A personal full-stack project in TypeScript: Next.js, NestJS and PostgreSQL. The
 - **Pressing "Place order" twice makes one order**, even if the first answer got lost on the way. [Test](apps/web/e2e/purchase.e2e.ts) · [Decision](docs/adr/0005-cart-in-a-cookie.md)
 - **Clean Architecture that CI enforces.** The domain knows nothing about NestJS or the database, and an import in the wrong direction fails the build. [Rules](apps/api/.dependency-cruiser.cjs) · [Decision](docs/adr/0001-modular-monolith.md)
 - **The builder finds the cheapest boxes of switches** with dynamic programming, limited by what is in stock, and is checked against brute force. [Code](apps/web/src/features/builder/boxes.ts) · [Decision](docs/adr/0009-keyboard-builder.md)
+- **Turn every keyboard around before you build it.** Eleven real kits are modelled in code, in millimetres, with their own layouts, knobs and stabilisers. The same model runs live in the browser and goes to Blender for the product pictures, so both always match. [Try it](https://lach-cach.vercel.app/builder) · [Code](apps/web/src/features/model) · [Decision](docs/adr/0014-real-kits.md)
 - **You hear the keyboard before you build it.** Every key plays a real keyboard that is built like the chosen kit together with the real switch, and both are filtered to fit each other. A script that anyone can run again cuts the openly licensed recordings and measures the filters. [Listen](https://lach-cach.vercel.app/products/leobog-reaper) · [Code](apps/web/src/features/sound/key-sound.ts) · [Decision](docs/adr/0013-real-products-and-sounds.md)
 - **Two admins cannot overwrite each other**, and stock counts stay right while customers keep buying. [Test](apps/api/test/admin.integration-spec.ts) · [Decision](docs/adr/0008-concurrent-editing.md)
 - **Every admin action is on record**, in the same transaction as the change. The database itself refuses to edit the log. [Decision](docs/adr/0007-staff-access-and-audit.md)
@@ -77,7 +78,7 @@ docs/adr/              Why things are the way they are
 
 `@shop/contracts` is the single source for the shape of data over HTTP. The API validates requests with it, and the web app validates responses with the same schemas.
 
-The reasons behind the larger choices, with their trade-offs, are in [12 short decision records](docs/adr). The look of the shop is described in [DESIGN.md](DESIGN.md).
+The reasons behind the larger choices, with their trade-offs, are in [14 short decision records](docs/adr). The look of the shop is described in [DESIGN.md](DESIGN.md).
 
 ## Run it
 

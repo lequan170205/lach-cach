@@ -37,14 +37,14 @@ interface Props {
 export function KindTabs({ query }: Pick<Props, 'query'>) {
   return (
     <nav aria-label="Product type">
-      <ul className="flex flex-wrap gap-1.5 sm:gap-2">
+      <ul className="grid grid-cols-2 gap-1.5 min-[400px]:flex min-[400px]:flex-wrap sm:gap-2">
         {[undefined, ...PRODUCT_KINDS].map((kind) => (
           <li key={kind ?? 'all'}>
             <Link
               href={listHref(query, { kind, brand: undefined })}
               scroll={false}
               aria-current={query.kind === kind ? 'true' : undefined}
-              className="keycap flex min-h-12 items-center px-2 text-sm font-semibold sm:px-4 sm:text-base"
+              className="keycap flex min-h-12 items-center justify-center px-2 text-sm font-semibold sm:px-4 sm:text-base"
             >
               {kind ? kindLabels[kind] : 'All'}
             </Link>

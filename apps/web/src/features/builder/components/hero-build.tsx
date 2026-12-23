@@ -62,7 +62,7 @@ export function HeroBuild({
               </div>
             ))}
           </dl>
-          <div className="flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-3 sm:w-auto">
+          <div className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-3 sm:w-auto sm:gap-x-6">
             <p
               className="text-3xl font-extrabold tracking-tight tabular-nums"
               aria-live="polite"
@@ -72,7 +72,7 @@ export function HeroBuild({
             </p>
             <Link
               href={shown.href}
-              className="keycap keycap-primary flex min-h-13 items-center px-6 text-lg font-semibold"
+              className="keycap keycap-primary flex min-h-13 items-center px-4 text-lg sm:px-6 font-semibold"
             >
               Open this build
             </Link>

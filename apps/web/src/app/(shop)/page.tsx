@@ -59,11 +59,11 @@ export default function HomePage() {
 function Opening() {
   return (
     <div className="flex flex-col justify-between gap-x-10 gap-y-4 lg:flex-row lg:items-end">
-      <h1 className="text-[clamp(2.4rem,6.1vw,5rem)] leading-[1.04] font-extrabold tracking-[-0.03em]">
-        Your keyboard, <br className="hidden sm:block" />
+      <h1 className="text-[clamp(1.8rem,9.5vw,2.4rem)] leading-[1.04] font-extrabold tracking-[-0.03em] sm:text-[clamp(2.4rem,6.1vw,5rem)]">
+        Your keyboard, <br />
         built part by part
       </h1>
-      <p className="max-w-[17rem] lg:pb-2">
+      <p className="max-w-[24rem] lg:max-w-[17rem] lg:pb-2">
         Choose a kit, switches and keycaps, and watch your keyboard take shape.{' '}
         <span className="pointer-coarse:hidden">
           Try typing: the keyboard below types along.

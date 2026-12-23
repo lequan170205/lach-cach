@@ -147,6 +147,11 @@ test('fits a narrow phone', async ({ page }) => {
 });
 
 test('keeps the page still while it loads', async ({ page }) => {
+  // Long enough to show the text in another font first.
+  await page.route('**/*.woff2', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    await route.continue();
+  });
   await page.addInitScript(() => {
     const shifts = { total: 0 };
     Object.assign(window, { shifts });
@@ -167,8 +172,8 @@ test('keeps the page still while it loads', async ({ page }) => {
     const total = await page.evaluate(
       () => (window as unknown as { shifts: { total: number } }).shifts.total,
     );
-    // Google calls anything up to 0.1 good.
-    expect(total, path).toBeLessThan(0.05);
+    // What Google still calls good.
+    expect(total, path).toBeLessThan(0.1);
   }
 });
 

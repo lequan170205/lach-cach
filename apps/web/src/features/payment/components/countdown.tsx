@@ -19,7 +19,7 @@ export function Countdown({ until }: { until: string }) {
   const seconds = String(left % 60).padStart(2, '0');
   return (
     <span className="tabular-nums">
-      , còn {minutes}:{seconds}
+      , {minutes}:{seconds} left
     </span>
   );
 }

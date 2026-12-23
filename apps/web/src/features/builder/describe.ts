@@ -1,4 +1,5 @@
 import { layoutLabels } from '@/features/catalog/labels';
+import { formatCount } from '@/shared/format';
 import type { AnyOption, Build, Misfit, Purchase, SpecsOf } from './build';
 
 export const nameOf = ({ productName, variantName }: AnyOption): string =>
@@ -9,14 +10,15 @@ export const misfitText = (
   kit: SpecsOf<'keyboard-kit'>,
 ): string =>
   reason === 'too-many-pins'
-    ? `Kit này chỉ nhận switch ${kit.switchPins} chân`
-    : `Không đủ phím cho layout ${layoutLabels[kit.layout]}`;
+    ? `This kit only takes ${kit.switchPins}-pin switches`
+    : `Not enough keys for a ${layoutLabels[kit.layout]} layout`;
 
-/** For example "2 hộp 35 chiếc và 1 hộp 70 chiếc, dư 3 chiếc". */
+/** For example "2 boxes of 35 and 1 box of 70, 3 spare". */
 export function boxesText({ boxes }: Purchase, needed: number): string {
   const bought = listOf(
     boxes.map(
-      ({ variant, quantity }) => `${quantity} hộp ${variant.packSize} chiếc`,
+      ({ variant, quantity }) =>
+        `${formatCount(quantity, 'box', 'boxes')} of ${variant.packSize}`,
     ),
   );
   const spare =
@@ -24,12 +26,12 @@ export function boxesText({ boxes }: Purchase, needed: number): string {
       (sum, { variant, quantity }) => sum + variant.packSize * quantity,
       0,
     ) - needed;
-  return spare > 0 ? `${bought}, dư ${spare} chiếc` : bought;
+  return spare > 0 ? `${bought}, ${spare} spare` : bought;
 }
 
-const list = new Intl.ListFormat('vi', { type: 'conjunction' });
+const list = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 
-/** For example "kit, switch và keycap". */
+/** For example "a kit, switches and keycaps". */
 export const listOf = (items: string[]): string => list.format(items);
 
 /** @returns null for an empty build. */

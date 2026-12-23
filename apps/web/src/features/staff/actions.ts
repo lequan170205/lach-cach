@@ -21,7 +21,7 @@ export async function logIn(
     password: form.get('password'),
   });
   if (!credentials.success) {
-    return { email, message: 'Nhập email và mật khẩu.' };
+    return { email, message: 'Enter your email and password.' };
   }
   try {
     await startSession(
@@ -29,18 +29,21 @@ export async function logIn(
     );
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
-      return { email, message: 'Email hoặc mật khẩu không đúng.' };
+      return { email, message: 'Wrong email or password.' };
     }
     if (error instanceof ApiError && error.status === 429) {
-      return { email, message: 'Sai quá nhiều lần. Đợi 15 phút rồi thử lại.' };
+      return {
+        email,
+        message: 'Too many wrong attempts. Wait 15 minutes, then try again.',
+      };
     }
     throw error;
   }
-  redirect('/quan-tri');
+  redirect('/admin');
 }
 
 export async function logOut(): Promise<void> {
   await adminApi(z.undefined(), '/admin/session', { method: 'DELETE' });
   await forgetSession();
-  redirect('/quan-tri/dang-nhap');
+  redirect('/admin/login');
 }

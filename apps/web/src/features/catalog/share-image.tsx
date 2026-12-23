@@ -36,10 +36,10 @@ export async function shareImage({
         padding: '44px 80px 52px',
         background: mat,
         color: '#17233a',
-        fontFamily: 'Archivo, Archivo Vietnamese',
+        fontFamily: 'Archivo',
       }}
     >
-      <div style={{ fontSize: 30, fontWeight: 800 }}>Lách Cách</div>
+      <div style={{ fontSize: 30, fontWeight: 800 }}>Lach Cach</div>
       <div style={{ display: 'flex', justifyContent: 'center' }}>
         {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text -- not a web page */}
         <img
@@ -52,10 +52,7 @@ export async function shareImage({
     </div>,
     {
       ...shareImageSize,
-      fonts: await Promise.all([
-        font('Archivo', 'latin'),
-        font('Archivo Vietnamese', 'vietnamese'),
-      ]),
+      fonts: [await loadFont()],
       // The same link always gives the same picture, unless a product is
       // renamed or taken off sale.
       headers: { 'Cache-Control': 'public, max-age=86400' },
@@ -73,10 +70,10 @@ function toDataUrl(markup: string): string {
 }
 
 /** The fonts of the site are in a format that the renderer cannot read. */
-const font = async (name: string, subset: string) => ({
-  name,
+const loadFont = async () => ({
+  name: 'Archivo',
   weight: 800 as const,
   data: await readFile(
-    join(process.cwd(), `assets/archivo-${subset}-800-normal.woff`),
+    join(process.cwd(), 'assets/archivo-latin-800-normal.woff'),
   ),
 });

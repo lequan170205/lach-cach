@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const pages = [
-  { href: '/san-pham', label: 'Sản phẩm' },
-  { href: '/rap-phim', label: 'Tự ráp bàn phím' },
+  { href: '/products', label: 'Products' },
+  { href: '/builder', label: 'Keyboard Builder' },
 ];
 
 /** The address is only known at request time, so this needs a `Suspense`. */
@@ -15,7 +15,7 @@ export function MainNav() {
 
 export function NavLinks({ pathname = '' }: { pathname?: string }) {
   return (
-    <nav aria-label="Chính" className="-mx-2.5 flex font-medium">
+    <nav aria-label="Main" className="-mx-2.5 flex font-medium">
       {pages.map(({ href, label }) => (
         <Link
           key={href}

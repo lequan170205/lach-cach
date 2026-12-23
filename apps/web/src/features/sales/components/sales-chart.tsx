@@ -2,23 +2,23 @@
 
 import type { SalesReport } from '@shop/contracts';
 import { useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { formatVnd } from '@/shared/format';
+import { formatCount, formatVnd } from '@/shared/format';
 import { axisTicks, shortVnd } from '../scale';
 
 type Day = SalesReport['days'][number];
 
-const dayFormat = new Intl.DateTimeFormat('vi-VN', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'numeric',
-  timeZone: 'UTC',
-});
-const longDay = (date: string) => dayFormat.format(new Date(date));
-const shortDay = (date: string) =>
-  `${Number(date.slice(8))}/${Number(date.slice(5, 7))}`;
+const dayFormat = (options: Intl.DateTimeFormatOptions) => {
+  const format = new Intl.DateTimeFormat('en-GB', {
+    ...{ day: 'numeric', timeZone: 'UTC' },
+    ...options,
+  });
+  return (date: string) => format.format(new Date(date));
+};
+const longDay = dayFormat({ weekday: 'long', month: 'long' });
+const shortDay = dayFormat({ month: 'short' });
 
 const describeDay = (day: Day) =>
-  `${longDay(day.date)}: ${formatVnd(day.revenueVnd)}, ${day.orders} đơn`;
+  `${longDay(day.date)}: ${formatVnd(day.revenueVnd)}, ${formatCount(day.orders, 'order')}`;
 
 /** One column per day. Point at a day or use the arrow keys to read its value. */
 export function SalesChart({ days }: { days: Day[] }) {
@@ -69,7 +69,7 @@ export function SalesChart({ days }: { days: Day[] }) {
         <div
           role="slider"
           tabIndex={0}
-          aria-label="Doanh thu theo ngày"
+          aria-label="Revenue by day"
           aria-valuemin={1}
           aria-valuemax={days.length}
           aria-valuenow={(active ?? last) + 1}
@@ -107,7 +107,8 @@ export function SalesChart({ days }: { days: Day[] }) {
                 {formatVnd(selected.revenueVnd)}
               </strong>
               <span className="block text-white/75">
-                {longDay(selected.date)}, {selected.orders} đơn
+                {longDay(selected.date)},{' '}
+                {formatCount(selected.orders, 'order')}
               </span>
             </div>
           )}
@@ -123,7 +124,7 @@ export function SalesChart({ days }: { days: Day[] }) {
             (last - index) % labelEvery === 0 && (
               <span
                 key={day.date}
-                className="absolute -translate-x-1/2 tabular-nums"
+                className="absolute -translate-x-1/2 whitespace-nowrap tabular-nums"
                 style={{ left: `${centre(index)}%` }}
               >
                 {shortDay(day.date)}
@@ -134,20 +135,20 @@ export function SalesChart({ days }: { days: Day[] }) {
 
       <details className="mt-4 text-sm">
         <summary className="cursor-pointer underline underline-offset-4">
-          Xem dạng bảng
+          Show as a table
         </summary>
         <div className="mt-3 max-h-72 overflow-y-auto">
           <table className="w-full tabular-nums">
             <thead className="sticky top-0 bg-tile text-left">
               <tr>
                 <th scope="col" className="py-1.5 font-medium">
-                  Ngày
+                  Day
                 </th>
                 <th scope="col" className="py-1.5 text-right font-medium">
-                  Đơn
+                  Orders
                 </th>
                 <th scope="col" className="py-1.5 text-right font-medium">
-                  Doanh thu
+                  Revenue
                 </th>
               </tr>
             </thead>

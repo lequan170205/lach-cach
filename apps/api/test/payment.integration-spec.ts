@@ -13,8 +13,8 @@ import { bankTransfers } from '../src/modules/payment/infrastructure/payment.sch
 import { sign } from '../src/modules/payment/presentation/webhook-signature.js';
 import { startTestApp, TEST_BANK_SECRET, type TestApp } from './test-app.js';
 
-const SKU = 'NHIPDO-35';
-const OTHER_SKU = 'NHIPXANH-35';
+const SKU = 'STEADYRED-35';
+const OTHER_SKU = 'SNAPPYBLUE-35';
 
 describe('Paying by bank transfer', () => {
   let app: TestApp['app'];
@@ -47,7 +47,7 @@ describe('Paying by bank transfer', () => {
     return row?.available;
   };
 
-  /** Two boxes of one or two kinds: 380.000 in total either way. */
+  /** Two boxes of one or two kinds: 380,000 in total either way. */
   const placeUnpaid = async (skus = [SKU]): Promise<Order> => {
     const response = await http()
       .post('/orders')
@@ -55,9 +55,9 @@ describe('Paying by bank transfer', () => {
       .send({
         lines: skus.map((sku) => ({ sku, quantity: 2 / skus.length })),
         contact: {
-          recipient: 'Nguyễn An',
+          recipient: 'An Nguyen',
           phone: '0912345678',
-          address: '12 Lê Lợi, Quận 1, TP.HCM',
+          address: '12 Le Loi, District 1, Ho Chi Minh City',
         },
         paymentMethod: 'bank-transfer',
         expectedTotalVnd: 380_000,
@@ -188,7 +188,7 @@ describe('Paying by bank transfer', () => {
     await report({
       id,
       amountVnd: 50_000,
-      content: 'tien an trua',
+      content: 'lunch money',
       occurredAt: new Date().toISOString(),
     }).expect(204);
 

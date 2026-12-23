@@ -11,16 +11,16 @@ export default function NotFound() {
         className="w-full max-w-md"
       />
       <h1 className="mt-10 text-4xl font-extrabold tracking-tight sm:text-5xl">
-        Không tìm thấy trang này
+        Page not found
       </h1>
       <p className="mt-3 text-muted">
-        Sản phẩm có thể đã ngừng bán, hoặc đường dẫn bị gõ nhầm.
+        The product may no longer be on sale, or the address may be mistyped.
       </p>
       <Link
-        href="/san-pham"
+        href="/products"
         className="keycap mt-8 inline-block px-5 py-3 font-medium"
       >
-        Xem sản phẩm đang bán
+        Browse products
       </Link>
     </div>
   );

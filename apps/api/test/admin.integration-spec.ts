@@ -20,7 +20,7 @@ import { PayableOrders } from '../src/modules/ordering/application/payable-order
 import { orders } from '../src/modules/ordering/infrastructure/ordering.schema.js';
 import { startTestApp, TEST_PASSWORD, type TestApp } from './test-app.js';
 
-const SKU = 'NHIPDO-35';
+const SKU = 'STEADYRED-35';
 
 const statusesOf = (responses: { status: number }[]) =>
   responses.map(({ status }) => status).sort((a, b) => a - b);
@@ -60,7 +60,7 @@ describe('Admin', () => {
     return row?.available;
   };
 
-  /** Two boxes: 380.000 with shipping. */
+  /** Two boxes: 380,000 with shipping. */
   const place = async (
     paymentMethod: 'cod' | 'bank-transfer' = 'cod',
     contact: object = {},
@@ -71,9 +71,9 @@ describe('Admin', () => {
       .send({
         lines: [{ sku: SKU, quantity: 2 }],
         contact: {
-          recipient: 'Nguyễn An',
+          recipient: 'An Nguyen',
           phone: '0912345678',
-          address: '12 Lê Lợi, Quận 1, TP.HCM',
+          address: '12 Le Loi, District 1, Ho Chi Minh City',
           ...contact,
         },
         paymentMethod,
@@ -278,7 +278,7 @@ describe('Admin', () => {
 
     it('are found by code, phone or name without accents', async () => {
       const order = await place('cod', {
-        recipient: 'Trần Thị Bưởi',
+        recipient: 'Buoi Tran',
         phone: '0987 654 321',
       });
       await place();
@@ -375,8 +375,8 @@ describe('Admin', () => {
       expect(units).toEqual([...units].sort((a, b) => a - b));
       expect(items).toContainEqual({
         sku: SKU,
-        productName: 'Nhịp Đỏ',
-        variantName: 'Hộp 35 chiếc',
+        productName: 'Steady Red',
+        variantName: 'Box of 35',
         available: 1,
       });
     });
@@ -386,9 +386,9 @@ describe('Admin', () => {
     const colours = { base: '#112233', accent: '#ff0000', detail: '#eeeeee' };
     const input = (slug: string, change: object = {}) => ({
       slug,
-      name: 'Nhịp Thử',
-      brand: 'Nhịp',
-      description: 'Switch để thử.',
+      name: 'Test Beat',
+      brand: 'Tempo',
+      description: 'A switch for testing.',
       specs: {
         kind: 'switch',
         feel: 'linear',
@@ -401,7 +401,7 @@ describe('Admin', () => {
       variants: [
         {
           sku: slug.toUpperCase(),
-          name: 'Hộp 35',
+          name: 'Box of 35',
           priceVnd: 100_000,
           packSize: 35,
           appearance: colours,
@@ -439,15 +439,15 @@ describe('Admin', () => {
     });
 
     it('stay hidden from customers while they are drafts', async () => {
-      const draft = await create('ban-nhap', { status: 'draft' });
-      await http().get('/products/ban-nhap').expect(404);
+      const draft = await create('a-draft', { status: 'draft' });
+      await http().get('/products/a-draft').expect(404);
 
       await update(draft, { status: 'published' }).expect(200);
-      await http().get('/products/ban-nhap').expect(200);
+      await http().get('/products/a-draft').expect(200);
     });
 
     it('keep the edit of whoever saved first', async () => {
-      const product = await create('sua-cung-luc');
+      const product = await create('edited-twice');
       const price = (priceVnd: number) => ({
         variants: [{ ...product.variants[0]!, priceVnd }],
       });
@@ -467,45 +467,45 @@ describe('Admin', () => {
     });
 
     it('log the old and the new price', async () => {
-      const product = await create('doi-gia');
+      const product = await create('new-price');
       const variants = [{ ...product.variants[0]!, priceVnd: 90_000 }];
       await update(product, { variants }).expect(200);
 
-      const [entry] = await auditOf('doi-gia');
+      const [entry] = await auditOf('new-price');
       expect(entry?.details).toEqual({
         changes: [
-          { field: 'price', sku: 'DOI-GIA', from: 100_000, to: 90_000 },
+          { field: 'price', sku: 'NEW-PRICE', from: 100_000, to: 90_000 },
         ],
       });
     });
 
     it('log nothing when nothing changed', async () => {
-      const product = await create('khong-doi');
+      const product = await create('unchanged');
       const { body } = await update(product, {}).expect(200);
       expect(body.version).toBe(1);
-      expect(await auditOf('khong-doi')).toHaveLength(1);
+      expect(await auditOf('unchanged')).toHaveLength(1);
     });
 
     it('cannot take the address or the SKU of another product', async () => {
       const taken = await http()
         .post('/admin/products')
         .set(admin)
-        .send(input('nhip-do'))
+        .send(input('steady-red'))
         .expect(409);
       expect(taken.body.code).toBe('SLUG_TAKEN');
 
-      const [variant] = input('sku-trung').variants;
+      const [variant] = input('taken-sku').variants;
       const response = await http()
         .post('/admin/products')
         .set(admin)
-        .send(input('sku-trung', { variants: [{ ...variant, sku: SKU }] }))
+        .send(input('taken-sku', { variants: [{ ...variant, sku: SKU }] }))
         .expect(409);
       expect(response.body).toMatchObject({
         code: 'SKU_TAKEN',
         details: { sku: SKU },
       });
       // The product row must not be left behind without its variant.
-      await create('sku-trung');
+      await create('taken-sku');
     });
 
     it('accept nothing but plain colours', async () => {
@@ -521,10 +521,10 @@ describe('Admin', () => {
     it('are found by SKU', async () => {
       const { body } = await http()
         .get('/admin/products')
-        .query({ q: 'nhipdo-3' })
+        .query({ q: 'steadyred-3' })
         .set(staff)
         .expect(200);
-      expect(body.items).toMatchObject([{ slug: 'nhip-do' }]);
+      expect(body.items).toMatchObject([{ slug: 'steady-red' }]);
     });
   });
 
@@ -589,7 +589,7 @@ describe('Admin', () => {
       const { total, topProducts } = await report();
       expect(total).toEqual({ revenueVnd: 380_000, orders: 1 });
       expect(topProducts).toEqual([
-        { name: 'Nhịp Đỏ', units: 2, revenueVnd: 350_000 },
+        { name: 'Steady Red', units: 2, revenueVnd: 350_000 },
       ]);
     });
   });

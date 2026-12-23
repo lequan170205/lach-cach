@@ -50,7 +50,7 @@ export function VariantPicker({
           </p>
           {product.variants.length > 1 && (
             <fieldset className="mt-6">
-              <legend className="text-sm font-medium">Phiên bản</legend>
+              <legend className="text-sm font-medium">Variant</legend>
               <div className="mt-2 flex flex-wrap gap-2.5">
                 {product.variants.map((variant) => (
                   <button

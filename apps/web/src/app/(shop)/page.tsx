@@ -37,13 +37,13 @@ export default function HomePage() {
       <section className="mt-24 lg:mt-32">
         <div className="mb-8 flex items-baseline justify-between gap-4">
           <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-            Mới lên kệ
+            New in
           </h2>
           <Link
-            href="/san-pham"
+            href="/products"
             className="font-medium underline underline-offset-4"
           >
-            Xem tất cả
+            See all
           </Link>
         </div>
         <Suspense fallback={<ProductGridSkeleton count={6} />}>
@@ -58,13 +58,13 @@ function Opening() {
   return (
     <div className="flex flex-col justify-between gap-x-10 gap-y-4 lg:flex-row lg:items-end">
       <h1 className="text-[clamp(2.4rem,6.1vw,5rem)] leading-[1.04] font-extrabold tracking-[-0.03em]">
-        Bàn phím của bạn, <br className="hidden sm:block" />
-        ráp từ từng linh kiện
+        Your keyboard, <br className="hidden sm:block" />
+        built part by part
       </h1>
       <p className="max-w-[17rem] lg:pb-2">
-        Chọn kit, switch và keycap, xem bàn phím của bạn thành hình.{' '}
+        Choose a kit, switches and keycaps, and watch your keyboard take shape.{' '}
         <span className="pointer-coarse:hidden">
-          Gõ thử đi, bàn phím bên dưới gõ theo bạn.
+          Try typing: the keyboard below types along.
         </span>
       </p>
     </div>
@@ -96,10 +96,10 @@ function StaticHero() {
           keycaps={showcase.keycaps}
         />
         <Link
-          href="/rap-phim"
+          href="/builder"
           className="keycap keycap-primary flex min-h-13 items-center self-end justify-self-start px-6 text-lg font-semibold"
         >
-          Tự ráp một bộ
+          Build a keyboard
         </Link>
       </div>
     </HeroMat>
@@ -119,7 +119,7 @@ async function Parts() {
     <>
       <section className="grid items-center gap-x-16 gap-y-10 pt-20 lg:grid-cols-[1.35fr_1fr] lg:pt-28">
         <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl lg:hidden">
-          Ba món làm nên một bàn phím
+          Three parts make a keyboard
         </h2>
         <ExplodedArt
           layout={showcase.layout}
@@ -130,19 +130,19 @@ async function Parts() {
         />
         <div>
           <h2 className="hidden text-4xl font-extrabold tracking-tight lg:block">
-            Ba món làm nên một bàn phím
+            Three parts make a keyboard
           </h2>
           <div className="grid gap-7 lg:mt-10 lg:gap-10">
             <PartIntro kind="keycap-set" name="Keycap" parts={parts}>
-              Phần nắp in chữ mà ngón tay chạm vào. Đổi keycap là đổi cả diện
-              mạo bàn phím.
+              The printed caps your fingers touch. Change them and the whole
+              keyboard looks different.
             </PartIntro>
             <PartIntro kind="switch" name="Switch" parts={parts}>
-              Bộ phận bên dưới mỗi phím, tạo cảm giác và tiếng gõ.
+              The part under each key that decides how it feels and sounds.
             </PartIntro>
             <PartIntro kind="keyboard-kit" name="Kit" parts={parts}>
-              Phần thân bàn phím. Kit quyết định số phím và loại switch cắm
-              được.
+              The body of the keyboard. The kit decides how many keys you get
+              and which switches fit.
             </PartIntro>
           </div>
         </div>
@@ -171,13 +171,13 @@ function PartIntro({
     <div className="border-t-2 border-ink pt-3">
       <h3 className="text-xl font-bold">
         <Link
-          href={`/san-pham?kind=${kind}`}
+          href={`/products?kind=${kind}`}
           className="flex items-baseline justify-between gap-4 underline-offset-4 hover:underline"
         >
           {name}
           {prices.length > 0 && (
             <span className="text-base font-medium tabular-nums">
-              từ {formatVnd(Math.min(...prices))}
+              from {formatVnd(Math.min(...prices))}
             </span>
           )}
         </Link>
@@ -193,11 +193,11 @@ function Listen({ switches }: { switches: HeardSwitch[] }) {
     <section className="bleed mt-24 lg:mt-32">
       <div className="mb-8 flex flex-col justify-between gap-x-10 gap-y-2 md:flex-row md:items-end">
         <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-          Mỗi switch một tiếng
+          Every switch has its own sound
         </h2>
         <p className="max-w-[46ch] text-muted">
-          Nhấn vào từng switch để nghe. Tiếng được mô phỏng từ thông số, không
-          phải bản thu thật.
+          Press a switch to hear it. The sounds are simulated from the specs,
+          not recorded.
         </p>
       </div>
       <div className="col-[full]!">

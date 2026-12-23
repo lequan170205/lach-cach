@@ -34,7 +34,7 @@ export function OrderActions({
               disabled={pending}
               className={primary}
             >
-              Đã đưa cho bên giao hàng
+              Handed to the courier
             </button>
           </form>
         )}
@@ -47,8 +47,8 @@ export function OrderActions({
               className={primary}
             >
               {order.paymentMethod === 'cod'
-                ? `Đã giao và thu ${formatVnd(order.totalVnd)}`
-                : 'Đã giao tới khách'}
+                ? `Delivered, collected ${formatVnd(order.totalVnd)}`
+                : 'Delivered to the customer'}
             </button>
           </form>
         )}
@@ -59,14 +59,14 @@ export function OrderActions({
             <RefundForm key={order.refundDueVnd} order={order} />
           ) : (
             <p className="font-medium">
-              Đang chờ quản trị viên hoàn {formatVnd(order.refundDueVnd)}.
+              Waiting for an admin to refund {formatVnd(order.refundDueVnd)}.
             </p>
           ))}
 
         {(order.status === 'placed' || order.status === 'awaiting-payment') && (
           <Confirm
-            summary="Hủy đơn"
-            text="Hàng quay lại kho và khách thấy đơn đã hủy. Không khôi phục được."
+            summary="Cancel order"
+            text="The items go back into stock and the customer sees a cancelled order. This cannot be undone."
           >
             <form action={action}>
               <button
@@ -75,15 +75,15 @@ export function OrderActions({
                 disabled={pending}
                 className={button}
               >
-                Xác nhận hủy đơn
+                Yes, cancel the order
               </button>
             </form>
           </Confirm>
         )}
         {order.status === 'shipping' && (
           <Confirm
-            summary="Khách không nhận hàng"
-            text="Chỉ xác nhận khi hàng đã về tới shop: số lượng sẽ được bán lại ngay."
+            summary="Not accepted by the customer"
+            text="Only confirm once the items are back in the shop: they go on sale again at once."
           >
             <form action={action}>
               <button
@@ -92,7 +92,7 @@ export function OrderActions({
                 disabled={pending}
                 className={button}
               >
-                Hàng đã về shop
+                The items are back
               </button>
             </form>
           </Confirm>
@@ -110,11 +110,11 @@ function RefundForm({ order }: { order: Order }) {
   return (
     <form action={action} className="rounded-xl bg-white p-4 ring-1 ring-line">
       <h3 className="font-semibold">
-        Hoàn {formatVnd(order.refundDueVnd)} cho khách
+        Refund {formatVnd(order.refundDueVnd)} to the customer
       </h3>
       <p className="mt-1 text-sm text-muted">
-        Gọi {order.contact.phone} để hỏi số tài khoản, chuyển tiền trong ứng
-        dụng ngân hàng rồi ghi lại ở đây.
+        Call {order.contact.phone} for the account number, send the money in
+        your banking app, then record it here.
       </p>
       <div className="mt-3">
         <Message>{state.message}</Message>
@@ -122,7 +122,7 @@ function RefundForm({ order }: { order: Order }) {
       {/* The amount seen here. If it has changed by now, nothing is recorded. */}
       <input type="hidden" name="amountVnd" value={order.refundDueVnd} />
       <label htmlFor="reference" className="block text-sm font-medium">
-        Mã giao dịch chuyển tiền
+        Transaction number
       </label>
       <input
         id="reference"
@@ -134,7 +134,7 @@ function RefundForm({ order }: { order: Order }) {
         className={control}
       />
       <button disabled={pending} className={`${button} mt-4`}>
-        Ghi nhận đã hoàn tiền
+        Record the refund
       </button>
     </form>
   );

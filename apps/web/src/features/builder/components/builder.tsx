@@ -4,7 +4,7 @@ import type { Part, Stock } from '@shop/contracts';
 import { useSearchParams } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { ColourStrip } from '@/features/catalog/art/colour-strip';
-import { formatVnd } from '@/shared/format';
+import { formatCount, formatVnd } from '@/shared/format';
 import {
   billOf,
   builderHref,
@@ -53,8 +53,9 @@ export function Builder({ parts, stock }: { parts: Part[]; stock: Stock }) {
     <>
       {build.gone > 0 && (
         <p role="status" className="mt-6 rounded-xl bg-tile p-4">
-          {build.gone} linh kiện trong link này không còn bán. Chọn món khác
-          thay vào nhé.
+          {formatCount(build.gone, 'part')} in this link{' '}
+          {build.gone === 1 ? 'is' : 'are'} no longer on sale. Pick something
+          else instead.
         </p>
       )}
       {/* On a phone everything is one column and the board stays on top. */}
@@ -62,10 +63,10 @@ export function Builder({ parts, stock }: { parts: Part[]; stock: Stock }) {
         <div className="contents lg:sticky lg:top-3 lg:block">
           <Board
             build={build}
-            empty={<EmptyDesk action={helpMe('Ráp giúp tôi một bộ')} />}
+            empty={<EmptyDesk action={helpMe('Pick a build for me')} />}
             actions={
               kit ? (
-                helpMe('Ráp giúp tôi bộ khác')
+                helpMe('Pick another build')
               ) : (
                 <ReadyMade
                   builds={featuredBuilds(parts, stock)}
@@ -103,10 +104,10 @@ export function Builder({ parts, stock }: { parts: Part[]; stock: Stock }) {
                 {formatVnd(bill.totalVnd)}
               </p>
               <a
-                href={next ? `#${next.id}` : '#bo-phim'}
+                href={next ? `#${next.id}` : '#your-build'}
                 className="flex min-h-11 items-center rounded-lg bg-tile px-4 text-sm font-semibold text-ink"
               >
-                {next ? `Chọn ${next.heading.toLowerCase()}` : 'Xem cả bộ'}
+                {next ? `Choose ${next.wanted}` : 'See the build'}
               </a>
             </div>
           )}
@@ -119,7 +120,7 @@ export function Builder({ parts, stock }: { parts: Part[]; stock: Stock }) {
 function EmptyDesk({ action }: { action: ReactNode }) {
   return (
     <div className="flex size-full flex-col items-center justify-center gap-4 text-center">
-      <p className="text-xl font-bold sm:text-2xl">Chọn một kit để bắt đầu</p>
+      <p className="text-xl font-bold sm:text-2xl">Choose a kit to start</p>
       {action}
     </div>
   );
@@ -137,7 +138,7 @@ function ReadyMade({
   return (
     <div>
       <p id="ready-made" className="font-medium">
-        Hoặc bắt đầu từ một bộ shop đã phối sẵn
+        Or start from one of our builds
       </p>
       <ul aria-labelledby="ready-made" className="mt-3 flex flex-wrap gap-2">
         {builds.map(({ name, picks, keycaps }) => (

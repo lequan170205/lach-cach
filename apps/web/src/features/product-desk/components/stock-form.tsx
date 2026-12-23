@@ -23,13 +23,13 @@ export function StockForm({ sku, name }: { sku: string; name: string }) {
           min={-10_000}
           max={10_000}
           required
-          placeholder="+20 hoặc -3"
-          aria-label={`Thêm hoặc bớt số lượng ${name}`}
+          placeholder="+20 or -3"
+          aria-label={`Add or remove units ${name}`}
           className={`${field} w-32 tabular-nums placeholder:text-muted`}
         />
         <select
           name="reason"
-          aria-label={`Lý do chỉnh kho ${name}`}
+          aria-label={`Reason for the change ${name}`}
           className={field}
         >
           {STOCK_REASONS.map((reason) => (
@@ -42,7 +42,7 @@ export function StockForm({ sku, name }: { sku: string; name: string }) {
           disabled={pending}
           className="keycap h-10 cursor-pointer px-4 text-sm font-medium disabled:cursor-wait"
         >
-          Chỉnh kho
+          Adjust stock
         </button>
       </div>
       <p

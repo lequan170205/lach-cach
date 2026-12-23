@@ -16,11 +16,11 @@ import { nameOf } from './describe';
  * take the place of another. The first is the one in `art/showcase.ts`.
  */
 const picks: Picks[] = [
-  ['SUONG65-NAVY', 'NHIPDO-35', 'HAIDANG-CHERRY'],
-  ['MAY65L-INK', 'NHIPXANH-35', 'CHONOI-CHERRY'],
-  ['MAY65L-MINT', 'SUOITRONG-35', 'BUUDIEN-OEM'],
-  ['SUONG65-CORAL', 'MOCNAU-35', 'GIAYTRANG-CHERRY'],
-  ['MAY65L-ROSE', 'IMLANG-35', 'DACUOI-LILAC'],
+  ['MIST65-NAVY', 'STEADYRED-35', 'LIGHTHOUSE-CHERRY'],
+  ['CLOUD65L-INK', 'SNAPPYBLUE-35', 'FLOATINGMARKET-CHERRY'],
+  ['CLOUD65L-MINT', 'CLEARBROOK-35', 'POSTOFFICE-OEM'],
+  ['MIST65-CORAL', 'TIMBERBROWN-35', 'WHITEPAPER-CHERRY'],
+  ['CLOUD65L-ROSE', 'HUSH-35', 'PEBBLE-LILAC'],
 ].map(([kit, switches, keycaps]) => ({
   'keyboard-kit': kit,
   switch: switches,

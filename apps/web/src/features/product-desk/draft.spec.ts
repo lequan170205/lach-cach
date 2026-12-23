@@ -4,9 +4,9 @@ import { emptyDraft, parseWhole, slugify, toDraft, toInput } from './draft';
 
 describe('slugify', () => {
   it.each([
-    ['Nhịp Đỏ 35', 'nhip-do-35'],
-    ['  Sương 65 (v2)  ', 'suong-65-v2'],
-    ['ĐÊM', 'dem'],
+    ['Steady Red 35', 'steady-red-35'],
+    ['  Mist 65 (v2)  ', 'mist-65-v2'],
+    ['CAFÉ', 'cafe'],
     ['!!!', ''],
   ])('turns "%s" into "%s"', (text, slug) => {
     expect(slugify(text)).toBe(slug);
@@ -14,14 +14,14 @@ describe('slugify', () => {
 });
 
 describe('parseWhole', () => {
-  it.each(['175.000', '175,000', '175000', '175 000 ₫', '175.000đ'])(
+  it.each(['175.000', '175,000', '175000', '₫175 000'])(
     'reads "%s"',
     (text) => {
       expect(parseWhole(text)).toBe(175_000);
     },
   );
 
-  it.each(['', 'miễn phí', '-5', '1e5'])('refuses "%s"', (text) => {
+  it.each(['', 'free', '-5', '1e5'])('refuses "%s"', (text) => {
     expect(parseWhole(text)).toBeNaN();
   });
 });
@@ -29,7 +29,7 @@ describe('parseWhole', () => {
 describe('a draft', () => {
   const variant = {
     sku: 'A-1',
-    name: 'Hộp',
+    name: 'Box',
     priceVnd: 1_250_000,
     packSize: 35,
     appearance: { base: '#111111', accent: '#222222', detail: '#333333' },

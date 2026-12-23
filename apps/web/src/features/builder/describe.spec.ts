@@ -15,11 +15,11 @@ const purchase = (...boxes: ReturnType<typeof box>[]) => ({
 describe('boxesText', () => {
   it('names every size and how many switches are left over', () => {
     expect(boxesText(purchase(box(35, 1), box(70, 1)), 82)).toBe(
-      '1 hộp 35 chiếc và 1 hộp 70 chiếc, dư 23 chiếc',
+      '1 box of 35 and 1 box of 70, 23 spare',
     );
   });
 
   it('does not mention nothing', () => {
-    expect(boxesText(purchase(box(70, 1)), 70)).toBe('1 hộp 70 chiếc');
+    expect(boxesText(purchase(box(70, 1)), 70)).toBe('1 box of 70');
   });
 });

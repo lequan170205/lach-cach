@@ -1,9 +1,9 @@
 import type { Layout, ProductKind, ProductSpecs } from '@shop/contracts';
 
 export const kindLabels: Record<ProductKind, string> = {
-  'keyboard-kit': 'Kit bàn phím',
-  switch: 'Switch',
-  'keycap-set': 'Keycap',
+  'keyboard-kit': 'Keyboard kits',
+  switch: 'Switches',
+  'keycap-set': 'Keycaps',
 };
 
 export const layoutLabels: Record<Layout, string> = {
@@ -19,9 +19,9 @@ export const mountLabels = {
   tray: 'Tray mount',
 };
 export const caseMaterialLabels = {
-  aluminium: 'Nhôm',
+  aluminium: 'Aluminium',
   polycarbonate: 'Polycarbonate',
-  abs: 'Nhựa ABS',
+  abs: 'ABS plastic',
 };
 export const feelLabels = {
   linear: 'Linear',
@@ -42,12 +42,12 @@ export function specHeadline(specs: ProductSpecs): string {
       return [
         layoutLabels[specs.layout],
         caseMaterialLabels[specs.caseMaterial],
-        specs.wireless ? 'Không dây' : 'Có dây',
+        specs.wireless ? 'Wireless' : 'Wired',
       ].join(', ');
     case 'switch':
-      return `${feelLabels[specs.feel]}, ${specs.actuationGrams} g${specs.silent ? ', giảm âm' : ''}`;
+      return `${feelLabels[specs.feel]}, ${specs.actuationGrams} g${specs.silent ? ', silent' : ''}`;
     case 'keycap-set':
-      return `Profile ${profileLabels[specs.profile]}, ${specs.material.toUpperCase()}`;
+      return `${profileLabels[specs.profile]} profile, ${specs.material.toUpperCase()}`;
   }
 }
 
@@ -58,28 +58,25 @@ export function specRows(
     case 'keyboard-kit':
       return [
         ['Layout', layoutLabels[specs.layout]],
-        ['Kiểu treo', mountLabels[specs.mount]],
-        ['Chất liệu case', caseMaterialLabels[specs.caseMaterial]],
-        [
-          'Switch lắp được',
-          specs.switchPins === 5 ? 'Loại 3 chân và 5 chân' : 'Chỉ loại 3 chân',
-        ],
-        ['Kết nối', specs.wireless ? 'USB-C, Bluetooth, 2.4 GHz' : 'USB-C'],
+        ['Mount', mountLabels[specs.mount]],
+        ['Case', caseMaterialLabels[specs.caseMaterial]],
+        ['Switches', specs.switchPins === 5 ? '3-pin and 5-pin' : '3-pin only'],
+        ['Connection', specs.wireless ? 'USB-C, Bluetooth, 2.4 GHz' : 'USB-C'],
       ];
     case 'switch':
       return [
-        ['Cảm giác', feelLabels[specs.feel]],
-        ['Lực nhấn', `${specs.actuationGrams} g`],
-        ['Hành trình', `${specs.travelMm.toLocaleString('vi-VN')} mm`],
-        ['Số chân', `${specs.pins} chân`],
-        ['Giảm âm', specs.silent ? 'Có' : 'Không'],
+        ['Feel', feelLabels[specs.feel]],
+        ['Actuation force', `${specs.actuationGrams} g`],
+        ['Travel', `${specs.travelMm.toLocaleString('en-US')} mm`],
+        ['Pins', `${specs.pins}`],
+        ['Silent', specs.silent ? 'Yes' : 'No'],
       ];
     case 'keycap-set':
       return [
         ['Profile', profileLabels[specs.profile]],
-        ['Chất liệu', `Nhựa ${specs.material.toUpperCase()}`],
+        ['Material', `${specs.material.toUpperCase()} plastic`],
         [
-          'Layout hỗ trợ',
+          'Layouts',
           specs.layouts.map((layout) => layoutLabels[layout]).join(', '),
         ],
       ];

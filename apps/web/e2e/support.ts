@@ -38,22 +38,24 @@ export async function transfer(
 }
 
 export async function addToCart(page: Page, slug: string) {
-  await page.goto(`/san-pham/${slug}`);
-  await page.getByRole('button', { name: 'Thêm vào giỏ' }).click();
-  await expect(page.getByText('Đã thêm vào giỏ.')).toBeVisible();
+  await page.goto(`/products/${slug}`);
+  await page.getByRole('button', { name: 'Add to cart' }).click();
+  await expect(page.getByText('Added to your cart.')).toBeVisible();
 }
 
-export async function checkOut(page: Page, payment: 'QR' | 'tiền mặt') {
-  await page.goto('/dat-hang');
+export async function checkOut(page: Page, payment: 'QR' | 'Cash') {
+  await page.goto('/checkout');
   await fillContact(page);
   await page.getByLabel(new RegExp(payment)).check();
-  await page.getByRole('button', { name: 'Đặt hàng' }).click();
+  await page.getByRole('button', { name: 'Place order' }).click();
 }
 
 export async function fillContact(page: Page) {
-  await page.getByLabel('Người nhận').fill('Nguyễn An');
-  await page.getByLabel('Số điện thoại').fill('0912 345 678');
-  await page.getByLabel('Địa chỉ nhận hàng').fill('12 Lê Lợi, Quận 1, TP.HCM');
+  await page.getByLabel('Recipient').fill('An Nguyen');
+  await page.getByLabel('Phone number').fill('0912 345 678');
+  await page
+    .getByLabel('Delivery address')
+    .fill('12 Le Loi, District 1, Ho Chi Minh City');
 }
 
 /** On a phone the viewport grows with its content, so compare with the device. */
@@ -67,19 +69,19 @@ export const heading = (page: Page, name: string | RegExp) =>
 
 export async function logIn(page: Page, email: string, password: string) {
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Mật khẩu').fill(password);
-  await page.getByRole('button', { name: 'Đăng nhập' }).click();
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('button', { name: 'Log in' }).click();
 }
 
 export async function enterAs(page: Page, role: StaffRole) {
-  await page.goto('/quan-tri/dang-nhap');
+  await page.goto('/admin/login');
   await logIn(page, EMAILS[role], DEMO_PASSWORD);
-  await expect(heading(page, 'Tổng quan')).toBeVisible();
+  await expect(heading(page, 'Overview')).toBeVisible();
 }
 
 /** The buyer stays on the order page. @returns the code of the order. */
-export async function placeOrder(buyer: Page, payment: 'QR' | 'tiền mặt') {
-  await addToCart(buyer, 'nhip-do');
+export async function placeOrder(buyer: Page, payment: 'QR' | 'Cash') {
+  await addToCart(buyer, 'steady-red');
   await checkOut(buyer, payment);
   const title = heading(buyer, /LC-[0-9A-Z]{8}/);
   await expect(title).toBeVisible();

@@ -8,15 +8,15 @@ export default function ErrorPage({
 }) {
   return (
     <div className="py-24">
-      <h1 className="text-4xl font-extrabold">Trang này chưa tải được</h1>
+      <h1 className="text-4xl font-extrabold">This page did not load</h1>
       <p className="mt-3 text-muted">
-        Cửa hàng đang không phản hồi. Đợi một chút rồi thử lại.
+        The shop is not responding. Wait a moment, then try again.
       </p>
       <button
         onClick={retry}
         className="keycap mt-8 cursor-pointer px-5 py-3 font-medium"
       >
-        Thử lại
+        Try again
       </button>
     </div>
   );

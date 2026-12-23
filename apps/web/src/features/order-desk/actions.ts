@@ -11,7 +11,8 @@ export interface OrderActionState {
 }
 
 /** Someone else, or the buyer, was faster. */
-const CHANGED = 'Đơn vừa thay đổi ở nơi khác. Trang đã hiện trạng thái mới.';
+const CHANGED =
+  'This order was just changed somewhere else. The page now shows its latest state.';
 
 export async function advanceOrder(
   orderId: string,
@@ -32,7 +33,7 @@ export async function refundOrder(
     reference: form.get('reference'),
   });
   if (!refund.success) {
-    return { message: 'Nhập mã giao dịch chuyển tiền, ít nhất 3 ký tự.' };
+    return { message: 'Enter the transaction number, at least 3 characters.' };
   }
   return refreshed(() => orderDesk.refundOrder(orderId, refund.data));
 }

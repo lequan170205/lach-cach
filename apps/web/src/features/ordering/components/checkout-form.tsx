@@ -16,13 +16,13 @@ const paymentOptions: { value: PaymentMethod; label: string; hint: string }[] =
   [
     {
       value: 'bank-transfer',
-      label: 'Chuyển khoản qua mã QR',
-      hint: 'Shop giữ hàng cho bạn 15 phút để chuyển tiền.',
+      label: 'Bank transfer with a QR code',
+      hint: 'We hold your items for 15 minutes while you pay.',
     },
     {
       value: 'cod',
-      label: 'Trả tiền mặt khi nhận hàng',
-      hint: 'Chuẩn bị đủ tiền khi người giao tới.',
+      label: 'Cash on delivery',
+      hint: 'Have the exact amount ready for the courier.',
     },
   ];
 
@@ -51,10 +51,10 @@ export function CheckoutForm({
             <p className="font-medium">{state.message}</p>
             {state.existingOrderId && (
               <Link
-                href={`/don-hang/${state.existingOrderId}`}
+                href={`/orders/${state.existingOrderId}`}
                 className="mt-1 inline-block underline underline-offset-4"
               >
-                Xem đơn đã đặt
+                See that order
               </Link>
             )}
           </div>
@@ -65,13 +65,13 @@ export function CheckoutForm({
         <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
           <Field
             {...field('recipient')}
-            label="Người nhận"
+            label="Recipient"
             autoComplete="name"
             maxLength={100}
           />
           <Field
             {...field('phone')}
-            label="Số điện thoại"
+            label="Phone number"
             type="tel"
             autoComplete="tel"
             maxLength={20}
@@ -79,21 +79,21 @@ export function CheckoutForm({
         </div>
         <Field
           {...field('address')}
-          label="Địa chỉ nhận hàng"
+          label="Delivery address"
           rows={2}
           autoComplete="street-address"
           maxLength={300}
         />
         <Field
           {...field('note')}
-          label="Ghi chú"
+          label="Note"
           optional
           rows={2}
           maxLength={500}
         />
 
         <fieldset>
-          <legend className="font-medium">Thanh toán</legend>
+          <legend className="font-medium">Payment</legend>
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
             {paymentOptions.map(({ value, label, hint }) => (
               <label
@@ -128,14 +128,14 @@ export function CheckoutForm({
             disabled={pending}
             className="keycap keycap-primary min-h-13 w-full text-lg cursor-pointer px-6 font-semibold disabled:cursor-wait"
           >
-            {pending ? 'Đang đặt hàng…' : 'Đặt hàng'}
+            {pending ? 'Placing your order…' : 'Place order'}
           </button>
         ) : (
           <Link
-            href="/gio-hang"
+            href="/cart"
             className="keycap flex min-h-12 items-center justify-center px-6 font-semibold"
           >
-            Sửa giỏ hàng
+            Edit cart
           </Link>
         )}
       </div>

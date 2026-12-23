@@ -32,7 +32,7 @@ export function LogInForm() {
       </div>
       <div>
         <label htmlFor="password" className="font-medium">
-          Mật khẩu
+          Password
         </label>
         <input
           id="password"
@@ -47,7 +47,7 @@ export function LogInForm() {
         disabled={pending}
         className="keycap keycap-primary min-h-12 w-full cursor-pointer px-6 font-semibold disabled:cursor-wait"
       >
-        {pending ? 'Đang đăng nhập…' : 'Đăng nhập'}
+        {pending ? 'Logging in…' : 'Log in'}
       </button>
     </form>
   );

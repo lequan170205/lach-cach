@@ -6,9 +6,9 @@ import { messages } from '../src/modules/support/infrastructure/support.schema.j
 import { startTestApp, TEST_PASSWORD, type TestApp } from './test-app.js';
 
 const message = {
-  name: 'Nguyễn An',
+  name: 'An Nguyen',
   phone: '0912345678',
-  text: 'Kit Sương 65 có cắm được switch 5 chân không shop?',
+  text: 'Does the Mist 65 kit take 5-pin switches?',
 };
 
 describe('Support', () => {

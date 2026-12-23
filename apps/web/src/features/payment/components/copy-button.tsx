@@ -15,7 +15,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
       }}
       className="cursor-pointer text-sm underline underline-offset-4"
     >
-      <span aria-live="polite">{copied ? 'Đã chép' : 'Chép'}</span>
+      <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
       <span className="sr-only"> {label}</span>
     </button>
   );

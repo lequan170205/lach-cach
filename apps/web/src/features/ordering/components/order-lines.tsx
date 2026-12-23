@@ -5,7 +5,7 @@ import { PriceSummary } from '@/shared/price-summary';
 export function OrderLines({ order }: { order: Order }) {
   return (
     <section>
-      <h2 className="font-semibold">Sản phẩm</h2>
+      <h2 className="font-semibold">Items</h2>
       <ul className="mt-3 border-t border-line">
         {order.lines.map((line) => (
           <li

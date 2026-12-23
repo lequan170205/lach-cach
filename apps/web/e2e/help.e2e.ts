@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
+  db,
   enterAs,
   expectNoSidewaysScroll,
   heading,
@@ -7,47 +8,49 @@ import {
   setStock,
 } from './support';
 
-test.beforeEach(() => setStock('NHIPDO-35', 10));
+test.beforeEach(() => setStock('STEADYRED-35', 10));
 
 test('finds an order again by its code and phone number', async ({ page }) => {
-  const code = await placeOrder(page, 'tiền mặt');
+  const code = await placeOrder(page, 'Cash');
   await page
     .getByRole('contentinfo')
-    .getByRole('link', { name: 'Tra cứu đơn' })
+    .getByRole('link', { name: 'Track an order' })
     .click();
 
-  await page.getByLabel('Mã đơn').fill(code.toLowerCase());
-  await page.getByLabel('Số điện thoại đặt hàng').fill('0987 654 321');
-  await page.getByRole('button', { name: 'Tìm đơn' }).click();
-  await expect(page.getByText(/Không có đơn nào khớp/)).toBeVisible();
+  await page.getByLabel('Order code').fill(code.toLowerCase());
+  await page.getByLabel('Phone number on the order').fill('0987 654 321');
+  await page.getByRole('button', { name: 'Find order' }).click();
+  await expect(page.getByText(/No order matches/)).toBeVisible();
 
   // What was typed is still there, so only the mistake needs fixing.
-  await expect(page.getByLabel('Mã đơn')).toHaveValue(code.toLowerCase());
-  await page.getByLabel('Số điện thoại đặt hàng').fill('0912 345 678');
-  await page.getByRole('button', { name: 'Tìm đơn' }).click();
+  await expect(page.getByLabel('Order code')).toHaveValue(code.toLowerCase());
+  await page.getByLabel('Phone number on the order').fill('0912 345 678');
+  await page.getByRole('button', { name: 'Find order' }).click();
   await expect(heading(page, new RegExp(code))).toBeVisible();
 });
 
 test('brings a question to the staff', async ({ page, browser }) => {
-  const question = `Switch Hạt Dẻ bao giờ có lại? ${crypto.randomUUID()}`;
-  await page.goto('/lien-he');
-  await page.getByRole('button', { name: 'Gửi cho shop' }).click();
-  await expect(page.getByText('Nhập tên của bạn.')).toBeVisible();
+  // A phone number may send only a few messages an hour.
+  await db.query('delete from messages');
+  const question = `When will the Chestnut switch be back? ${crypto.randomUUID()}`;
+  await page.goto('/contact');
+  await page.getByRole('button', { name: 'Send message' }).click();
+  await expect(page.getByText('Enter your name.')).toBeVisible();
 
-  await page.getByLabel('Tên của bạn').fill('Nguyễn An');
-  await page.getByLabel('Số điện thoại').fill('0912 345 678');
-  await page.getByLabel('Bạn cần shop giúp gì').fill(question);
-  await page.getByRole('button', { name: 'Gửi cho shop' }).click();
-  await expect(page.getByText('Shop đã nhận tin nhắn')).toBeVisible();
+  await page.getByLabel('Your name').fill('An Nguyen');
+  await page.getByLabel('Phone number').fill('0912 345 678');
+  await page.getByLabel('How can we help?').fill(question);
+  await page.getByRole('button', { name: 'Send message' }).click();
+  await expect(page.getByText('We got your message')).toBeVisible();
 
   const staff = await (await browser.newContext()).newPage();
   await enterAs(staff, 'staff');
-  await staff.getByRole('link', { name: /Tin nhắn chờ trả lời/ }).click();
+  await staff.getByRole('link', { name: /Messages to answer/ }).click();
   const message = staff.getByRole('listitem').filter({ hasText: question });
-  await message.getByRole('button', { name: 'Đánh dấu đã trả lời' }).click();
+  await message.getByRole('button', { name: 'Mark as answered' }).click();
   await expect(message).toHaveCount(0);
-  await staff.getByRole('link', { name: 'Tất cả' }).click();
-  await expect(message).toContainText('đã trả lời');
+  await staff.getByRole('link', { name: 'All' }).click();
+  await expect(message).toContainText('Answered by');
   await staff.setViewportSize({ width: 360, height: 740 });
   await expectNoSidewaysScroll(staff);
 });
@@ -56,12 +59,12 @@ test('works on support pages while the scripts are loading', async ({
   page,
 }) => {
   await page.route('**/_next/static/**/*.js', (route) => route.abort());
-  await page.goto('/tra-cuu-don');
-  await page.getByLabel('Mã đơn').fill('LC-00000000');
-  await page.getByLabel('Số điện thoại đặt hàng').fill('0912345678');
-  await page.getByRole('button', { name: 'Tìm đơn' }).click();
+  await page.goto('/track-order');
+  await page.getByLabel('Order code').fill('LC-00000000');
+  await page.getByLabel('Phone number on the order').fill('0912345678');
+  await page.getByRole('button', { name: 'Find order' }).click();
 
-  await expect(page.getByText(/Không có đơn nào khớp/)).toBeVisible();
+  await expect(page.getByText(/No order matches/)).toBeVisible();
 });
 
 test('tells search engines and chat apps what a page is', async ({
@@ -69,17 +72,17 @@ test('tells search engines and chat apps what a page is', async ({
   request,
 }) => {
   const sitemap = await (await request.get('/sitemap.xml')).text();
-  for (const path of ['/san-pham/nhip-do', '/rap-phim', '/doi-tra']) {
+  for (const path of ['/products/steady-red', '/builder', '/returns']) {
     expect(sitemap).toContain(`${path}</loc>`);
   }
   expect(await (await request.get('/robots.txt')).text()).toContain(
-    'Disallow: /quan-tri',
+    'Disallow: /admin',
   );
 
   for (const [path, title] of [
-    ['/', /Lách Cách/],
-    ['/san-pham/nhip-do', /Nhịp Đỏ/],
-    ['/bao-hanh', /Bảo hành/],
+    ['/', /Lach Cach/],
+    ['/products/steady-red', /Steady Red/],
+    ['/warranty', /Warranty/],
   ] as const) {
     await page.goto(path);
     const property = (name: string) =>

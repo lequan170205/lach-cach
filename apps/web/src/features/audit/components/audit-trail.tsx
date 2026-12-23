@@ -54,5 +54,5 @@ export function AuditTrail({
 
 const subjectHref = ({ action, subject }: AuditEntry) =>
   action.startsWith('order.')
-    ? `/quan-tri/don-hang${toQuery({ q: subject })}`
-    : `/quan-tri/san-pham${toQuery({ q: subject })}`;
+    ? `/admin/orders${toQuery({ q: subject })}`
+    : `/admin/products${toQuery({ q: subject })}`;

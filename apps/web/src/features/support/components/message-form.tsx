@@ -12,9 +12,9 @@ export function MessageForm() {
   if (state.sentFrom) {
     return (
       <div role="status" className="mt-8 border-t-2 border-ink pt-5">
-        <p className="text-2xl font-bold">Shop đã nhận tin nhắn</p>
+        <p className="text-2xl font-bold">We got your message</p>
         <p className="mt-2 text-lg">
-          Shop sẽ gọi lại bạn ở số {state.sentFrom}.
+          We will call you back on {state.sentFrom}.
         </p>
       </div>
     );
@@ -34,13 +34,13 @@ export function MessageForm() {
       <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
         <Field
           {...field('name')}
-          label="Tên của bạn"
+          label="Your name"
           autoComplete="name"
           maxLength={100}
         />
         <Field
           {...field('phone')}
-          label="Số điện thoại"
+          label="Phone number"
           type="tel"
           autoComplete="tel"
           maxLength={20}
@@ -48,7 +48,7 @@ export function MessageForm() {
       </div>
       <Field
         {...field('text')}
-        label="Bạn cần shop giúp gì"
+        label="How can we help?"
         rows={6}
         maxLength={2000}
       />
@@ -56,7 +56,7 @@ export function MessageForm() {
         disabled={pending}
         className="keycap keycap-primary min-h-13 cursor-pointer px-8 text-lg font-semibold disabled:cursor-wait"
       >
-        {pending ? 'Đang gửi…' : 'Gửi cho shop'}
+        {pending ? 'Sending…' : 'Send message'}
       </button>
     </form>
   );

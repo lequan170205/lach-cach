@@ -44,11 +44,11 @@ describe('Catalog API', () => {
     expect(parts).toHaveLength(seedProducts.length);
     expect(
       parts
-        .find(({ slug }) => slug === 'moc-nau')
+        .find(({ slug }) => slug === 'timber-brown')
         ?.variants.map(({ sku, packSize }) => [sku, packSize]),
     ).toEqual([
-      ['MOCNAU-35', 35],
-      ['MOCNAU-70', 70],
+      ['TIMBERBROWN-35', 35],
+      ['TIMBERBROWN-70', 70],
     ]);
   });
 
@@ -64,11 +64,11 @@ describe('Catalog API', () => {
     expect(new Set(slugs).size).toBe(seedProducts.length);
   });
 
-  it.each(['suong', 'SƯƠNG', 'Sương'])(
-    'finds "Sương 65" when searching for "%s"',
+  it.each(['mist', 'MIST', 'Míst'])(
+    'finds "Mist 65" when searching for "%s"',
     async (q) => {
       const page = await list({ q });
-      expect(page.items.map((item) => item.slug)).toContain('suong-65');
+      expect(page.items.map((item) => item.slug)).toContain('mist-65');
     },
   );
 
@@ -86,9 +86,9 @@ describe('Catalog API', () => {
     });
 
     expect(page.items.map((item) => item.slug)).toEqual([
-      'may-65-lite',
-      'ga-xep-tkl',
-      'suong-65',
+      'cloud-65-lite',
+      'whistle-stop-tkl',
+      'mist-65',
     ]);
   });
 
@@ -96,23 +96,23 @@ describe('Catalog API', () => {
     const { items } = await list({ kind: 'keyboard-kit', pageSize: 48 });
     const find = (slug: string) => items.find((item) => item.slug === slug);
 
-    expect(find('suong-65')).toMatchObject({
+    expect(find('mist-65')).toMatchObject({
       priceFromVnd: 2_790_000,
       hasPriceRange: true,
     });
-    expect(find('may-65-lite')).toMatchObject({
+    expect(find('cloud-65-lite')).toMatchObject({
       priceFromVnd: 1_390_000,
       hasPriceRange: false,
     });
   });
 
   it('keeps offering the other brands when one is selected', async () => {
-    const page = await list({ kind: 'switch', brand: 'Nhịp' });
+    const page = await list({ kind: 'switch', brand: 'Tempo' });
 
-    expect(page.items.every((item) => item.brand === 'Nhịp')).toBe(true);
+    expect(page.items.every((item) => item.brand === 'Tempo')).toBe(true);
     expect(page.brands).toEqual([
-      { name: 'Nhịp', count: 4 },
-      { name: 'Thợ Phím', count: 2 },
+      { name: 'Keysmith', count: 2 },
+      { name: 'Tempo', count: 4 },
     ]);
   });
 
@@ -130,46 +130,46 @@ describe('Catalog API', () => {
 
   it('returns one product with its variants in display order', async () => {
     const response = await request(app.getHttpServer())
-      .get('/products/suong-65')
+      .get('/products/mist-65')
       .expect(200);
     const product = productDetailSchema.parse(response.body);
 
     expect(product.variants.map((variant) => variant.sku)).toEqual([
-      'SUONG65-NAVY',
-      'SUONG65-SILVER',
-      'SUONG65-CORAL',
+      'MIST65-NAVY',
+      'MIST65-SILVER',
+      'MIST65-CORAL',
     ]);
   });
 
   it('hides products that are not published', async () => {
     await db.execute(
-      sql`update products set status = 'archived' where slug = 'im-lang'`,
+      sql`update products set status = 'archived' where slug = 'hush'`,
     );
 
-    await request(app.getHttpServer()).get('/products/im-lang').expect(404);
-    expect((await list({ q: 'im lang' })).total).toBe(0);
+    await request(app.getHttpServer()).get('/products/hush').expect(404);
+    expect((await list({ q: 'hush' })).total).toBe(0);
     const parts = await request(app.getHttpServer()).get('/parts').expect(200);
     expect(partListSchema.parse(parts.body)).not.toContainEqual(
-      expect.objectContaining({ slug: 'im-lang' }),
+      expect.objectContaining({ slug: 'hush' }),
     );
 
     await db.execute(
-      sql`update products set status = 'published' where slug = 'im-lang'`,
+      sql`update products set status = 'published' where slug = 'hush'`,
     );
   });
 
   it('answers 404 for an unknown product', async () => {
-    await request(app.getHttpServer()).get('/products/khong-co').expect(404);
+    await request(app.getHttpServer()).get('/products/no-such').expect(404);
   });
 
   it('can be seeded again without duplicates or lost edits', async () => {
     await db.execute(
-      sql`update products set name = 'Im Lặng 2' where slug = 'im-lang'`,
+      sql`update products set name = 'Hush 2' where slug = 'hush'`,
     );
 
     await seed(db);
 
     expect((await list()).total).toBe(seedProducts.length);
-    expect((await list({ q: 'im lang 2' })).total).toBe(1);
+    expect((await list({ q: 'hush 2' })).total).toBe(1);
   });
 });

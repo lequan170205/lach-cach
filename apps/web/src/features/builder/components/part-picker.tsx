@@ -16,10 +16,13 @@ import {
 import { misfitText, nameOf } from '../describe';
 
 export const sections = {
-  'keyboard-kit': { id: 'kit', heading: 'Kit' },
-  switch: { id: 'switch', heading: 'Switch' },
-  'keycap-set': { id: 'keycap', heading: 'Keycap' },
-} as const satisfies Record<ProductKind, { id: string; heading: string }>;
+  'keyboard-kit': { id: 'kit', heading: 'Kit', wanted: 'a kit' },
+  switch: { id: 'switch', heading: 'Switches', wanted: 'switches' },
+  'keycap-set': { id: 'keycap', heading: 'Keycaps', wanted: 'keycaps' },
+} as const satisfies Record<
+  ProductKind,
+  { id: string; heading: string; wanted: string }
+>;
 
 export function PartPicker({
   kind,
@@ -156,7 +159,7 @@ function Product({
               <span className="font-semibold">{formatVnd(offer.priceVnd)}</span>
               {offer.unit}
               {!offer.isAvailable && (
-                <span className="ml-2 font-medium text-esc">Hết hàng</span>
+                <span className="ml-2 font-medium text-esc">Sold out</span>
               )}
             </p>
             {variants.length > 1 && (
@@ -199,12 +202,12 @@ function offerOf(
   if (isSwitch && kit) {
     const { totalVnd, isAvailable } = purchaseOf(option, kit, stock);
     const needed = switchesNeeded(kit.specs.layout);
-    return { priceVnd: totalVnd, unit: ` cho ${needed} phím`, isAvailable };
+    return { priceVnd: totalVnd, unit: ` for ${needed} keys`, isAvailable };
   }
   const box = option.boxes[0]!;
   return {
     priceVnd: box.priceVnd,
-    unit: isSwitch ? ` mỗi hộp ${box.packSize} chiếc` : '',
+    unit: isSwitch ? ` per box of ${box.packSize}` : '',
     isAvailable: option.boxes.some(({ sku }) => (stock[sku] ?? 0) > 0),
   };
 }
@@ -215,15 +218,16 @@ function ruleFor(
 ): string {
   switch (kind) {
     case 'keyboard-kit':
-      return 'Phần thân bàn phím. Kit quyết định số phím và loại switch cắm được.';
+      return 'The body of the keyboard. The kit decides how many keys you get and which switches fit.';
     case 'switch':
-      if (!kit) return 'Bộ phận bên dưới mỗi phím, tạo cảm giác và tiếng gõ.';
+      if (!kit)
+        return 'The part under each key that decides how it feels and sounds.';
       return kit.specs.switchPins === 5
-        ? `Kit này cần ${switchesNeeded(kit.specs.layout)} chiếc, cắm được loại 3 chân và 5 chân.`
-        : `Kit này cần ${switchesNeeded(kit.specs.layout)} chiếc, chỉ cắm được loại 3 chân.`;
+        ? `This kit needs ${switchesNeeded(kit.specs.layout)} switches and takes both 3-pin and 5-pin ones.`
+        : `This kit needs ${switchesNeeded(kit.specs.layout)} switches and only takes 3-pin ones.`;
     case 'keycap-set':
       return kit
-        ? `Cần bộ có đủ phím cho layout ${layoutLabels[kit.specs.layout]}.`
-        : 'Phần nắp in chữ mà ngón tay chạm vào.';
+        ? `The set needs every key of a ${layoutLabels[kit.specs.layout]} layout.`
+        : 'The printed caps your fingers touch.';
   }
 }

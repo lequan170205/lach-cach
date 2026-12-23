@@ -15,8 +15,8 @@ const entries = <Key extends string>(labels: Record<Key, string>) =>
   Object.entries(labels) as [Key, string][];
 
 const pins = [
-  [3, '3 chân'],
-  [5, '5 chân'],
+  [3, '3-pin'],
+  [5, '5-pin'],
 ] as const;
 
 export function SpecsFields({
@@ -39,25 +39,25 @@ export function SpecsFields({
           />
           <SelectField
             id="mount"
-            label="Kiểu treo"
+            label="Mount"
             value={specs.mount}
             options={entries(mountLabels)}
             onChange={(mount) => onChange({ ...specs, mount })}
           />
           <SelectField
             id="caseMaterial"
-            label="Chất liệu case"
+            label="Case"
             value={specs.caseMaterial}
             options={entries(caseMaterialLabels)}
             onChange={(caseMaterial) => onChange({ ...specs, caseMaterial })}
           />
           <SelectField
             id="switchPins"
-            label="Switch lắp được"
+            label="Switches"
             value={specs.switchPins}
             options={[
-              [3, 'Chỉ loại 3 chân'],
-              [5, 'Loại 3 chân và 5 chân'],
+              [3, '3-pin only'],
+              [5, '3-pin and 5-pin'],
             ]}
             onChange={(switchPins) => onChange({ ...specs, switchPins })}
           />
@@ -70,7 +70,7 @@ export function SpecsFields({
               }
               className="size-4 accent-ink"
             />
-            Có kết nối không dây
+            Has wireless
           </label>
         </div>
       );
@@ -79,21 +79,21 @@ export function SpecsFields({
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           <SelectField
             id="feel"
-            label="Cảm giác"
+            label="Feel"
             value={specs.feel}
             options={entries(feelLabels)}
             onChange={(feel) => onChange({ ...specs, feel })}
           />
           <SelectField
             id="pins"
-            label="Số chân"
+            label="Pins"
             value={specs.pins}
             options={pins}
             onChange={(count) => onChange({ ...specs, pins: count })}
           />
           <NumberField
             id="actuationGrams"
-            label="Lực nhấn (g)"
+            label="Actuation force (g)"
             value={specs.actuationGrams}
             onChange={(actuationGrams) =>
               onChange({ ...specs, actuationGrams })
@@ -101,7 +101,7 @@ export function SpecsFields({
           />
           <NumberField
             id="travelMm"
-            label="Hành trình (mm)"
+            label="Travel (mm)"
             step={0.1}
             value={specs.travelMm}
             onChange={(travelMm) => onChange({ ...specs, travelMm })}
@@ -115,7 +115,7 @@ export function SpecsFields({
               }
               className="size-4 accent-ink"
             />
-            Có đệm giảm âm
+            Has silencing pads
           </label>
         </div>
       );
@@ -138,16 +138,16 @@ export function SpecsFields({
           />
           <SelectField
             id="material"
-            label="Chất liệu"
+            label="Material"
             value={specs.material}
             options={[
-              ['pbt', 'Nhựa PBT'],
-              ['abs', 'Nhựa ABS'],
+              ['pbt', 'PBT plastic'],
+              ['abs', 'ABS plastic'],
             ]}
             onChange={(material) => onChange({ ...specs, material })}
           />
           <fieldset className="sm:col-span-2">
-            <legend className="text-sm font-medium">Layout hỗ trợ</legend>
+            <legend className="text-sm font-medium">Layouts</legend>
             <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
               {LAYOUTS.map((layout) => (
                 <label key={layout} className="flex items-center gap-2">

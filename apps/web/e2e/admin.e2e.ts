@@ -13,7 +13,7 @@ import {
   transfer,
 } from './support';
 
-const SKU = 'NHIPDO-35';
+const SKU = 'STEADYRED-35';
 /** Someone else, with a browser of their own. */
 async function newPerson(browser: Browser, role: StaffRole): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
@@ -22,9 +22,9 @@ async function newPerson(browser: Browser, role: StaffRole): Promise<Page> {
 }
 
 async function openOrder(page: Page, code: string) {
-  await page.goto('/quan-tri/don-hang');
-  await page.getByLabel('Tìm đơn').fill(code);
-  await page.getByRole('button', { name: 'Tìm' }).click();
+  await page.goto('/admin/orders');
+  await page.getByLabel('Search orders').fill(code);
+  await page.getByRole('button', { name: 'Search' }).click();
   await expect(page).toHaveURL(/q=/);
   await page.getByRole('main').getByRole('link', { name: code }).click();
   await expect(heading(page, code)).toBeVisible();
@@ -33,24 +33,24 @@ async function openOrder(page: Page, code: string) {
 test.beforeEach(() => setStock(SKU, 10));
 
 test('lets nobody in without the right password', async ({ page }) => {
-  await page.goto('/quan-tri/don-hang');
-  await expect(heading(page, 'Đăng nhập quản trị')).toBeVisible();
+  await page.goto('/admin/orders');
+  await expect(heading(page, 'Admin login')).toBeVisible();
   // The form is the only way in.
   await expect(page.getByRole('button')).toHaveCount(1);
 
   await logIn(page, EMAILS.admin, 'not the password');
 
-  await expect(page.getByText('Email hoặc mật khẩu không đúng.')).toBeVisible();
+  await expect(page.getByText('Wrong email or password.')).toBeVisible();
   await expect(page.getByLabel('Email')).toHaveValue(EMAILS.admin);
 });
 
 test('is not advertised to customers', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('contentinfo')).toBeVisible();
-  await expect(page.locator('a[href^="/quan-tri"]')).toHaveCount(0);
+  await expect(page.locator('a[href^="/admin"]')).toHaveCount(0);
 
   // No other site can put the admin pages in a frame and steal clicks.
-  const response = await page.goto('/quan-tri/dang-nhap');
+  const response = await page.goto('/admin/login');
   expect(response!.headers()['content-security-policy']).toBe(
     "frame-ancestors 'none'",
   );
@@ -58,67 +58,69 @@ test('is not advertised to customers', async ({ page }) => {
 
 test('forgets the session on logging out', async ({ page }) => {
   await enterAs(page, 'staff');
-  await page.getByRole('button', { name: 'Đăng xuất' }).click();
-  await expect(heading(page, 'Đăng nhập quản trị')).toBeVisible();
+  await page.getByRole('button', { name: 'Log out' }).click();
+  await expect(heading(page, 'Admin login')).toBeVisible();
 
-  await page.goto('/quan-tri/san-pham');
-  await expect(heading(page, 'Đăng nhập quản trị')).toBeVisible();
+  await page.goto('/admin/products');
+  await expect(heading(page, 'Admin login')).toBeVisible();
 });
 
 test('staff deliver an order while the buyer watches', async ({
   page: buyer,
   browser,
 }) => {
-  const code = await placeOrder(buyer, 'tiền mặt');
+  const code = await placeOrder(buyer, 'Cash');
   const staff = await newPerson(browser, 'staff');
   await openOrder(staff, code);
   await expectNoSidewaysScroll(staff);
 
-  await staff.getByRole('button', { name: 'Đã đưa cho bên giao hàng' }).click();
+  await staff.getByRole('button', { name: 'Handed to the courier' }).click();
   const deliver = staff.getByRole('button', {
-    name: /^Đã giao và thu 205\.000/,
+    name: /^Delivered, collected ₫205,000/,
   });
   await expect(deliver).toBeVisible();
   await buyer.reload();
-  await expect(heading(buyer, `Đang giao đơn ${code}`)).toBeVisible();
-  await expect(buyer.getByText('Hủy đơn này')).toBeHidden();
+  await expect(heading(buyer, `Order ${code} is on its way`)).toBeVisible();
+  await expect(buyer.getByText('Cancel this order')).toBeHidden();
 
   await deliver.click();
-  await expect(staff.getByText('Đã giao', { exact: true })).toBeVisible();
+  await expect(staff.getByText('Delivered', { exact: true })).toBeVisible();
   await buyer.reload();
-  await expect(heading(buyer, `Đã giao đơn ${code}`)).toBeVisible();
+  await expect(heading(buyer, `Order ${code} delivered`)).toBeVisible();
 });
 
 test('takes back goods that nobody accepted', async ({
   page: buyer,
   browser,
 }) => {
-  const code = await placeOrder(buyer, 'tiền mặt');
+  const code = await placeOrder(buyer, 'Cash');
   expect(await stockOf(SKU)).toBe(9);
   const staff = await newPerson(browser, 'staff');
   await openOrder(staff, code);
 
-  await staff.getByRole('button', { name: 'Đã đưa cho bên giao hàng' }).click();
-  await staff.getByText('Khách không nhận hàng').click();
-  await staff.getByRole('button', { name: 'Hàng đã về shop' }).click();
+  await staff.getByRole('button', { name: 'Handed to the courier' }).click();
+  await staff.getByText('Not accepted by the customer').click();
+  await staff.getByRole('button', { name: 'The items are back' }).click();
 
-  await expect(staff.getByText('Bị trả về')).toBeVisible();
+  await expect(staff.getByText('Returned')).toBeVisible();
   expect(await stockOf(SKU)).toBe(10);
 });
 
 test('says so when someone else was faster', async ({ page, browser }) => {
   const buyer = await (await browser.newContext()).newPage();
-  const code = await placeOrder(buyer, 'tiền mặt');
+  const code = await placeOrder(buyer, 'Cash');
   await enterAs(page, 'staff');
   await openOrder(page, code);
 
-  await buyer.getByText('Hủy đơn này').click();
-  await buyer.getByRole('button', { name: 'Xác nhận hủy đơn' }).click();
-  await expect(heading(buyer, /^Đã hủy đơn/)).toBeVisible();
+  await buyer.getByText('Cancel this order').click();
+  await buyer.getByRole('button', { name: 'Yes, cancel the order' }).click();
+  await expect(heading(buyer, /^Order LC-\w+ cancelled$/)).toBeVisible();
 
-  await page.getByRole('button', { name: 'Đã đưa cho bên giao hàng' }).click();
-  await expect(page.getByText(/^Đơn vừa thay đổi ở nơi khác/)).toBeVisible();
-  await expect(page.getByText('Đã hủy', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Handed to the courier' }).click();
+  await expect(
+    page.getByText(/^This order was just changed somewhere else/),
+  ).toBeVisible();
+  await expect(page.getByText('Cancelled', { exact: true })).toBeVisible();
   expect(await stockOf(SKU)).toBe(10);
 });
 
@@ -137,42 +139,42 @@ test('only an admin refunds, and it is on record', async ({
   const staff = await newPerson(browser, 'staff');
   await openOrder(staff, code);
   await expect(
-    staff.getByText(/Đang chờ quản trị viên hoàn 205\.000/),
+    staff.getByText(/Waiting for an admin to refund ₫205,000/),
   ).toBeVisible();
-  await expect(staff.getByLabel('Mã giao dịch chuyển tiền')).toBeHidden();
+  await expect(staff.getByLabel('Transaction number')).toBeHidden();
 
   const admin = await newPerson(browser, 'admin');
   await openOrder(admin, code);
-  await admin.getByLabel('Mã giao dịch chuyển tiền').fill('FT26357001');
-  await admin.getByRole('button', { name: 'Ghi nhận đã hoàn tiền' }).click();
+  await admin.getByLabel('Transaction number').fill('FT26357001');
+  await admin.getByRole('button', { name: 'Record the refund' }).click();
 
-  await expect(admin.getByText('Đã hoàn', { exact: true })).toBeVisible();
-  await expect(admin.getByText(/mã giao dịch FT26357001$/)).toBeVisible();
+  await expect(admin.getByRole('term').getByText('Refunded')).toBeVisible();
+  await expect(admin.getByText(/transaction FT26357001$/)).toBeVisible();
   await buyer.reload();
   await expect(
-    buyer.getByText(/Shop đã chuyển lại bạn 205\.000/),
+    buyer.getByText(/We have sent ₫205,000 back to you/),
   ).toBeVisible();
 });
 
 test('staff see neither the revenue nor the audit log', async ({ page }) => {
   await enterAs(page, 'staff');
-  await expect(page.getByText('Việc cần làm')).toBeVisible();
+  await expect(page.getByText('To do')).toBeVisible();
   // What the server sends, including anything the page would not show.
-  const response = await page.request.get('/quan-tri');
+  const response = await page.request.get('/admin');
   const html = await response.text();
-  expect(html).toContain('Việc cần làm');
-  expect(html).not.toMatch(/doanh thu|revenueVnd/i);
-  await expect(page.getByRole('link', { name: 'Nhật ký' })).toHaveCount(0);
+  expect(html).toContain('To do');
+  expect(html).not.toMatch(/revenue/i);
+  await expect(page.getByRole('link', { name: 'Activity' })).toHaveCount(0);
 
-  for (const path of ['/quan-tri/nhat-ky', '/quan-tri/san-pham/moi']) {
+  for (const path of ['/admin/activity', '/admin/products/new']) {
     await page.goto(path);
-    await expect(heading(page, 'Không có trang này')).toBeVisible();
+    await expect(heading(page, 'Page not found')).toBeVisible();
   }
 });
 
 test('the sales chart can be read with the keyboard', async ({ page }) => {
   await enterAs(page, 'admin');
-  const chart = page.getByRole('slider', { name: 'Doanh thu theo ngày' });
+  const chart = page.getByRole('slider', { name: 'Revenue by day' });
   await expect(chart).toHaveAttribute('aria-valuemax', '30');
   await expectNoSidewaysScroll(page);
 
@@ -181,19 +183,25 @@ test('the sales chart can be read with the keyboard', async ({ page }) => {
   await expect(chart).toHaveAttribute('aria-valuenow', '1');
   await page.keyboard.press('ArrowRight');
   await expect(chart).toHaveAttribute('aria-valuenow', '2');
-  await expect(chart).toHaveAttribute('aria-valuetext', /₫, \d+ đơn$/);
+  await expect(chart).toHaveAttribute(
+    'aria-valuetext',
+    /: ₫[\d,]+, \d+ orders?$/,
+  );
 
-  await page.getByRole('link', { name: '7 ngày', exact: true }).click();
+  await page.getByRole('link', { name: '7 days', exact: true }).click();
   await expect(chart).toHaveAttribute('aria-valuemax', '7');
 });
 
 test('counts stock up and down, but never below zero', async ({ page }) => {
   await enterAs(page, 'staff');
-  await page.goto(`/quan-tri/san-pham?q=${SKU}`);
-  await page.getByRole('main').getByRole('link', { name: 'Nhịp Đỏ' }).click();
-  await expect(heading(page, 'Nhịp Đỏ')).toBeVisible();
+  await page.goto(`/admin/products?q=${SKU}`);
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: 'Steady Red' })
+    .click();
+  await expect(heading(page, 'Steady Red')).toBeVisible();
   // Staff count goods, they do not set prices.
-  await expect(page.getByRole('button', { name: 'Lưu thay đổi' })).toHaveCount(
+  await expect(page.getByRole('button', { name: 'Save changes' })).toHaveCount(
     0,
   );
 
@@ -201,21 +209,21 @@ test('counts stock up and down, but never below zero', async ({ page }) => {
   const adjust = async (change: string, reason: string) => {
     await row.getByRole('spinbutton').fill(change);
     await row.getByRole('combobox').selectOption(reason);
-    await row.getByRole('button', { name: 'Chỉnh kho' }).click();
+    await row.getByRole('button', { name: 'Adjust stock' }).click();
   };
 
-  await adjust('20', 'Nhập hàng');
-  await expect(row.getByText('Đã lưu, còn 30.')).toBeVisible();
-  await adjust('-31', 'Hàng lỗi');
-  await expect(row.getByText(/kho không còn đủ/)).toBeVisible();
+  await adjust('20', 'Delivery');
+  await expect(row.getByText('Saved, 30 left.')).toBeVisible();
+  await adjust('-31', 'Damaged');
+  await expect(row.getByText(/not that much in stock/)).toBeVisible();
   expect(await stockOf(SKU)).toBe(30);
 });
 
 test.describe('a new product', () => {
   // The audit log cannot be cleaned up, so every run needs its own product.
   const RUN = Date.now().toString(36);
-  const NEW_NAME = `Sương Sớm ${RUN}`;
-  const NEW_SLUG = `suong-som-${RUN}`;
+  const NEW_NAME = `Early Mist ${RUN}`;
+  const NEW_SLUG = `early-mist-${RUN}`;
   const NEW_SKU = `E2E-${RUN.toUpperCase()}`;
   const remove = async () => {
     await db.query('delete from products where slug = $1', [NEW_SLUG]);
@@ -229,51 +237,55 @@ test.describe('a new product', () => {
     browser,
   }) => {
     await enterAs(page, 'admin');
-    await page.goto('/quan-tri/san-pham');
-    await page.getByRole('link', { name: 'Thêm sản phẩm' }).click();
-    await page.getByLabel('Tên', { exact: true }).fill(NEW_NAME);
-    await expect(page.getByLabel('Đường dẫn')).toHaveValue(NEW_SLUG);
-    await page.getByRole('button', { name: 'Tạo sản phẩm' }).click();
+    await page.goto('/admin/products');
+    await page.getByRole('link', { name: 'Add product' }).click();
+    await page.getByLabel('Name', { exact: true }).fill(NEW_NAME);
+    await expect(page.getByLabel('Address')).toHaveValue(NEW_SLUG);
+    await page.getByRole('button', { name: 'Create product' }).click();
 
     // Nothing is lost when something is missing.
-    await expect(page.getByText('Nhập thương hiệu.')).toBeVisible();
-    await expect(page.getByText('Nhập giá lớn hơn 0.')).toBeVisible();
-    await expect(page.getByLabel('Tên', { exact: true })).toHaveValue(NEW_NAME);
+    await expect(page.getByText('Enter a brand.')).toBeVisible();
+    await expect(page.getByText('Enter a price above 0.')).toBeVisible();
+    await expect(page.getByLabel('Name', { exact: true })).toHaveValue(
+      NEW_NAME,
+    );
 
-    await page.getByLabel('Thương hiệu').fill('Nhịp');
-    await page.getByLabel('Mô tả').fill('Switch linear êm, lò xo nhẹ.');
-    await page.getByLabel('Trạng thái').selectOption('Đang bán');
-    await page.getByLabel('Tên phiên bản').fill('Hộp 35');
+    await page.getByLabel('Brand').fill('Tempo');
+    await page
+      .getByLabel('Description')
+      .fill('A smooth linear switch with a light spring.');
+    await page.getByLabel('Status').selectOption('On sale');
+    await page.getByLabel('Variant name').fill('Box of 35');
     await page.getByLabel('SKU').fill(NEW_SKU.toLowerCase());
-    await page.getByLabel('Giá (₫)').fill('250.000');
-    await page.getByRole('button', { name: 'Tạo sản phẩm' }).click();
+    await page.getByLabel('Price (₫)').fill('250,000');
+    await page.getByRole('button', { name: 'Create product' }).click();
     await expect(heading(page, NEW_NAME)).toBeVisible();
     await expectNoSidewaysScroll(page);
 
     const customer = await (await browser.newContext()).newPage();
-    await customer.goto(`/san-pham/${NEW_SLUG}`);
-    await expect(customer.getByText('250.000')).toBeVisible();
-    await expect(customer.getByText('Hết hàng').first()).toBeVisible();
+    await customer.goto(`/products/${NEW_SLUG}`);
+    await expect(customer.getByText('250,000')).toBeVisible();
+    await expect(customer.getByText('Sold out').first()).toBeVisible();
 
-    await page.getByLabel('Giá (₫)').fill('199000');
-    await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
-    await expect(page.getByText(/^Đã lưu\. Khách thấy/)).toBeVisible();
+    await page.getByLabel('Price (₫)').fill('199000');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText(/^Saved\. Customers see/)).toBeVisible();
     await expect(
-      page.getByText(`Giá ${NEW_SKU}: 250.000 ₫ → 199.000 ₫`),
+      page.getByText(`Price of ${NEW_SKU}: ₫250,000 → ₫199,000`),
     ).toBeVisible();
     await customer.reload();
-    await expect(customer.getByText('199.000')).toBeVisible();
+    await expect(customer.getByText('199,000')).toBeVisible();
 
-    await page.getByLabel('Trạng thái').selectOption('Ngừng bán');
-    await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
-    await expect(page.getByText(/^Trạng thái: Đang bán → /)).toBeVisible();
+    await page.getByLabel('Status').selectOption('Discontinued');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText(/^Status: On sale → /)).toBeVisible();
     await customer.reload();
-    await expect(customer.getByText('199.000')).toBeHidden();
+    await expect(customer.getByText('199,000')).toBeHidden();
   });
 
   test('takes no input until the page is ready for it', async ({ page }) => {
     const { rows } = await db.query<{ id: string }>(
-      `select id from products where slug = 'nhip-do'`,
+      `select id from products where slug = 'steady-red'`,
     );
     await enterAs(page, 'admin');
     const slowNetwork = Promise.withResolvers<void>();
@@ -281,18 +293,18 @@ test.describe('a new product', () => {
       await slowNetwork.promise;
       await route.continue();
     });
-    await page.goto(`/quan-tri/san-pham/${rows[0]!.id}`, {
+    await page.goto(`/admin/products/${rows[0]!.id}`, {
       waitUntil: 'commit',
     });
-    const description = page.getByLabel('Mô tả');
+    const description = page.getByLabel('Description');
     await expect(description).toBeDisabled();
     await expect(
-      page.getByRole('button', { name: 'Lưu thay đổi' }),
+      page.getByRole('button', { name: 'Save changes' }),
     ).toBeDisabled();
 
     slowNetwork.resolve();
-    await description.fill('Thay toàn bộ');
-    await expect(description).toHaveValue('Thay toàn bộ');
+    await description.fill('Rewritten');
+    await expect(description).toHaveValue('Rewritten');
   });
 
   test('is not overwritten by someone with an older copy', async ({
@@ -300,28 +312,30 @@ test.describe('a new product', () => {
     browser,
   }) => {
     const { rows } = await db.query<{ id: string }>(
-      `select id from products where slug = 'nhip-do'`,
+      `select id from products where slug = 'steady-red'`,
     );
-    const path = `/quan-tri/san-pham/${rows[0]!.id}`;
+    const path = `/admin/products/${rows[0]!.id}`;
     await enterAs(page, 'admin');
     await page.goto(path);
-    const description = page.getByLabel('Mô tả');
+    const description = page.getByLabel('Description');
     const original = await description.inputValue();
 
     const colleague = await newPerson(browser, 'admin');
     await colleague.goto(path);
-    await colleague.getByLabel('Mô tả').fill(`${original} Mới về.`);
-    await colleague.getByRole('button', { name: 'Lưu thay đổi' }).click();
-    await expect(colleague.getByText(/^Đã lưu\./)).toBeVisible();
+    await colleague.getByLabel('Description').fill(`${original} New in.`);
+    await colleague.getByRole('button', { name: 'Save changes' }).click();
+    await expect(colleague.getByText(/^Saved\./)).toBeVisible();
 
-    await description.fill('Bản cũ');
-    await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
-    await expect(page.getByText(/người khác vừa sửa/)).toBeVisible();
-    await page.getByRole('button', { name: 'Tải lại bản mới nhất' }).click();
-    await expect(description).toHaveValue(`${original} Mới về.`);
+    await description.fill('The old one');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText(/someone else has just edited/)).toBeVisible();
+    await page
+      .getByRole('button', { name: 'Reload the latest version' })
+      .click();
+    await expect(description).toHaveValue(`${original} New in.`);
 
     await description.fill(original);
-    await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
-    await expect(page.getByText(/^Đã lưu\./)).toBeVisible();
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText(/^Saved\./)).toBeVisible();
   });
 });

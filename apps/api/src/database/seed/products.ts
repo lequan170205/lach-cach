@@ -26,11 +26,11 @@ const colours = (base: string, detail: string, accent: string): Appearance => ({
 /** Invented brands and products. Listed oldest first. */
 export const seedProducts: SeedProduct[] = [
   {
-    slug: 'doc-moc-60',
-    name: 'Độc Mộc 60',
-    brand: 'Xưởng Mây',
+    slug: 'canoe-60',
+    name: 'Canoe 60',
+    brand: 'Cloudworks',
     description:
-      'Kit 60% gọn nhất của xưởng: không hàng phím chức năng, không phím mũi tên. Case nhựa ABS nhẹ, hợp để mang đi hoặc làm bộ phím tự ráp đầu tiên.',
+      'The most compact 60% kit from Cloudworks: no function row, no arrow keys. The light ABS case is easy to carry around and makes a good first build.',
     specs: {
       kind: 'keyboard-kit',
       layout: '60',
@@ -41,25 +41,25 @@ export const seedProducts: SeedProduct[] = [
     },
     variants: [
       [
-        'DOCMOC60-WHITE',
-        'Trắng sứ',
+        'CANOE60-WHITE',
+        'Porcelain white',
         890_000,
         colours('#eceff2', '#c9d0d8', '#17233a'),
       ],
       [
-        'DOCMOC60-BLACK',
-        'Đen than',
+        'CANOE60-BLACK',
+        'Charcoal black',
         890_000,
         colours('#2a2f38', '#464e5b', '#f0462b'),
       ],
     ],
   },
   {
-    slug: 'nhip-do',
-    name: 'Nhịp Đỏ',
-    brand: 'Nhịp',
+    slug: 'steady-red',
+    name: 'Steady Red',
+    brand: 'Tempo',
     description:
-      'Switch linear lò xo 45 g, đi thẳng một mạch không khấc. Lựa chọn an toàn nếu bạn chưa biết mình thích gì.',
+      'A linear switch with a 45 g spring that goes straight down without a bump. The safe choice if you do not know yet what you like.',
     specs: {
       kind: 'switch',
       feel: 'linear',
@@ -70,8 +70,8 @@ export const seedProducts: SeedProduct[] = [
     },
     variants: [
       [
-        'NHIPDO-35',
-        'Hộp 35 chiếc',
+        'STEADYRED-35',
+        'Box of 35',
         175_000,
         colours('#23262d', '#dfe4ea', '#e2382c'),
         35,
@@ -79,11 +79,11 @@ export const seedProducts: SeedProduct[] = [
     ],
   },
   {
-    slug: 'nhip-xanh',
-    name: 'Nhịp Xanh',
-    brand: 'Nhịp',
+    slug: 'snappy-blue',
+    name: 'Snappy Blue',
+    brand: 'Tempo',
     description:
-      'Switch clicky có tiếng tách rõ ở mỗi lần nhấn. Rất vui tay khi ở một mình, nên cân nhắc nếu làm việc trong văn phòng.',
+      'A clicky switch with a crisp click on every press. Great fun when you are alone, worth a second thought in a shared office.',
     specs: {
       kind: 'switch',
       feel: 'clicky',
@@ -94,8 +94,8 @@ export const seedProducts: SeedProduct[] = [
     },
     variants: [
       [
-        'NHIPXANH-35',
-        'Hộp 35 chiếc',
+        'SNAPPYBLUE-35',
+        'Box of 35',
         175_000,
         colours('#23262d', '#dfe4ea', '#2873d9'),
         35,
@@ -103,11 +103,11 @@ export const seedProducts: SeedProduct[] = [
     ],
   },
   {
-    slug: 'giay-trang',
-    name: 'Giấy Trắng',
-    brand: 'Lò Nung',
+    slug: 'white-paper',
+    name: 'White Paper',
+    brand: 'Kiln',
     description:
-      'Bộ keycap PBT profile Cherry hai tông xám trắng. Mặt phím hơi nhám, không bóng dầu sau thời gian dài sử dụng.',
+      'PBT keycaps in Cherry profile, in two tones of grey and white. The slightly rough surface does not turn shiny after years of typing.',
     specs: {
       kind: 'keycap-set',
       profile: 'cherry',
@@ -116,19 +116,19 @@ export const seedProducts: SeedProduct[] = [
     },
     variants: [
       [
-        'GIAYTRANG-CHERRY',
-        'Bộ đầy đủ',
+        'WHITEPAPER-CHERRY',
+        'Full set',
         690_000,
         colours('#f4f5f6', '#b9c1ca', '#5d6b7c'),
       ],
     ],
   },
   {
-    slug: 'suong-65',
-    name: 'Sương 65',
-    brand: 'Xưởng Mây',
+    slug: 'mist-65',
+    name: 'Mist 65',
+    brand: 'Cloudworks',
     description:
-      'Kit 65% giữ lại cụm mũi tên. Case nhôm phay CNC, mạch treo trên gasket cho cảm giác gõ êm và tiếng trầm. Kết nối USB-C, Bluetooth và 2.4 GHz.',
+      'A 65% kit that keeps the arrow keys. The CNC-milled aluminium case holds the plate in gaskets for a soft feel and a deep sound. Connects over USB-C, Bluetooth and 2.4 GHz.',
     specs: {
       kind: 'keyboard-kit',
       layout: '65',
@@ -139,31 +139,31 @@ export const seedProducts: SeedProduct[] = [
     },
     variants: [
       [
-        'SUONG65-NAVY',
-        'Xanh đêm',
+        'MIST65-NAVY',
+        'Night blue',
         2_890_000,
         colours('#25365a', '#c4cbd6', '#f2b233'),
       ],
       [
-        'SUONG65-SILVER',
-        'Bạc',
+        'MIST65-SILVER',
+        'Silver',
         2_790_000,
         colours('#c3c9d1', '#eef0f3', '#25365a'),
       ],
       [
-        'SUONG65-CORAL',
-        'San hô',
+        'MIST65-CORAL',
+        'Coral',
         2_990_000,
         colours('#ea6a55', '#f6d9d2', '#25365a'),
       ],
     ],
   },
   {
-    slug: 'moc-nau',
-    name: 'Mộc Nâu',
-    brand: 'Nhịp',
+    slug: 'timber-brown',
+    name: 'Timber Brown',
+    brand: 'Tempo',
     description:
-      'Switch tactile có khấc tròn ngay đầu hành trình, không phát tiếng tách. Cân bằng giữa phản hồi tay và độ yên tĩnh.',
+      'A tactile switch with a round bump right at the top and no click. A balance between feedback for your fingers and quiet for everyone else.',
     specs: {
       kind: 'switch',
       feel: 'tactile',
@@ -174,15 +174,15 @@ export const seedProducts: SeedProduct[] = [
     },
     variants: [
       [
-        'MOCNAU-35',
-        'Hộp 35 chiếc',
+        'TIMBERBROWN-35',
+        'Box of 35',
         245_000,
         colours('#ded3c3', '#f1ece3', '#7d4e2d'),
         35,
       ],
       [
-        'MOCNAU-70',
-        'Hộp 70 chiếc',
+        'TIMBERBROWN-70',
+        'Box of 70',
         469_000,
         colours('#ded3c3', '#f1ece3', '#7d4e2d'),
         70,
@@ -190,11 +190,11 @@ export const seedProducts: SeedProduct[] = [
     ],
   },
   {
-    slug: 'hai-dang',
-    name: 'Hải Đăng',
-    brand: 'Lò Nung',
+    slug: 'lighthouse',
+    name: 'Lighthouse',
+    brand: 'Kiln',
     description:
-      'Keycap PBT profile Cherry phối xanh hải quân và trắng, phím Enter đỏ như đèn báo. Đủ phím cho mọi layout trong shop.',
+      'PBT keycaps in Cherry profile, in navy and white with an Enter key as red as a signal lamp. Has every key for every layout in the shop.',
     specs: {
       kind: 'keycap-set',
       profile: 'cherry',
@@ -203,19 +203,19 @@ export const seedProducts: SeedProduct[] = [
     },
     variants: [
       [
-        'HAIDANG-CHERRY',
-        'Bộ đầy đủ',
+        'LIGHTHOUSE-CHERRY',
+        'Full set',
         850_000,
         colours('#eef1f4', '#274067', '#e5432f'),
       ],
     ],
   },
   {
-    slug: 'troi-75',
-    name: 'Trời 75',
-    brand: 'Xưởng Mây',
+    slug: 'sky-75',
+    name: 'Sky 75',
+    brand: 'Cloudworks',
     description:
-      'Kit 75% có hàng phím chức năng và núm xoay chỉnh âm lượng. Case nhôm, treo gasket, hỗ trợ ba thiết bị Bluetooth.',
+      'A 75% kit with a function row and a knob for the volume. Aluminium case, gasket mount, and Bluetooth for three devices.',
     specs: {
       kind: 'keyboard-kit',
       layout: '75',
@@ -226,25 +226,25 @@ export const seedProducts: SeedProduct[] = [
     },
     variants: [
       [
-        'TROI75-SKY',
-        'Xanh trời',
+        'SKY75-SKY',
+        'Sky blue',
         3_490_000,
         colours('#8fb8de', '#e6eff8', '#f0462b'),
       ],
       [
-        'TROI75-GRAPHITE',
-        'Than chì',
+        'SKY75-GRAPHITE',
+        'Graphite',
         3_390_000,
         colours('#3a414c', '#6a7381', '#f2b233'),
       ],
     ],
   },
   {
-    slug: 'da-cuoi',
-    name: 'Đá Cuội',
-    brand: 'Lò Nung',
+    slug: 'pebble',
+    name: 'Pebble',
+    brand: 'Kiln',
     description:
-      'Keycap PBT profile XDA: mọi hàng phím cùng chiều cao, mặt phím rộng và phẳng. Dễ đổi vị trí phím nếu bạn dùng layout riêng.',
+      'PBT keycaps in XDA profile: every row has the same height and every key a wide, flat top. Easy to rearrange if you use a layout of your own.',
     specs: {
       kind: 'keycap-set',
       profile: 'xda',
@@ -252,21 +252,26 @@ export const seedProducts: SeedProduct[] = [
       layouts: ['60', '65'],
     },
     variants: [
-      ['DACUOI-SAGE', 'Rêu', 590_000, colours('#dfe5dc', '#8aa08a', '#3f5a4a')],
       [
-        'DACUOI-LILAC',
-        'Tím khoai',
+        'PEBBLE-SAGE',
+        'Moss',
+        590_000,
+        colours('#dfe5dc', '#8aa08a', '#3f5a4a'),
+      ],
+      [
+        'PEBBLE-LILAC',
+        'Taro purple',
         590_000,
         colours('#ebe5f2', '#a895c9', '#5a4589'),
       ],
     ],
   },
   {
-    slug: 'suoi-trong',
-    name: 'Suối Trong',
-    brand: 'Nhịp',
+    slug: 'clear-brook',
+    name: 'Clear Brook',
+    brand: 'Tempo',
     description:
-      'Switch linear vỏ trong, lò xo 50 g, đã lube sẵn từ xưởng. Tiếng gõ gọn và ít ù trên case nhôm.',
+      'A linear switch with a clear housing and a 50 g spring, lubed at the factory. Sounds tidy and keeps the ringing down in aluminium cases.',
     specs: {
       kind: 'switch',
       feel: 'linear',
@@ -277,15 +282,15 @@ export const seedProducts: SeedProduct[] = [
     },
     variants: [
       [
-        'SUOITRONG-35',
-        'Hộp 35 chiếc',
+        'CLEARBROOK-35',
+        'Box of 35',
         315_000,
         colours('#b9dbe6', '#e3f1f6', '#2b8fa8'),
         35,
       ],
       [
-        'SUOITRONG-70',
-        'Hộp 70 chiếc',
+        'CLEARBROOK-70',
+        'Box of 70',
         599_000,
         colours('#b9dbe6', '#e3f1f6', '#2b8fa8'),
         70,
@@ -293,11 +298,11 @@ export const seedProducts: SeedProduct[] = [
     ],
   },
   {
-    slug: 'ga-xep-tkl',
-    name: 'Ga Xép TKL',
-    brand: 'Thợ Phím',
+    slug: 'whistle-stop-tkl',
+    name: 'Whistle Stop TKL',
+    brand: 'Keysmith',
     description:
-      'Kit TKL đủ cụm điều hướng, bỏ phím số. Case polycarbonate bắt vít phía trên, chỉ dùng dây để giữ độ trễ thấp nhất.',
+      'A TKL kit with the full navigation cluster and no number pad. The plate is screwed to the top of a polycarbonate case, and it is wired only to keep the delay as low as possible.',
     specs: {
       kind: 'keyboard-kit',
       layout: 'tkl',
@@ -308,25 +313,25 @@ export const seedProducts: SeedProduct[] = [
     },
     variants: [
       [
-        'GAXEP-FROST',
-        'Mờ sương',
+        'WHISTLESTOP-FROST',
+        'Frosted',
         2_190_000,
         colours('#d9e2e8', '#f3f6f8', '#3d7f86'),
       ],
       [
-        'GAXEP-AMBER',
-        'Hổ phách',
+        'WHISTLESTOP-AMBER',
+        'Amber',
         2_290_000,
         colours('#eeb45c', '#fbe7c4', '#6b3b16'),
       ],
     ],
   },
   {
-    slug: 've-chai',
-    name: 'Ve Chai',
-    brand: 'Thợ Phím',
+    slug: 'flea-market',
+    name: 'Flea Market',
+    brand: 'Keysmith',
     description:
-      'Keycap ABS đúc hai lớp profile SA cao và cong, phối màu lấy từ máy tính những năm 80. Tiếng gõ trầm và dày.',
+      'Double-shot ABS keycaps in the tall, curved SA profile, coloured like the computers of the eighties. They sound deep and full.',
     specs: {
       kind: 'keycap-set',
       profile: 'sa',
@@ -335,19 +340,19 @@ export const seedProducts: SeedProduct[] = [
     },
     variants: [
       [
-        'VECHAI-SA',
-        'Bộ đầy đủ',
+        'FLEAMARKET-SA',
+        'Full set',
         1_250_000,
         colours('#e3dccb', '#6f7f78', '#d9772b'),
       ],
     ],
   },
   {
-    slug: 'im-lang',
-    name: 'Im Lặng',
-    brand: 'Thợ Phím',
+    slug: 'hush',
+    name: 'Hush',
+    brand: 'Keysmith',
     description:
-      'Switch linear có đệm silicone ở hai đầu hành trình, giảm phần lớn tiếng va. Dành cho văn phòng và người gõ khuya.',
+      'A linear switch with silicone pads at both ends of its travel, which take away most of the noise. Made for offices and late nights.',
     specs: {
       kind: 'switch',
       feel: 'linear',
@@ -358,8 +363,8 @@ export const seedProducts: SeedProduct[] = [
     },
     variants: [
       [
-        'IMLANG-35',
-        'Hộp 35 chiếc',
+        'HUSH-35',
+        'Box of 35',
         385_000,
         colours('#54467a', '#cbc2e0', '#f3f0fa'),
         35,
@@ -367,11 +372,11 @@ export const seedProducts: SeedProduct[] = [
     ],
   },
   {
-    slug: 'may-65-lite',
-    name: 'Mây 65 Lite',
-    brand: 'Xưởng Mây',
+    slug: 'cloud-65-lite',
+    name: 'Cloud 65 Lite',
+    brand: 'Cloudworks',
     description:
-      'Phiên bản nhẹ của dòng 65%: case ABS, vẫn treo gasket, vẫn có Bluetooth. Đường vào dễ nhất để thử layout 65%.',
+      'The light version of a 65% board: an ABS case, still with a gasket mount and Bluetooth. The easiest way to try a 65% layout.',
     specs: {
       kind: 'keyboard-kit',
       layout: '65',
@@ -382,31 +387,31 @@ export const seedProducts: SeedProduct[] = [
     },
     variants: [
       [
-        'MAY65L-MINT',
-        'Bạc hà',
+        'CLOUD65L-MINT',
+        'Mint',
         1_390_000,
         colours('#a9d8c6', '#e9f6f0', '#1f5a4a'),
       ],
       [
-        'MAY65L-ROSE',
-        'Hồng phấn',
+        'CLOUD65L-ROSE',
+        'Blush pink',
         1_390_000,
         colours('#f0b9c3', '#fbe9ec', '#8c2f45'),
       ],
       [
-        'MAY65L-INK',
-        'Mực',
+        'CLOUD65L-INK',
+        'Ink',
         1_390_000,
         colours('#1e2430', '#3b4557', '#8fb8de'),
       ],
     ],
   },
   {
-    slug: 'buu-dien',
-    name: 'Bưu Điện',
-    brand: 'Lò Nung',
+    slug: 'post-office',
+    name: 'Post Office',
+    brand: 'Kiln',
     description:
-      'Keycap PBT profile OEM lấy màu từ thùng thư: vàng, đỏ và trắng ngà. Độ dốc giữa các hàng quen tay với người dùng bàn phím văn phòng.',
+      'PBT keycaps in OEM profile with the colours of a letter box: yellow, red and ivory. The slope between the rows feels familiar if you come from an office keyboard.',
     specs: {
       kind: 'keycap-set',
       profile: 'oem',
@@ -415,19 +420,19 @@ export const seedProducts: SeedProduct[] = [
     },
     variants: [
       [
-        'BUUDIEN-OEM',
-        'Bộ đầy đủ',
+        'POSTOFFICE-OEM',
+        'Full set',
         720_000,
         colours('#f7f3e9', '#f2b92f', '#cf3a2b'),
       ],
     ],
   },
   {
-    slug: 'hat-de',
-    name: 'Hạt Dẻ',
-    brand: 'Thợ Phím',
+    slug: 'chestnut',
+    name: 'Chestnut',
+    brand: 'Keysmith',
     description:
-      'Switch tactile khấc lớn, lò xo 63 g. Mỗi lần nhấn có điểm dừng rõ ràng, hợp với người gõ văn bản nhiều và nặng tay.',
+      'A tactile switch with a big bump and a 63 g spring. Every press has a clear point where it gives way, good for long texts and heavy hands.',
     specs: {
       kind: 'switch',
       feel: 'tactile',
@@ -438,8 +443,8 @@ export const seedProducts: SeedProduct[] = [
     },
     variants: [
       [
-        'HATDE-35',
-        'Hộp 35 chiếc',
+        'CHESTNUT-35',
+        'Box of 35',
         355_000,
         colours('#5b3a29', '#d8b48f', '#f0d9b5'),
         35,
@@ -447,11 +452,11 @@ export const seedProducts: SeedProduct[] = [
     ],
   },
   {
-    slug: 'dem-tkl',
-    name: 'Đêm TKL',
-    brand: 'Thợ Phím',
+    slug: 'night-tkl',
+    name: 'Night TKL',
+    brand: 'Keysmith',
     description:
-      'Kit TKL đầu bảng của Thợ Phím: case nhôm nguyên khối, treo gasket, chạy không dây. Nặng gần hai ký nên đứng yên một chỗ trên bàn.',
+      'The top TKL kit from Keysmith: solid aluminium case, gasket mount, wireless. At almost two kilos it stays exactly where you put it.',
     specs: {
       kind: 'keyboard-kit',
       layout: 'tkl',
@@ -462,25 +467,25 @@ export const seedProducts: SeedProduct[] = [
     },
     variants: [
       [
-        'DEMTKL-MIDNIGHT',
-        'Nửa đêm',
+        'NIGHTTKL-MIDNIGHT',
+        'Midnight',
         4_290_000,
         colours('#1b2340', '#3c4875', '#f0462b'),
       ],
       [
-        'DEMTKL-PEARL',
-        'Ngọc trai',
+        'NIGHTTKL-PEARL',
+        'Pearl',
         4_490_000,
         colours('#e4e1ea', '#f7f6fa', '#6d5bb0'),
       ],
     ],
   },
   {
-    slug: 'cho-noi',
-    name: 'Chợ Nổi',
-    brand: 'Lò Nung',
+    slug: 'floating-market',
+    name: 'Floating Market',
+    brand: 'Kiln',
     description:
-      'Keycap PBT profile Cherry với màu xoài, lá chuối và mận chín. Bộ nhiều màu nhất của lò, hợp với case trung tính.',
+      'PBT keycaps in Cherry profile, in mango, banana leaf and ripe plum. The most colourful set from Kiln, best on a neutral case.',
     specs: {
       kind: 'keycap-set',
       profile: 'cherry',
@@ -489,8 +494,8 @@ export const seedProducts: SeedProduct[] = [
     },
     variants: [
       [
-        'CHONOI-CHERRY',
-        'Bộ đầy đủ',
+        'FLOATINGMARKET-CHERRY',
+        'Full set',
         890_000,
         colours('#fbd36b', '#3f8f5f', '#8e2f5c'),
       ],

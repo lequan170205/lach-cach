@@ -57,6 +57,13 @@
       "when": 1798043842883,
       "tag": "0007_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798047441633,
+      "tag": "0008_english_catalog",
+      "breakpoints": true
     }
   ]
 }

@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
     // Carts and orders are kept out of search results by the pages themselves:
     // a search engine that may not read a page never sees that it should not
     // list it.
-    rules: { userAgent: '*', allow: '/', disallow: '/quan-tri' },
+    rules: { userAgent: '*', allow: '/', disallow: '/admin' },
     sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }

@@ -8,8 +8,8 @@ import { api, ApiError } from '@/shared/api';
 import { COOKIES_ARE_SECURE } from '@/shared/site-url';
 
 const COOKIE = 'staff_session';
-const COOKIE_PATH = '/quan-tri';
-const LOGIN_PAGE = '/quan-tri/dang-nhap';
+const COOKIE_PATH = '/admin';
+const LOGIN_PAGE = '/admin/login';
 
 /** The browser sends it to the admin pages only, and scripts cannot read it. */
 export async function startSession({ token, expiresAt }: Session) {

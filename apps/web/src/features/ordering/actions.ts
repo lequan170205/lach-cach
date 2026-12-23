@@ -13,10 +13,11 @@ import { ApiError } from '@/shared/api';
 import * as orderingApi from './api';
 
 const fieldMessages = {
-  recipient: 'Nhập tên người nhận.',
-  phone: 'Nhập số di động Việt Nam, ví dụ 0912 345 678.',
-  address: 'Nhập địa chỉ đầy đủ: số nhà, đường, quận, tỉnh hoặc thành phố.',
-  note: 'Ghi chú dài tối đa 500 ký tự.',
+  recipient: 'Enter the name of the recipient.',
+  phone: 'Enter a Vietnamese mobile number, for example 0912 345 678.',
+  address:
+    'Enter the full address: number, street, district, and province or city.',
+  note: 'Keep the note under 500 characters.',
 };
 
 export type ContactField = keyof typeof fieldMessages;
@@ -58,7 +59,7 @@ export async function checkout(
   }
 
   const cart = await readCart();
-  if (!cart) redirect('/gio-hang');
+  if (!cart) redirect('/cart');
 
   let orderId: string;
   try {
@@ -80,7 +81,7 @@ export async function checkout(
   }
 
   await writeCart([]);
-  redirect(`/don-hang/${orderId}`);
+  redirect(`/orders/${orderId}`);
 }
 
 function explain({
@@ -92,21 +93,23 @@ function explain({
     case 'PRODUCT_DISCONTINUED':
       return {
         message:
-          'Có món vừa hết hàng trong lúc bạn điền thông tin. Chưa có đơn nào được tạo.',
+          'Something sold out while you were filling in the form. No order was placed.',
       };
     case 'TOTAL_CHANGED':
       return {
         message:
-          'Tổng tiền vừa thay đổi. Xem lại số tiền mới rồi đặt hàng lần nữa.',
+          'The total has just changed. Check the new amount, then place the order again.',
       };
     case 'IDEMPOTENCY_KEY_REUSED':
       return {
-        message: 'Giỏ hàng này đã được đặt trước đó với thông tin khác.',
+        message: 'This cart was already ordered with different details.',
         existingOrderId:
           keyReusedDetailsSchema.safeParse(details).data?.orderId,
       };
     default:
-      return { message: 'Chưa đặt được hàng. Thử lại sau ít phút.' };
+      return {
+        message: 'We could not place your order. Try again in a few minutes.',
+      };
   }
 }
 
@@ -142,8 +145,8 @@ export async function lookUpOrder(
     return {
       ...typed,
       error:
-        'Không có đơn nào khớp với mã và số điện thoại này. Mã đơn gồm 8 ký tự sau chữ LC, số điện thoại là số bạn đã ghi khi đặt.',
+        'No order matches this code and phone number. The code has 8 characters after LC, and the phone number is the one you gave at checkout.',
     };
   }
-  redirect(`/don-hang/${order.id}`);
+  redirect(`/orders/${order.id}`);
 }

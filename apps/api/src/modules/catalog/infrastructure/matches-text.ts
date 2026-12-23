@@ -1,7 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm';
 import { products } from './catalog.schema.js';
 
-/** Ignores case and Vietnamese accents, so "suong" finds "Sương". */
+/** Ignores case and accents, so "cafe" finds "Café". */
 export function matchesText(text: string): SQL {
   return sql`unaccent(${products.name} || ' ' || ${products.brand}) ilike unaccent(${containing(text)})`;
 }

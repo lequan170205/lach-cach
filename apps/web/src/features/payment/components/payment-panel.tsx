@@ -16,36 +16,34 @@ export function PaymentPanel({
 
   return (
     <section
-      aria-label="Thanh toán"
+      aria-label="Payment"
       className="mt-8 grid gap-8 rounded-2xl bg-tile p-5 sm:p-8 md:grid-cols-[15rem_1fr]"
     >
       <QrCode
         payload={payment.qrPayload}
-        label={`Mã VietQR chuyển ${amount}, nội dung ${payment.reference}`}
+        label={`VietQR code for a transfer of ${amount} with the message ${payment.reference}`}
         className="mx-auto w-full max-w-60 rounded-xl"
       />
       <div>
         <dl className="space-y-3">
-          <Row label="Số tiền">
+          <Row label="Amount">
             <span className="text-2xl font-semibold tabular-nums">
               {amount}
             </span>
           </Row>
-          <Row label="Nội dung chuyển khoản">
+          <Row label="Transfer message">
             <span className="font-semibold">{payment.reference}</span>
-            <CopyButton
-              text={payment.reference}
-              label="nội dung chuyển khoản"
-            />
+            <CopyButton text={payment.reference} label="transfer message" />
           </Row>
-          <Row label="Số tài khoản">
+          <Row label="Account number">
             <span className="tabular-nums">{payment.accountNumber}</span>
-            <CopyButton text={payment.accountNumber} label="số tài khoản" />
+            <CopyButton text={payment.accountNumber} label="account number" />
           </Row>
-          <Row label="Chủ tài khoản">{payment.accountName}</Row>
+          <Row label="Account holder">{payment.accountName}</Row>
         </dl>
         <p className="mt-5 text-sm text-muted">
-          Giữ nguyên nội dung chuyển khoản để đơn được xác nhận tự động.
+          Keep the transfer message as it is, so your order is confirmed
+          automatically.
         </p>
       </div>
       {payment.isSandbox && <SandboxBank orderId={orderId} />}
@@ -69,18 +67,18 @@ function Row({
 }
 
 const scenarios: { scenario: Scenario; label: string }[] = [
-  { scenario: 'full', label: 'Chuyển đủ tiền' },
-  { scenario: 'half', label: 'Chuyển một nửa' },
-  { scenario: 'repeated', label: 'Chuyển đủ, ngân hàng báo 3 lần' },
+  { scenario: 'full', label: 'Pay in full' },
+  { scenario: 'half', label: 'Pay half' },
+  { scenario: 'repeated', label: 'Pay in full, reported 3 times' },
 ];
 
 function SandboxBank({ orderId }: { orderId: string }) {
   return (
     <div className="border-t border-line pt-6 md:col-span-2">
-      <h2 className="font-semibold">Ngân hàng giả lập</h2>
+      <h2 className="font-semibold">Sandbox bank</h2>
       <p className="mt-1 max-w-prose text-sm text-muted">
-        Đây là bản demo: mã QR ở trên không chuyển được tiền thật. Chọn một tình
-        huống để ngân hàng giả lập gửi thông báo tới shop.
+        This is a demo: the QR code above cannot move real money. Choose a
+        scenario and the sandbox bank notifies the shop.
       </p>
       <div className="mt-4 flex flex-wrap gap-3">
         {scenarios.map(({ scenario, label }) => (

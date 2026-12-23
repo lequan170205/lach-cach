@@ -23,15 +23,15 @@ export interface SaveState {
 }
 
 const fieldMessages: Record<string, string> = {
-  name: 'Nhập tên, tối đa 100 ký tự.',
-  brand: 'Nhập thương hiệu.',
-  slug: 'Chỉ dùng chữ thường không dấu, số và dấu gạch ngang.',
-  description: 'Nhập mô tả, tối đa 2.000 ký tự.',
-  specs: 'Kiểm tra lại thông số.',
-  'variants.sku': 'Chỉ dùng chữ in hoa không dấu, số và dấu gạch ngang.',
-  'variants.name': 'Nhập tên phiên bản.',
-  'variants.priceVnd': 'Nhập giá lớn hơn 0.',
-  'variants.packSize': 'Nhập số chiếc trong hộp.',
+  name: 'Enter a name of up to 100 characters.',
+  brand: 'Enter a brand.',
+  slug: 'Use only lower-case letters, digits and hyphens.',
+  description: 'Enter a description of up to 2,000 characters.',
+  specs: 'Check the specs.',
+  'variants.sku': 'Use only capital letters, digits and hyphens.',
+  'variants.name': 'Enter a name for the variant.',
+  'variants.priceVnd': 'Enter a price above 0.',
+  'variants.packSize': 'Enter the number of pieces per box.',
 };
 
 export async function saveProduct(
@@ -67,7 +67,7 @@ export async function saveProduct(
     return { version, ...explain(error) };
   }
   updateTag('products');
-  redirect(`/quan-tri/san-pham/${createdId}`);
+  redirect(`/admin/products/${createdId}`);
 }
 
 function invalid(version: number, error: z.ZodError): SaveState {
@@ -76,16 +76,16 @@ function invalid(version: number, error: z.ZodError): SaveState {
     const [field, index, part] = path;
     if (field === 'variants' && typeof index === 'number') {
       fieldErrors[`variants.${index}.${String(part)}`] =
-        fieldMessages[`variants.${String(part)}`] ?? 'Chưa hợp lệ.';
+        fieldMessages[`variants.${String(part)}`] ?? 'This is not valid.';
     } else {
       fieldErrors[String(field)] =
-        fieldMessages[String(field)] ?? 'Chưa hợp lệ.';
+        fieldMessages[String(field)] ?? 'This is not valid.';
     }
   }
   return {
     version,
     fieldErrors,
-    message: 'Chưa lưu. Sửa các ô được đánh dấu rồi lưu lại.',
+    message: 'Not saved. Fix the highlighted fields, then save again.',
   };
 }
 
@@ -98,30 +98,32 @@ function explain({
       return {
         isOutdated: true,
         message:
-          'Chưa lưu: người khác vừa sửa sản phẩm này. Tải lại để xem bản mới nhất rồi sửa tiếp.',
+          'Not saved: someone else has just edited this product. Reload it, then make your changes again.',
       };
     case 'SLUG_TAKEN':
       return {
-        message: 'Chưa lưu.',
-        fieldErrors: { slug: 'Sản phẩm khác đang dùng đường dẫn này.' },
+        message: 'Not saved.',
+        fieldErrors: { slug: 'Another product already uses this address.' },
       };
     case 'SKU_TAKEN': {
       const sku = z.object({ sku: z.string() }).safeParse(details).data?.sku;
       return {
-        message: `Chưa lưu: sản phẩm khác đang dùng SKU ${sku ?? 'này'}.`,
+        message: `Not saved: another product already uses ${sku ? `SKU ${sku}` : 'this SKU'}.`,
       };
     }
     case 'DUPLICATE_SKU':
-      return { message: 'Chưa lưu: có hai phiên bản trùng SKU.' };
+      return { message: 'Not saved: two variants have the same SKU.' };
     case 'NOTHING_TO_SELL':
-      return { message: 'Chưa lưu: muốn bán thì cần ít nhất một phiên bản.' };
+      return {
+        message: 'Not saved: a product on sale needs at least one variant.',
+      };
     case 'ALREADY_PUBLISHED':
       return {
         message:
-          'Chưa lưu: sản phẩm từng được bán thì không thành nháp được nữa. Chọn “Ngừng bán” để ẩn nó.',
+          'Not saved: a product that has been on sale cannot become a draft again. Choose “Discontinued” to hide it.',
       };
     default:
-      return { message: 'Chưa lưu được. Thử lại sau ít phút.' };
+      return { message: 'Could not save. Try again in a few minutes.' };
   }
 }
 
@@ -141,15 +143,21 @@ export async function adjustStock(
     reason: form.get('reason'),
   });
   if (!adjustment.success) {
-    return { failed: true, message: 'Nhập số khác 0, ví dụ 20 hoặc -3.' };
+    return {
+      failed: true,
+      message: 'Enter a number other than 0, for example 20 or -3.',
+    };
   }
   try {
     const { available } = await productDesk.adjustStock(adjustment.data);
     refresh();
-    return { message: `Đã lưu, còn ${available}.` };
+    return { message: `Saved, ${available} left.` };
   } catch (error) {
     if (!(error instanceof ApiError && error.status === 409)) throw error;
     refresh();
-    return { failed: true, message: 'Chưa lưu: kho không còn đủ để bớt.' };
+    return {
+      failed: true,
+      message: 'Not saved: there is not that much in stock.',
+    };
   }
 }

@@ -17,7 +17,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
             href="/"
             className="text-xl font-extrabold tracking-tight [font-stretch:125%]"
           >
-            Lách Cách
+            Lach Cach
           </Link>
           <div className="max-md:order-last max-md:w-full">
             <Suspense fallback={<NavLinks />}>
@@ -26,19 +26,19 @@ export function ShopShell({ children }: { children: ReactNode }) {
           </div>
           <div className="ml-auto flex items-center gap-3">
             <Form
-              action="/san-pham"
+              action="/products"
               role="search"
               className="relative hidden sm:block"
             >
               <label htmlFor="search" className="sr-only">
-                Tìm sản phẩm
+                Search products
               </label>
               <input
                 id="search"
                 name="q"
                 type="search"
                 maxLength={100}
-                placeholder="Tìm sản phẩm"
+                placeholder="Search products"
                 className="h-11 w-44 rounded-[9px] bg-tile pr-3 pl-10 text-sm ring-1 ring-line placeholder:text-muted focus:bg-white lg:w-56"
               />
               <svg
@@ -61,26 +61,26 @@ export function ShopShell({ children }: { children: ReactNode }) {
 }
 
 const shopPages = [
-  { href: '/san-pham?kind=keyboard-kit', label: 'Kit bàn phím' },
-  { href: '/san-pham?kind=switch', label: 'Switch' },
-  { href: '/san-pham?kind=keycap-set', label: 'Keycap' },
-  { href: '/rap-phim', label: 'Tự ráp bàn phím' },
-  { href: '/gio-hang', label: 'Giỏ hàng' },
+  { href: '/products?kind=keyboard-kit', label: 'Keyboard kits' },
+  { href: '/products?kind=switch', label: 'Switches' },
+  { href: '/products?kind=keycap-set', label: 'Keycaps' },
+  { href: '/builder', label: 'Keyboard Builder' },
+  { href: '/cart', label: 'Cart' },
 ];
 
 function Footer() {
   return (
     <footer className="page mt-28 bg-ink pt-14 pb-10 text-tile [&_:focus-visible]:outline-tile">
       <KeycapWord
-        word="LÁCH CÁCH"
+        word="LACH CACH"
         colours={{ ...showcase.keycaps, detail: showcase.body.accent }}
         className="w-full max-w-lg"
       />
       <div className="mt-12 grid grid-cols-2 gap-x-8 gap-y-10 lg:grid-cols-[1fr_1fr_2fr]">
-        <FooterLinks title="Mua hàng" pages={shopPages} />
-        <FooterLinks title="Hỗ trợ" pages={supportPages} />
+        <FooterLinks title="Shop" pages={shopPages} />
+        <FooterLinks title="Help" pages={supportPages} />
         <section className="col-span-2 lg:col-span-1">
-          <h2 className="font-semibold">Giao hàng và thanh toán</h2>
+          <h2 className="font-semibold">Shipping and payment</h2>
           <ul className="mt-3.5 space-y-3 text-tile/80">
             {shopTerms.map((term) => (
               <li key={term}>{term}</li>
@@ -89,7 +89,7 @@ function Footer() {
         </section>
       </div>
       <p className="mt-14 border-t border-tile/20 pt-6 text-sm text-tile/70">
-        Lách Cách là dự án cá nhân. Thương hiệu và sản phẩm ở đây đều là hư cấu.
+        Lach Cach is a personal project. Its brands and products are fictional.
       </p>
     </footer>
   );

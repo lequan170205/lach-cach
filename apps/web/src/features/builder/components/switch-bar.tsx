@@ -51,7 +51,7 @@ export function SwitchBar({ switches }: { switches: HeardSwitch[] }) {
         >
           <button
             type="button"
-            aria-label={`Nghe tiếng switch ${each.name}`}
+            aria-label={`Hear the ${each.name} switch`}
             onPointerDown={() => press(each)}
             onPointerUp={() => release(each)}
             onPointerLeave={() => release(each)}
@@ -70,7 +70,7 @@ export function SwitchBar({ switches }: { switches: HeardSwitch[] }) {
             />
           </button>
           <Link
-            href={`/san-pham/${each.slug}`}
+            href={`/products/${each.slug}`}
             className="inline-block text-lg font-semibold underline-offset-4 hover:underline"
           >
             {each.name}

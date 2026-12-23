@@ -6,10 +6,10 @@ import { readCart } from '../cart-cookie';
 export function CartLink() {
   return (
     <Link
-      href="/gio-hang"
+      href="/cart"
       className="keycap flex min-h-11 items-center px-3 text-sm font-semibold"
     >
-      Giỏ hàng
+      Cart
       <Suspense>
         <CartCount />
       </Suspense>

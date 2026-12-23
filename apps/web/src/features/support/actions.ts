@@ -6,9 +6,9 @@ import { ApiError } from '@/shared/api';
 import * as supportApi from './api';
 
 const fieldMessages = {
-  name: 'Nhập tên của bạn.',
-  phone: 'Nhập số di động Việt Nam, ví dụ 0912 345 678.',
-  text: 'Viết ít nhất 10 ký tự để shop hiểu bạn cần gì.',
+  name: 'Enter your name.',
+  phone: 'Enter a Vietnamese mobile number, for example 0912 345 678.',
+  text: 'Write at least 10 characters so we know what you need.',
 };
 
 export type MessageField = keyof typeof fieldMessages;
@@ -52,8 +52,8 @@ export async function sendMessage(
       fieldErrors: {},
       error:
         error.code === 'TOO_MANY_MESSAGES'
-          ? 'Shop đang nhận quá nhiều tin nhắn. Gửi lại sau một giờ nhé.'
-          : 'Chưa gửi được tin nhắn. Thử lại sau ít phút.',
+          ? 'We are getting too many messages right now. Try again in an hour.'
+          : 'Your message was not sent. Try again in a few minutes.',
     };
   }
   return { values: {}, fieldErrors: {}, sentFrom: message.data.phone };

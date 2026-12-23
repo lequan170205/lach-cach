@@ -20,19 +20,19 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const DAYS = 180;
 
 const accounts = [
-  { email: 'admin@lachcach.example', name: 'Mai Quản Trị', role: 'admin' },
-  { email: 'nhanvien@lachcach.example', name: 'Tú Nhân Viên', role: 'staff' },
+  { email: 'admin@lachcach.example', name: 'Mai Tran', role: 'admin' },
+  { email: 'staff@lachcach.example', name: 'Tu Nguyen', role: 'staff' },
 ] as const;
 
 const people = [
-  ['Nguyễn Minh Khang', '12 Lê Lợi, Quận 1, TP.HCM'],
-  ['Trần Thu Hà', '45 Trần Phú, Ba Đình, Hà Nội'],
-  ['Lê Hoàng Phúc', '8 Nguyễn Văn Linh, Hải Châu, Đà Nẵng'],
-  ['Phạm Gia Hân', '210 Cách Mạng Tháng 8, Quận 3, TP.HCM'],
-  ['Võ Đức Anh', '33 Hùng Vương, Ninh Kiều, Cần Thơ'],
-  ['Đặng Bảo Ngọc', '17 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội'],
-  ['Bùi Quốc Huy', '102 Lạch Tray, Ngô Quyền, Hải Phòng'],
-  ['Hồ Khánh Linh', '5 Trần Hưng Đạo, TP. Huế'],
+  ['Khang Nguyen', '12 Le Loi, District 1, Ho Chi Minh City'],
+  ['Ha Tran', '45 Tran Phu, Ba Dinh, Hanoi'],
+  ['Phuc Le', '8 Nguyen Van Linh, Hai Chau, Da Nang'],
+  ['Han Pham', '210 Vo Van Tan, District 3, Ho Chi Minh City'],
+  ['Duc Anh Vo', '33 Hung Vuong, Ninh Kieu, Can Tho'],
+  ['Ngoc Dang', '17 Ly Thuong Kiet, Hoan Kiem, Hanoi'],
+  ['Huy Bui', '102 Lach Tray, Ngo Quyen, Hai Phong'],
+  ['Linh Ho', '5 Tran Hung Dao, Hue'],
 ] as const;
 
 /** Accounts and half a year of orders, so the admin pages have something to show. */

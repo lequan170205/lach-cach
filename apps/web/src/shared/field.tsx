@@ -32,7 +32,7 @@ export function Field({
       <label htmlFor={name} className="font-medium">
         {label}
         {optional && (
-          <span className="font-normal text-muted"> (không bắt buộc)</span>
+          <span className="font-normal text-muted"> (optional)</span>
         )}
       </label>
       {rows ? (

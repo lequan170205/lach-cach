@@ -5,9 +5,9 @@ import { describeChanges } from './describe-changes.js';
 const black = { base: '#111111', accent: '#222222', detail: '#333333' };
 const before: ProductSnapshot = {
   id: '5b0f7e2c-3c9e-4c55-9d5c-0d9f0a3c1a11',
-  slug: 'nhip-do',
-  name: 'Nhịp Đỏ',
-  brand: 'Nhịp',
+  slug: 'steady-red',
+  name: 'Steady Red',
+  brand: 'Tempo',
   description: 'Switch linear',
   specs: {
     kind: 'switch',
@@ -21,14 +21,14 @@ const before: ProductSnapshot = {
   variants: [
     {
       sku: 'A',
-      name: 'Hộp 35',
+      name: 'Box of 35',
       price: Money.vnd(100),
       packSize: 35,
       appearance: black,
     },
     {
       sku: 'B',
-      name: 'Hộp 70',
+      name: 'Box of 70',
       price: Money.vnd(200),
       packSize: 70,
       appearance: black,
@@ -62,10 +62,10 @@ describe('describeChanges', () => {
   });
 
   it('names added and removed variants', () => {
-    const variants = [a, { ...b, sku: 'C', name: 'Hộp 110' }];
+    const variants = [a, { ...b, sku: 'C', name: 'Box of 110' }];
     expect(describeChanges(before, { ...before, variants })).toEqual([
-      { field: 'variant', sku: 'C', to: 'Hộp 110' },
-      { field: 'variant', sku: 'B', from: 'Hộp 70' },
+      { field: 'variant', sku: 'C', to: 'Box of 110' },
+      { field: 'variant', sku: 'B', from: 'Box of 70' },
     ]);
   });
 

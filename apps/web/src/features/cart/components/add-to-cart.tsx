@@ -20,7 +20,7 @@ export function AddToCart({
 
   if (available === 0) {
     return (
-      <p className="flex min-h-12 items-center font-medium">Tạm hết hàng</p>
+      <p className="flex min-h-12 items-center font-medium">Sold out for now</p>
     );
   }
 
@@ -31,24 +31,24 @@ export function AddToCart({
         aria-disabled={pending}
         className="keycap keycap-primary min-h-12 w-full cursor-pointer px-6 font-semibold sm:w-auto"
       >
-        Thêm vào giỏ
+        Add to cart
       </button>
       <p className="mt-3 min-h-6 text-sm" role="status">
         {state === 'added' && (
           <>
-            Đã thêm vào giỏ.{' '}
+            Added to your cart.{' '}
             <Link
-              href="/gio-hang"
+              href="/cart"
               className="font-medium underline underline-offset-4"
             >
-              Xem giỏ hàng
+              View cart
             </Link>
           </>
         )}
         {state === 'full' &&
-          `Mỗi đơn chỉ đặt được tối đa ${MAX_LINE_QUANTITY} chiếc cùng loại.`}
+          `An order takes at most ${MAX_LINE_QUANTITY} of the same item.`}
         {state === null &&
-          (available <= LOW_STOCK ? `Chỉ còn ${available}` : 'Còn hàng')}
+          (available <= LOW_STOCK ? `Only ${available} left` : 'In stock')}
       </p>
     </form>
   );

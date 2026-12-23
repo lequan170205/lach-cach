@@ -25,31 +25,30 @@ group('describe', () => {
         }),
       ).details;
 
-    expect(change(5)).toEqual(['+5 (kiểm kê lại), còn 7']);
-    expect(change(-5)).toEqual(['−5 (kiểm kê lại), còn 7']);
+    expect(change(5)).toEqual(['+5 (recount), 7 left']);
+    expect(change(-5)).toEqual(['−5 (recount), 7 left']);
   });
 
-  it('shows prices as money and statuses in Vietnamese', () => {
+  it('shows prices as money and statuses in words', () => {
     const { details } = describe(
       entry('product.updated', {
         changes: [
           { field: 'price', sku: 'A-1', from: 100_000, to: 90_000 },
           { field: 'status', from: 'published', to: 'archived' },
-          { field: 'variant', sku: 'A-2', from: 'Hộp 70' },
+          { field: 'variant', sku: 'A-2', from: 'Box of 70' },
         ],
       }),
     );
-    // Intl puts a no-break space before the currency sign.
-    expect(details.map((text) => text.replaceAll('\u00a0', ' '))).toEqual([
-      'Giá A-1: 100.000 ₫ → 90.000 ₫',
-      'Trạng thái: Đang bán → Ngừng bán',
-      'Bỏ phiên bản A-2 (Hộp 70)',
+    expect(details).toEqual([
+      'Price of A-1: ₫100,000 → ₫90,000',
+      'Status: On sale → Discontinued',
+      'Removed variant A-2 (Box of 70)',
     ]);
   });
 
   it('survives details it does not understand', () => {
     expect(describe(entry('order.refunded', { sum: 'a lot' }))).toEqual({
-      action: 'Hoàn tiền',
+      action: 'Refunded',
       details: [],
     });
   });

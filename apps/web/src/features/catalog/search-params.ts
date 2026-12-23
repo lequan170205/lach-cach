@@ -23,5 +23,5 @@ export function listHref(
     }
   }
   const query = params.toString();
-  return query ? `/san-pham?${query}` : '/san-pham';
+  return query ? `/products?${query}` : '/products';
 }

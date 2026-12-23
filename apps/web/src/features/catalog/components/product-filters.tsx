@@ -12,15 +12,15 @@ import { kindLabels } from '../labels';
 import { listHref } from '../search-params';
 
 const sortLabels: Record<ProductSort, string> = {
-  newest: 'Mới nhất',
-  'price-asc': 'Giá thấp đến cao',
-  'price-desc': 'Giá cao đến thấp',
+  newest: 'Newest',
+  'price-asc': 'Price, low to high',
+  'price-desc': 'Price, high to low',
 };
 
 const priceRanges = [
-  { label: 'Dưới 500.000 ₫', minPrice: undefined, maxPrice: 499_999 },
-  { label: '500.000 ₫ đến 1,5 triệu', minPrice: 500_000, maxPrice: 1_500_000 },
-  { label: 'Trên 1,5 triệu', minPrice: 1_500_001, maxPrice: undefined },
+  { label: 'Under ₫500,000', minPrice: undefined, maxPrice: 499_999 },
+  { label: '₫500,000 to ₫1.5 million', minPrice: 500_000, maxPrice: 1_500_000 },
+  { label: 'Over ₫1.5 million', minPrice: 1_500_001, maxPrice: undefined },
 ];
 
 /*
@@ -36,7 +36,7 @@ interface Props {
 /** The first choice anybody makes, so it is the one that looks like buttons. */
 export function KindTabs({ query }: Pick<Props, 'query'>) {
   return (
-    <nav aria-label="Loại sản phẩm">
+    <nav aria-label="Product type">
       <ul className="flex flex-wrap gap-1.5 sm:gap-2">
         {[undefined, ...PRODUCT_KINDS].map((kind) => (
           <li key={kind ?? 'all'}>
@@ -46,7 +46,7 @@ export function KindTabs({ query }: Pick<Props, 'query'>) {
               aria-current={query.kind === kind ? 'true' : undefined}
               className="keycap flex min-h-12 items-center px-2 text-sm font-semibold sm:px-4 sm:text-base"
             >
-              {kind ? kindLabels[kind] : 'Tất cả'}
+              {kind ? kindLabels[kind] : 'All'}
             </Link>
           </li>
         ))}
@@ -59,9 +59,9 @@ export function ProductFilters({ query, brands }: Props) {
   return (
     <>
       {/* From `sm` on, the search is in the header. */}
-      <Form action="/san-pham" className="flex gap-2 sm:hidden" role="search">
+      <Form action="/products" className="flex gap-2 sm:hidden" role="search">
         <label htmlFor="q" className="sr-only">
-          Tìm sản phẩm
+          Search products
         </label>
         {query.kind && <input type="hidden" name="kind" value={query.kind} />}
         <input
@@ -71,23 +71,23 @@ export function ProductFilters({ query, brands }: Props) {
           type="search"
           maxLength={100}
           defaultValue={query.q}
-          placeholder="Tên hoặc thương hiệu"
+          placeholder="Name or brand"
           className="h-12 min-w-0 flex-1 rounded-[9px] bg-white px-3 ring-1 ring-line placeholder:text-muted"
         />
         <button className="keycap h-12 cursor-pointer px-4 text-sm font-semibold">
-          Tìm
+          Search
         </button>
       </Form>
 
       {/* Folded on small screens, where it would push the products away. */}
       <details className="group mt-3 sm:mt-0 lg:hidden">
         <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-medium underline underline-offset-4 [&::-webkit-details-marker]:hidden">
-          <span className="group-open:hidden">Lọc và sắp xếp</span>
-          <span className="hidden group-open:inline">Thu gọn bộ lọc</span>
+          <span className="group-open:hidden">Filter and sort</span>
+          <span className="hidden group-open:inline">Hide filters</span>
         </summary>
         <div className="mt-2 grid gap-x-10 gap-y-6 sm:grid-cols-3">
           <FilterGroups query={query} brands={brands} />
-          <FilterGroup title="Sắp xếp">
+          <FilterGroup title="Sort">
             <SortLinks query={query} />
           </FilterGroup>
         </div>
@@ -115,7 +115,7 @@ function FilterGroups({ query, brands }: Props) {
   return (
     <>
       {brands.length > 0 && (
-        <FilterGroup title="Thương hiệu">
+        <FilterGroup title="Brand">
           {brands.map((brand) => {
             const active = query.brand === brand.name;
             return (
@@ -136,7 +136,7 @@ function FilterGroups({ query, brands }: Props) {
         </FilterGroup>
       )}
 
-      <FilterGroup title="Giá">
+      <FilterGroup title="Price">
         {priceRanges.map(({ label, minPrice, maxPrice }) => {
           const active =
             query.minPrice === minPrice && query.maxPrice === maxPrice;

@@ -30,7 +30,7 @@ export function HeroBuild({
         />
         <div className="max-lg:order-last lg:self-end">
           <p id="other-builds" className="text-sm font-medium">
-            Đổi phối màu
+            Change the colours
           </p>
           <ul
             aria-labelledby="other-builds"
@@ -71,14 +71,14 @@ export function HeroBuild({
               className="text-3xl font-extrabold tracking-tight tabular-nums"
               aria-live="polite"
             >
-              <span className="sr-only">Cả bộ: </span>
+              <span className="sr-only">Whole build: </span>
               {formatVnd(shown.totalVnd)}
             </p>
             <Link
               href={shown.href}
               className="keycap keycap-primary flex min-h-13 items-center px-6 text-lg font-semibold"
             >
-              Ráp bộ này
+              Open this build
             </Link>
           </div>
         </div>

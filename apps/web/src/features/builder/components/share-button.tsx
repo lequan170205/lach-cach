@@ -30,14 +30,14 @@ export function ShareButton({ href, title }: { href: string; title: string }) {
         onClick={share}
         className="keycap min-h-12 cursor-pointer px-5 font-medium"
       >
-        Chia sẻ bộ này
+        Share this build
       </button>
       <p className="mt-3 text-sm empty:hidden" role="status">
-        {state === 'copied' && 'Đã chép link. Gửi cho bạn bè xem thử.'}
+        {state === 'copied' && 'Link copied. Send it to a friend.'}
       </p>
       {state === 'manual' && (
         <label className="mt-3 block text-sm">
-          Chép link này để gửi:
+          Copy this link to share:
           <input
             readOnly
             value={new URL(href, window.location.origin).href}

@@ -12,14 +12,14 @@ import {
 import { formatVnd } from '@/shared/format';
 
 const actionLabels: Record<AuditAction, string> = {
-  'order.shipped': 'Đưa đi giao',
-  'order.delivered': 'Báo đã giao',
-  'order.returned': 'Nhận lại hàng bị trả',
-  'order.cancelled': 'Hủy đơn',
-  'order.refunded': 'Hoàn tiền',
-  'product.created': 'Tạo sản phẩm',
-  'product.updated': 'Sửa sản phẩm',
-  'stock.adjusted': 'Chỉnh tồn kho',
+  'order.shipped': 'Shipped',
+  'order.delivered': 'Marked as delivered',
+  'order.returned': 'Took back returned items',
+  'order.cancelled': 'Cancelled',
+  'order.refunded': 'Refunded',
+  'product.created': 'Created product',
+  'product.updated': 'Edited product',
+  'stock.adjusted': 'Adjusted stock',
 };
 
 const refund = z.object({ amountVnd: z.number(), reference: z.string() });
@@ -49,7 +49,7 @@ function detailsOf({ action, details }: AuditEntry): string[] {
     case 'order.refunded': {
       const { data } = refund.safeParse(details);
       return data
-        ? [`${formatVnd(data.amountVnd)}, mã giao dịch ${data.reference}`]
+        ? [`${formatVnd(data.amountVnd)}, transaction ${data.reference}`]
         : [];
     }
     case 'stock.adjusted': {
@@ -57,7 +57,7 @@ function detailsOf({ action, details }: AuditEntry): string[] {
       if (!data) return [];
       const change = data.change > 0 ? `+${data.change}` : `−${-data.change}`;
       return [
-        `${change} (${reasonLabels[data.reason].toLowerCase()}), còn ${data.available}`,
+        `${change} (${reasonLabels[data.reason].toLowerCase()}), ${data.available} left`,
       ];
     }
     case 'product.updated':
@@ -71,31 +71,31 @@ function describeChange({ field, sku, from, to }: ProductChange): string {
   const values = `${show(field, from)} → ${show(field, to)}`;
   switch (field) {
     case 'price':
-      return `Giá ${sku}: ${values}`;
+      return `Price of ${sku}: ${values}`;
     case 'packSize':
-      return `Số chiếc mỗi hộp ${sku}: ${values}`;
+      return `Pieces per box of ${sku}: ${values}`;
     case 'variantName':
-      return `Tên ${sku}: ${values}`;
+      return `Name of ${sku}: ${values}`;
     case 'variant':
       return to === undefined
-        ? `Bỏ phiên bản ${sku} (${from})`
-        : `Thêm phiên bản ${sku} (${to})`;
+        ? `Removed variant ${sku} (${from})`
+        : `Added variant ${sku} (${to})`;
     case 'appearance':
-      return `Màu của ${sku}`;
+      return `Colours of ${sku}`;
     case 'name':
-      return `Tên: ${values}`;
+      return `Name: ${values}`;
     case 'brand':
-      return `Thương hiệu: ${values}`;
+      return `Brand: ${values}`;
     case 'slug':
-      return `Đường dẫn: ${values}`;
+      return `Address: ${values}`;
     case 'status':
-      return `Trạng thái: ${values}`;
+      return `Status: ${values}`;
     case 'description':
-      return 'Mô tả';
+      return 'Description';
     case 'specs':
-      return 'Thông số';
+      return 'Specs';
     case 'variantOrder':
-      return 'Thứ tự phiên bản';
+      return 'Order of variants';
     default:
       return field;
   }

@@ -10,16 +10,16 @@ export function axisTicks(max: number): number[] {
   return Array.from({ length: count + 1 }, (_, index) => index * step);
 }
 
-const number = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
+const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 
-/** Short enough for an axis: 2.500.000 becomes "2,5 tr". */
+/** Short enough for an axis: 2,500,000 becomes "2.5M". */
 export function shortVnd(amount: number): string {
-  if (amount >= 1e9) return `${number.format(amount / 1e9)} tỷ`;
-  if (amount >= 1e6) return `${number.format(amount / 1e6)} tr`;
+  if (amount >= 1e9) return `${number.format(amount / 1e9)}B`;
+  if (amount >= 1e6) return `${number.format(amount / 1e6)}M`;
   return number.format(amount);
 }
 
-const percent = new Intl.NumberFormat('vi-VN', {
+const percent = new Intl.NumberFormat('en-US', {
   style: 'percent',
   signDisplay: 'exceptZero',
   maximumFractionDigits: 0,

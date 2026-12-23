@@ -28,15 +28,15 @@ describe('listHref', () => {
 
   it('returns to page 1 when a filter changes', () => {
     expect(listHref(query, { sort: 'price-asc' })).toBe(
-      '/san-pham?kind=switch&sort=price-asc',
+      '/products?kind=switch&sort=price-asc',
     );
   });
 
   it('keeps the filters when the page changes', () => {
-    expect(listHref(query, { page: 2 })).toBe('/san-pham?kind=switch&page=2');
+    expect(listHref(query, { page: 2 })).toBe('/products?kind=switch&page=2');
   });
 
   it('gives the full list a clean URL', () => {
-    expect(listHref(query, { kind: undefined })).toBe('/san-pham');
+    expect(listHref(query, { kind: undefined })).toBe('/products');
   });
 });

@@ -9,84 +9,86 @@ import {
 } from './support';
 
 test.beforeEach(async () => {
-  await setStock('NHIPDO-35', 10);
-  await setStock('HAIDANG-CHERRY', 10);
+  await setStock('STEADYRED-35', 10);
+  await setStock('LIGHTHOUSE-CHERRY', 10);
 });
 
 test('buys two products, then cancels the order', async ({ page }) => {
-  await addToCart(page, 'nhip-do');
-  await addToCart(page, 'hai-dang');
+  await addToCart(page, 'steady-red');
+  await addToCart(page, 'lighthouse');
   await expect(page.getByTestId('cart-count')).toHaveText('2');
 
-  await page.getByRole('link', { name: 'Xem giỏ hàng' }).click();
-  await page.getByRole('button', { name: 'Thêm một Nhịp Đỏ' }).click();
+  await page.getByRole('link', { name: 'View cart' }).click();
+  await page.getByRole('button', { name: 'One more Steady Red' }).click();
   await expect(page.getByTestId('cart-count')).toHaveText('3');
-  // 2 × 175.000 + 850.000 passes the free shipping threshold.
-  await expect(page.getByText('Miễn phí', { exact: true })).toBeVisible();
+  // 2 × 175,000 + 850,000 passes the free shipping threshold.
+  await expect(page.getByText('Free', { exact: true })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Đặt hàng' }).click();
+  await page.getByRole('link', { name: 'Check out' }).click();
   await fillContact(page);
-  await page.getByLabel(/tiền mặt/).check();
-  await page.getByRole('button', { name: 'Đặt hàng' }).click();
+  await page.getByLabel(/Cash on delivery/).check();
+  await page.getByRole('button', { name: 'Place order' }).click();
 
   await expect(
-    page.getByRole('heading', { name: /^Đã nhận đơn LC-/ }),
+    page.getByRole('heading', { name: /^Order LC-\w+ received$/ }),
   ).toBeVisible();
   await expect(page.getByText('0912345678')).toBeVisible();
   await expect(page.getByTestId('cart-count')).toBeHidden();
-  expect(await stockOf('NHIPDO-35')).toBe(8);
-  expect(await stockOf('HAIDANG-CHERRY')).toBe(9);
+  expect(await stockOf('STEADYRED-35')).toBe(8);
+  expect(await stockOf('LIGHTHOUSE-CHERRY')).toBe(9);
 
-  await page.getByText('Hủy đơn này').click();
-  await page.getByRole('button', { name: 'Xác nhận hủy đơn' }).click();
+  await page.getByText('Cancel this order').click();
+  await page.getByRole('button', { name: 'Yes, cancel the order' }).click();
   await expect(
-    page.getByRole('heading', { name: /^Đã hủy đơn LC-/ }),
+    page.getByRole('heading', { name: /^Order LC-\w+ cancelled$/ }),
   ).toBeVisible();
-  expect(await stockOf('NHIPDO-35')).toBe(10);
+  expect(await stockOf('STEADYRED-35')).toBe(10);
 });
 
 test('points at each invalid field and keeps what was typed', async ({
   page,
 }) => {
-  await addToCart(page, 'nhip-do');
-  await page.goto('/dat-hang');
-  await page.getByLabel('Người nhận').fill('Nguyễn An');
-  await page.getByLabel('Số điện thoại').fill('123');
-  await page.getByLabel(/tiền mặt/).check();
-  await page.getByRole('button', { name: 'Đặt hàng' }).click();
+  await addToCart(page, 'steady-red');
+  await page.goto('/checkout');
+  await page.getByLabel('Recipient').fill('An Nguyen');
+  await page.getByLabel('Phone number').fill('123');
+  await page.getByLabel(/Cash on delivery/).check();
+  await page.getByRole('button', { name: 'Place order' }).click();
 
-  await expect(page.getByText(/Nhập số di động Việt Nam/)).toBeVisible();
-  await expect(page.getByText(/Nhập địa chỉ đầy đủ/)).toBeVisible();
-  await expect(page.getByLabel('Người nhận')).toHaveValue('Nguyễn An');
-  await expect(page.getByLabel('Số điện thoại')).toHaveValue('123');
-  await expect(page.getByLabel(/tiền mặt/)).toBeChecked();
+  await expect(
+    page.getByText(/Enter a Vietnamese mobile number/),
+  ).toBeVisible();
+  await expect(page.getByText(/Enter the full address/)).toBeVisible();
+  await expect(page.getByLabel('Recipient')).toHaveValue('An Nguyen');
+  await expect(page.getByLabel('Phone number')).toHaveValue('123');
+  await expect(page.getByLabel(/Cash on delivery/)).toBeChecked();
 });
 
 test('explains it when someone else buys the last one first', async ({
   page,
 }) => {
-  await addToCart(page, 'nhip-do');
-  await page.goto('/dat-hang');
+  await addToCart(page, 'steady-red');
+  await page.goto('/checkout');
   await fillContact(page);
-  await setStock('NHIPDO-35', 0);
-  await page.getByRole('button', { name: 'Đặt hàng' }).click();
+  await setStock('STEADYRED-35', 0);
+  await page.getByRole('button', { name: 'Place order' }).click();
 
-  await expect(page.getByText(/Có món vừa hết hàng/)).toBeVisible();
-  await expect(page.getByText('Đã hết hàng', { exact: true })).toBeVisible();
-  await expect(page.getByLabel('Người nhận')).toHaveValue('Nguyễn An');
-  await page.getByRole('link', { name: 'Sửa giỏ hàng' }).first().click();
-  await expect(page.getByText(/Bỏ khỏi giỏ để đặt/)).toBeVisible();
+  await expect(page.getByText(/Something sold out while/)).toBeVisible();
+  await expect(page.getByText('Sold out', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Recipient')).toHaveValue('An Nguyen');
+  await page.getByRole('link', { name: 'Edit cart' }).first().click();
+  await expect(page.getByText(/Remove it to order the rest/)).toBeVisible();
 });
 
 test('does not order twice when the first answer was lost', async ({
   page,
   context,
 }) => {
-  await addToCart(page, 'nhip-do');
+  await addToCart(page, 'steady-red');
   const cartBefore = await context.cookies();
   const order = async () => {
-    await checkOut(page, 'tiền mặt');
-    await page.waitForURL('**/don-hang/*');
+    await checkOut(page, 'Cash');
+    await page.waitForURL('**/orders/*');
     return page.url();
   };
 
@@ -96,25 +98,25 @@ test('does not order twice when the first answer was lost', async ({
   const second = await order();
 
   expect(second).toBe(first);
-  expect(await stockOf('NHIPDO-35')).toBe(9);
+  expect(await stockOf('STEADYRED-35')).toBe(9);
 });
 
 test('fits a narrow phone', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  await addToCart(page, 'dem-tkl');
+  await addToCart(page, 'night-tkl');
   await expectNoSidewaysScroll(page);
   for (const path of [
     '/',
-    '/san-pham',
-    '/rap-phim',
-    '/rap-phim?kit=DEMTKL-MIDNIGHT&switch=MOCNAU-35&keycap=CHONOI-CHERRY',
-    '/gio-hang',
-    '/dat-hang',
-    '/tra-cuu-don',
-    '/giao-hang',
-    '/doi-tra',
-    '/bao-hanh',
-    '/lien-he',
+    '/products',
+    '/builder',
+    '/builder?kit=NIGHTTKL-MIDNIGHT&switch=TIMBERBROWN-35&keycap=FLOATINGMARKET-CHERRY',
+    '/cart',
+    '/checkout',
+    '/track-order',
+    '/shipping',
+    '/returns',
+    '/warranty',
+    '/contact',
   ]) {
     await page.goto(path, { waitUntil: 'networkidle' });
     await expectNoSidewaysScroll(page);
@@ -125,16 +127,16 @@ test('works while the scripts are still loading', async ({ page }) => {
   // The HTML is here, the bundles are not: a slow connection.
   await page.route('**/_next/static/**/*.js', (route) => route.abort());
 
-  await page.goto('/san-pham/nhip-do');
-  await page.getByRole('button', { name: 'Thêm vào giỏ' }).click();
-  await expect(page.getByText('Đã thêm vào giỏ.')).toBeVisible();
-  await page.goto('/gio-hang');
-  await page.getByRole('button', { name: 'Thêm một Nhịp Đỏ' }).click();
+  await page.goto('/products/steady-red');
+  await page.getByRole('button', { name: 'Add to cart' }).click();
+  await expect(page.getByText('Added to your cart.')).toBeVisible();
+  await page.goto('/cart');
+  await page.getByRole('button', { name: 'One more Steady Red' }).click();
   await expect(page.getByTestId('cart-count')).toHaveText('2');
-  await checkOut(page, 'tiền mặt');
+  await checkOut(page, 'Cash');
 
   await expect(
-    page.getByRole('heading', { name: /^Đã nhận đơn LC-/ }),
+    page.getByRole('heading', { name: /^Order LC-\w+ received$/ }),
   ).toBeVisible();
-  expect(await stockOf('NHIPDO-35')).toBe(8);
+  expect(await stockOf('STEADYRED-35')).toBe(8);
 });

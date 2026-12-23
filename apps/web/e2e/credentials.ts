@@ -5,5 +5,5 @@ export const API_KEY = 'e2e-tests-only-api-key-000000000000';
 export const DEMO_PASSWORD = 'e2e-tests-only';
 export const EMAILS = {
   admin: 'admin@lachcach.example',
-  staff: 'nhanvien@lachcach.example',
+  staff: 'staff@lachcach.example',
 };

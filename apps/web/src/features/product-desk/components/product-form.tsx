@@ -28,9 +28,9 @@ import { SelectField } from './select-field';
 import { SpecsFields } from './specs-fields';
 
 const colourLabels: Record<keyof Appearance, string> = {
-  base: 'Màu chính',
-  detail: 'Màu phụ',
-  accent: 'Màu nhấn',
+  base: 'Main colour',
+  detail: 'Second colour',
+  accent: 'Accent colour',
 };
 
 export function ProductForm({ product }: { product?: AdminProduct }) {
@@ -95,8 +95,8 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
             </div>
             <p className="mt-2 text-sm text-muted">
               {shown
-                ? `Hình khách sẽ thấy cho phiên bản “${shown.name || 'chưa đặt tên'}”.`
-                : 'Thêm phiên bản để xem hình.'}
+                ? `What customers see for ${shown.name ? `“${shown.name}”` : 'this variant'}.`
+                : 'Add a variant to see a picture.'}
             </p>
           </div>
         </div>
@@ -105,7 +105,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
           {!product && (
             <SelectField
               id="kind"
-              label="Loại"
+              label="Type"
               value={draft.specs.kind}
               options={PRODUCT_KINDS.map(
                 (kind) => [kind, kindLabels[kind]] as const,
@@ -115,7 +115,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
           )}
           <TextField
             id="name"
-            label="Tên"
+            label="Name"
             value={draft.name}
             error={errors.name}
             onChange={(name) =>
@@ -124,8 +124,8 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
           />
           <TextField
             id="slug"
-            label="Đường dẫn"
-            hint={`/san-pham/${draft.slug}`}
+            label="Address"
+            hint={`/products/${draft.slug}`}
             value={draft.slug}
             error={errors.slug}
             onChange={(slug) => {
@@ -135,14 +135,14 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
           />
           <TextField
             id="brand"
-            label="Thương hiệu"
+            label="Brand"
             value={draft.brand}
             error={errors.brand}
             onChange={(brand) => change({ brand })}
           />
           <TextField
             id="description"
-            label="Mô tả"
+            label="Description"
             multiline
             value={draft.description}
             error={errors.description}
@@ -150,7 +150,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
           />
           <SelectField
             id="status"
-            label="Trạng thái"
+            label="Status"
             value={draft.status}
             options={PRODUCT_STATUSES.filter(
               (status) =>
@@ -160,9 +160,9 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
           />
 
           <fieldset className="border-t border-line pt-5">
-            <legend className="sr-only">Thông số</legend>
+            <legend className="sr-only">Specs</legend>
             <h3 aria-hidden="true" className="font-semibold">
-              Thông số
+              Specs
             </h3>
             <SpecsFields
               specs={draft.specs}
@@ -172,9 +172,9 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
           </fieldset>
 
           <fieldset className="border-t border-line pt-5">
-            <legend className="sr-only">Phiên bản</legend>
+            <legend className="sr-only">Variant</legend>
             <h3 aria-hidden="true" className="font-semibold">
-              Phiên bản
+              Variant
             </h3>
             <ul className="mt-3 space-y-4">
               {draft.variants.map((variant, index) => (
@@ -186,7 +186,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                   <div className="grid gap-4 sm:grid-cols-3">
                     <TextField
                       id={`variants.${index}.name`}
-                      label="Tên phiên bản"
+                      label="Variant name"
                       value={variant.name}
                       error={errors[`variants.${index}.name`]}
                       onChange={(name) => changeVariant(variant.key, { name })}
@@ -206,7 +206,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                     />
                     <TextField
                       id={`variants.${index}.priceVnd`}
-                      label="Giá (₫)"
+                      label="Price (₫)"
                       numeric
                       value={variant.price}
                       error={errors[`variants.${index}.priceVnd`]}
@@ -217,7 +217,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                     {draft.specs.kind === 'switch' && (
                       <TextField
                         id={`variants.${index}.packSize`}
-                        label="Số chiếc mỗi hộp"
+                        label="Pieces per box"
                         numeric
                         value={variant.packSize}
                         error={errors[`variants.${index}.packSize`]}
@@ -260,7 +260,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                       }
                       className="ml-auto cursor-pointer text-sm underline underline-offset-4"
                     >
-                      Bỏ phiên bản này
+                      Remove this variant
                     </button>
                   </div>
                 </li>
@@ -276,7 +276,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                 }}
                 className="keycap mt-4 min-h-11 cursor-pointer px-4 text-sm font-medium"
               >
-                Thêm phiên bản
+                Add variant
               </button>
             )}
           </fieldset>
@@ -290,7 +290,8 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
               )}
               {state.saved && draft === lastSaved && (
                 <p className="mb-4 font-medium">
-                  Đã lưu. Khách thấy thay đổi ngay từ lần mở trang tiếp theo.
+                  Saved. Customers see the change the next time they open the
+                  page.
                 </p>
               )}
             </div>
@@ -300,7 +301,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                 onClick={() => window.location.reload()}
                 className="keycap min-h-12 cursor-pointer px-6 font-semibold"
               >
-                Tải lại bản mới nhất
+                Reload the latest version
               </button>
             ) : (
               <button
@@ -308,10 +309,10 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                 className="keycap keycap-primary min-h-12 cursor-pointer px-6 font-semibold disabled:cursor-wait"
               >
                 {pending
-                  ? 'Đang lưu…'
+                  ? 'Saving…'
                   : product
-                    ? 'Lưu thay đổi'
-                    : 'Tạo sản phẩm'}
+                    ? 'Save changes'
+                    : 'Create product'}
               </button>
             )}
           </div>

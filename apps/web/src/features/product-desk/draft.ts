@@ -87,7 +87,7 @@ export const toDraft = (product: AdminProduct): ProductDraft => ({
     ...variant,
     packSize: String(packSize),
     key: variant.sku,
-    price: priceVnd.toLocaleString('vi-VN'),
+    price: priceVnd.toLocaleString('en-US'),
   })),
 });
 
@@ -103,18 +103,18 @@ export const toInput = ({ variants, ...product }: ProductDraft) => ({
   })),
 });
 
-/** Reads "175.000", "175,000 ₫" and "175000" alike. @returns NaN for none. */
+/** Reads "175,000", "₫175,000" and "175000" alike. @returns NaN for none. */
 export function parseWhole(text: string): number {
-  const digits = text.replace(/[\s.,₫đ]/gi, '');
+  const digits = text.replace(/[\s.,₫]/g, '');
   return /^\d+$/.test(digits) ? Number(digits) : Number.NaN;
 }
 
-/** "Nhịp Đỏ 35" becomes "nhip-do-35". */
+/** "Steady Red 35" becomes "steady-red-35". */
 export function slugify(text: string): string {
   return text
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
-    .replace(/đ/gi, 'd')
+
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')

@@ -18,7 +18,7 @@ export function CartLine({ line }: { line: CartQuote['lines'][number] }) {
       <div>
         <h2 className="text-lg leading-snug font-semibold">
           <Link
-            href={`/san-pham/${line.productSlug}`}
+            href={`/products/${line.productSlug}`}
             className="underline-offset-4 hover:underline"
           >
             {line.productName}
@@ -31,8 +31,8 @@ export function CartLine({ line }: { line: CartQuote['lines'][number] }) {
         {isShort && (
           <p className="mt-2 text-sm font-medium text-esc">
             {line.available === 0
-              ? 'Đã hết hàng. Bỏ khỏi giỏ để đặt các món còn lại.'
-              : `Chỉ còn ${line.available}. Giảm số lượng để đặt hàng.`}
+              ? 'Sold out. Remove it to order the rest.'
+              : `Only ${line.available} left. Lower the quantity to check out.`}
           </p>
         )}
       </div>
@@ -47,13 +47,13 @@ export function CartLine({ line }: { line: CartQuote['lines'][number] }) {
             <SubmitButton
               name="quantity"
               value={line.quantity - 1}
-              aria-label={`Bớt một ${line.productName}`}
+              aria-label={`One less ${line.productName}`}
               className="keycap size-11 cursor-pointer text-lg leading-none"
             >
               −
             </SubmitButton>
             <span className="w-7 text-center font-medium tabular-nums">
-              <span className="sr-only">Số lượng: </span>
+              <span className="sr-only">Quantity: </span>
               {line.quantity}
             </span>
             <SubmitButton
@@ -62,7 +62,7 @@ export function CartLine({ line }: { line: CartQuote['lines'][number] }) {
               disabled={
                 line.quantity >= Math.min(line.available, MAX_LINE_QUANTITY)
               }
-              aria-label={`Thêm một ${line.productName}`}
+              aria-label={`One more ${line.productName}`}
               className="keycap size-11 cursor-pointer text-lg leading-none disabled:cursor-not-allowed disabled:opacity-40"
             >
               +
@@ -71,10 +71,10 @@ export function CartLine({ line }: { line: CartQuote['lines'][number] }) {
           <form action={removeFromCart}>
             <input type="hidden" name="sku" value={line.sku} />
             <SubmitButton
-              aria-label={`Bỏ ${line.productName} khỏi giỏ`}
+              aria-label={`Remove ${line.productName} from the cart`}
               className="cursor-pointer py-2 text-sm underline underline-offset-4"
             >
-              Bỏ
+              Remove
             </SubmitButton>
           </form>
         </div>

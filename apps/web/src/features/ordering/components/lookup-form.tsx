@@ -17,14 +17,14 @@ export function LookupForm() {
       </p>
       <Field
         name="code"
-        label="Mã đơn"
+        label="Order code"
         defaultValue={state.code}
         autoComplete="off"
         maxLength={40}
       />
       <Field
         name="phone"
-        label="Số điện thoại đặt hàng"
+        label="Phone number on the order"
         type="tel"
         defaultValue={state.phone}
         autoComplete="tel"
@@ -34,7 +34,7 @@ export function LookupForm() {
         disabled={pending}
         className="keycap keycap-primary min-h-13 cursor-pointer px-8 text-lg font-semibold disabled:cursor-wait"
       >
-        {pending ? 'Đang tìm…' : 'Tìm đơn'}
+        {pending ? 'Searching…' : 'Find order'}
       </button>
     </form>
   );

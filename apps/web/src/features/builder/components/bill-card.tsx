@@ -20,28 +20,26 @@ import { ShareButton } from './share-button';
 
 export function BillCard({ build, bill }: { build: Build; bill: Bill | null }) {
   const link = builderHref(picksOf(build));
-  const missing = missingFrom(build).map((kind) =>
-    sections[kind].heading.toLowerCase(),
-  );
+  const missing = missingFrom(build).map((kind) => sections[kind].wanted);
   const soldOut = slots
     .filter(([kind]) => bill?.lines[kind]?.isAvailable === false)
     .map(([, slot]) => build[slot]!.productName);
 
   return (
     <section
-      id="bo-phim"
-      aria-labelledby="bo-phim-heading"
+      id="your-build"
+      aria-labelledby="your-build-heading"
       className="order-4 scroll-mt-44 rounded-xl bg-tile p-5 sm:scroll-mt-72 sm:p-6 lg:mt-6"
     >
-      <h2 id="bo-phim-heading" className="text-xl font-bold">
-        Bộ phím của bạn
+      <h2 id="your-build-heading" className="text-xl font-bold">
+        Your build
       </h2>
       <dl className="mt-3">
         {slots.map(([kind, slot]) => (
           <Line key={kind} kind={kind} slot={slot} build={build} bill={bill} />
         ))}
         <div className="flex items-baseline justify-between gap-4 pt-4">
-          <dt className="font-semibold">Tổng cộng</dt>
+          <dt className="font-semibold">Total</dt>
           <dd
             className="text-2xl font-bold tabular-nums"
             aria-live="polite"
@@ -57,8 +55,8 @@ export function BillCard({ build, bill }: { build: Build; bill: Bill | null }) {
         ) : (
           <p className="flex min-h-12 flex-1 basis-60 items-center text-sm text-muted">
             {missing.length > 0
-              ? `Chọn ${build.kit ? 'thêm ' : ''}${listOf(missing)} để đặt cả bộ.`
-              : `${listOf(soldOut)} đang hết hàng. Đổi món khác để đặt cả bộ.`}
+              ? `Choose ${listOf(missing)} to order the whole build.`
+              : `${listOf(soldOut)} ${soldOut.length > 1 ? 'are' : 'is'} sold out. Pick something else to order the whole build.`}
           </p>
         )}
         {build.kit && (
@@ -98,7 +96,7 @@ function Line({
             <p className="font-medium">{nameOf(option)}</p>
             {kind === 'switch' && build.kit && purchase && (
               <p className="text-sm text-muted">
-                {switchesNeeded(build.kit.specs.layout)} phím:{' '}
+                {switchesNeeded(build.kit.specs.layout)} keys:{' '}
                 {boxesText(purchase, switchesNeeded(build.kit.specs.layout))}
               </p>
             )}
@@ -109,11 +107,11 @@ function Line({
               href={`#${id}`}
               className="font-medium underline underline-offset-4"
             >
-              Chọn {heading.toLowerCase()}
+              Choose {sections[kind].wanted}
             </a>
             {misfit && (
               <p className="mt-1 text-sm" role="status">
-                Đã bỏ {misfit.option.productName} ra.{' '}
+                Removed {misfit.option.productName}.{' '}
                 {misfitText(misfit.reason, build.kit!.specs)}.
               </p>
             )}
@@ -124,7 +122,7 @@ function Line({
         <dd className="shrink-0 text-right tabular-nums">
           {formatVnd(purchase.totalVnd)}
           {!purchase.isAvailable && (
-            <p className="text-sm font-medium text-esc">Hết hàng</p>
+            <p className="text-sm font-medium text-esc">Sold out</p>
           )}
         </dd>
       )}
@@ -146,22 +144,22 @@ function AddBuild({ bill }: { bill: Bill }) {
         aria-disabled={pending}
         className="keycap keycap-primary min-h-12 w-full cursor-pointer px-6 font-semibold"
       >
-        Thêm cả bộ vào giỏ
+        Add all to cart
       </button>
       <p className="mt-3 text-sm empty:hidden" role="status">
         {state === 'added' && (
           <>
-            Đã thêm cả bộ vào giỏ.{' '}
+            Added everything to your cart.{' '}
             <Link
-              href="/gio-hang"
+              href="/cart"
               className="font-medium underline underline-offset-4"
             >
-              Xem giỏ hàng
+              View cart
             </Link>
           </>
         )}
         {state === 'full' &&
-          'Giỏ hàng không còn đủ chỗ cho cả bộ. Bớt vài món trong giỏ rồi thử lại.'}
+          'Your cart has no room for the whole build. Remove a few items and try again.'}
       </p>
     </form>
   );

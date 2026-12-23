@@ -11,9 +11,9 @@ const DEFAULT_STOCK = 25;
 
 /** A few exceptions, so that every stock state shows up in the shop. */
 const scarceStock: Record<string, number> = {
-  'DEMTKL-PEARL': 0,
-  'SUONG65-CORAL': 2,
-  'BUUDIEN-OEM': 1,
+  'NIGHTTKL-PEARL': 0,
+  'MIST65-CORAL': 2,
+  'POSTOFFICE-OEM': 1,
 };
 
 /** Goes through the domain model, so sample data obeys the same rules. */

@@ -3,16 +3,16 @@ import { findOrderCode, newOrderCode } from './order-code.js';
 import { Order, type OrderLine, type PaymentMethod } from './order.js';
 
 const contact = {
-  recipient: 'Nguyễn An',
+  recipient: 'An Nguyen',
   phone: '0912345678',
-  address: '12 Lê Lợi, Quận 1, TP.HCM',
+  address: '12 Le Loi, District 1, Ho Chi Minh City',
   note: '',
 };
 
 const line = (overrides: Partial<OrderLine> = {}): OrderLine => ({
-  sku: 'NHIPDO-35',
-  productName: 'Nhịp Đỏ',
-  variantName: 'Hộp 35 chiếc',
+  sku: 'STEADYRED-35',
+  productName: 'Steady Red',
+  variantName: 'Box of 35',
   unitPrice: Money.vnd(175_000),
   quantity: 2,
   ...overrides,
@@ -37,7 +37,7 @@ describe('Order', () => {
     const order = place([
       line(),
       line({
-        sku: 'GIAYTRANG-CHERRY',
+        sku: 'WHITEPAPER-CHERRY',
         unitPrice: Money.vnd(590_000),
         quantity: 1,
       }),
@@ -77,10 +77,10 @@ describe('Order', () => {
   });
 
   describe('isFor', () => {
-    const order = place([line(), line({ sku: 'NHIPXANH-35', quantity: 1 })]);
+    const order = place([line(), line({ sku: 'SNAPPYBLUE-35', quantity: 1 })]);
     const lines = [
-      { sku: 'NHIPXANH-35', quantity: 1 },
-      { sku: 'NHIPDO-35', quantity: 2 },
+      { sku: 'SNAPPYBLUE-35', quantity: 1 },
+      { sku: 'STEADYRED-35', quantity: 2 },
     ];
 
     it('recognises the same request, whatever the line order', () => {
@@ -88,8 +88,8 @@ describe('Order', () => {
     });
 
     it('notices a different quantity, line, address or payment method', () => {
-      const moreUnits = [lines[0]!, { sku: 'NHIPDO-35', quantity: 3 }];
-      const elsewhere = { ...contact, address: '1 Hàng Bài, Hà Nội' };
+      const moreUnits = [lines[0]!, { sku: 'STEADYRED-35', quantity: 3 }];
+      const elsewhere = { ...contact, address: '1 Hang Bai, Hanoi' };
 
       expect(order.isFor(moreUnits, contact, 'cod')).toBe(false);
       expect(order.isFor([lines[0]!], contact, 'cod')).toBe(false);
@@ -100,7 +100,7 @@ describe('Order', () => {
 });
 
 describe('Paying an order', () => {
-  /** Costs 380.000: two boxes at 175.000 and 30.000 for shipping. */
+  /** Costs 380,000: two boxes at 175,000 and 30,000 for shipping. */
   const unpaid = () => place([line()], 'bank-transfer');
   const vnd = (amount: number) => Money.vnd(amount);
 
@@ -250,7 +250,7 @@ describe('Fulfilling an order', () => {
     order.expire(minutesLater(15));
     order.refund(vnd(200_000));
 
-    // 380.000 were received in total, but the shop holds only 180.000.
+    // 380,000 were received in total, but the shop holds only 180,000.
     order.receive(vnd(180_000));
     expect(order.canBeReinstated).toBe(false);
     expect(order.refundDue.amount).toBe(180_000);
@@ -263,12 +263,12 @@ describe('findOrderCode', () => {
     'lc9f26v2ev',
     'LC-9F26V2EV',
     'LC 9F26V2EV',
-    'NGUYEN AN CHUYEN TIEN LC9F26V2EV GD 5531',
+    'AN NGUYEN TRANSFER LC9F26V2EV REF 5531',
   ])('reads the code from "%s"', (text) => {
     expect(findOrderCode(text)).toBe('LC-9F26V2EV');
   });
 
-  it.each(['', 'chuyen tien mua ban phim', 'LC9F26'])(
+  it.each(['', 'paying for my keyboard', 'LC9F26'])(
     'finds none in "%s"',
     (text) => {
       expect(findOrderCode(text)).toBeNull();

@@ -42,7 +42,7 @@ export function ProductCard({ product }: { product: ProductSummary }) {
       <div className="mt-3 flex flex-wrap items-start justify-between gap-x-4">
         <h3 className="leading-snug font-semibold sm:text-lg">
           <Link
-            href={`/san-pham/${product.slug}`}
+            href={`/products/${product.slug}`}
             className="after:absolute after:inset-0"
           >
             {product.name}
@@ -50,7 +50,7 @@ export function ProductCard({ product }: { product: ProductSummary }) {
         </h3>
         {swatches.length > 1 && (
           <p className="mt-1.5 flex shrink-0 gap-1">
-            <span className="sr-only">{swatches.length} màu</span>
+            <span className="sr-only">{swatches.length} colours</span>
             {swatches.map((colour) => (
               <span
                 key={colour}
@@ -63,7 +63,7 @@ export function ProductCard({ product }: { product: ProductSummary }) {
       </div>
       <p className="text-sm text-muted">{specHeadline(product.specs)}</p>
       <p className="mt-1 font-medium tabular-nums">
-        {product.hasPriceRange && 'Từ '}
+        {product.hasPriceRange && 'From '}
         {formatVnd(product.priceFromVnd)}
       </p>
     </article>

@@ -1,16 +1,16 @@
 import type { OrderStatus, PaymentMethod } from '@shop/contracts';
 
 export const statusLabels: Record<OrderStatus, string> = {
-  'awaiting-payment': 'Chờ thanh toán',
-  placed: 'Chờ giao',
-  shipping: 'Đang giao',
-  delivered: 'Đã giao',
-  returned: 'Bị trả về',
-  expired: 'Hết hạn',
-  cancelled: 'Đã hủy',
+  'awaiting-payment': 'Awaiting payment',
+  placed: 'To ship',
+  shipping: 'In transit',
+  delivered: 'Delivered',
+  returned: 'Returned',
+  expired: 'Expired',
+  cancelled: 'Cancelled',
 };
 
 export const paymentLabels: Record<PaymentMethod, string> = {
-  'bank-transfer': 'Chuyển khoản',
-  cod: 'Tiền mặt khi nhận',
+  'bank-transfer': 'Bank transfer',
+  cod: 'Cash on delivery',
 };

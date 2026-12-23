@@ -27,9 +27,9 @@ describe('axisTicks', () => {
 describe('shortVnd', () => {
   it.each([
     [0, '0'],
-    [500_000, '500.000'],
-    [2_500_000, '2,5 tr'],
-    [1_200_000_000, '1,2 tỷ'],
+    [500_000, '500,000'],
+    [2_500_000, '2.5M'],
+    [1_200_000_000, '1.2B'],
   ])('writes %d as %s', (amount, text) => {
     expect(shortVnd(amount)).toBe(text);
   });

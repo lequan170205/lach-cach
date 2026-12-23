@@ -4,16 +4,16 @@ describe('ScryptPasswordHasher', () => {
   const hasher = new ScryptPasswordHasher();
 
   it('recognises the password and nothing else', async () => {
-    const hash = await hasher.hash('mật khẩu của tôi');
+    const hash = await hasher.hash('my own password');
 
-    expect(await hasher.matches('mật khẩu của tôi', hash)).toBe(true);
-    expect(await hasher.matches('mat khau cua toi', hash)).toBe(false);
+    expect(await hasher.matches('my own password', hash)).toBe(true);
+    expect(await hasher.matches('my own passwort', hash)).toBe(false);
     expect(await hasher.matches('', hash)).toBe(false);
   });
 
   it('accepts accents typed as separate code points', async () => {
-    const hash = await hasher.hash('mật khẩu'.normalize('NFC'));
-    expect(await hasher.matches('mật khẩu'.normalize('NFD'), hash)).toBe(true);
+    const hash = await hasher.hash('pâté'.normalize('NFC'));
+    expect(await hasher.matches('pâté'.normalize('NFD'), hash)).toBe(true);
   });
 
   it('gives the same password a different hash each time', async () => {

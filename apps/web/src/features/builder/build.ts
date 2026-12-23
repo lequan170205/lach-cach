@@ -274,7 +274,7 @@ export function surprise(
 
 // ---- The link is the saved build: there is nothing else to store.
 
-const PATH = '/rap-phim';
+const PATH = '/builder';
 const paramNames = {
   'keyboard-kit': 'kit',
   switch: 'switch',

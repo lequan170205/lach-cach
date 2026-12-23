@@ -121,14 +121,14 @@ export function Board({
             }}
             className="keycap min-h-11 cursor-pointer px-4 text-sm font-medium"
           >
-            {sound ? 'Tắt tiếng gõ' : 'Nghe thử tiếng gõ'}
+            {sound ? 'Turn the sound off' : 'Hear how it sounds'}
           </button>
         )}
         {actions}
         {sound && voice && (
           <p className="w-full text-sm text-muted" role="status">
-            Gõ phím hoặc chạm vào hình để nghe. Tiếng được mô phỏng từ thông số,
-            không phải bản thu thật.
+            Type or tap the picture to listen. The sound is simulated from the
+            specs, not recorded.
           </p>
         )}
       </div>

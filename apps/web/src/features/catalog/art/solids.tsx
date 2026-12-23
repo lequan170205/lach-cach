@@ -1,7 +1,11 @@
-import type { Appearance, Layout } from '@shop/contracts';
-import { darken, legendOn, lighten } from './colour';
+import type { Appearance } from '@shop/contracts';
+import { darken, legendOn, lighten } from '@/shared/colour';
 import { boxFaces, flatAt, project, roundedBox, type Box } from './isometric';
-import { keyboardLayouts, type Key } from './layouts';
+import {
+  keycapRole,
+  type Key,
+  type KeyboardLayout,
+} from '@/features/model/layouts';
 
 export const CASE_HEIGHT = 0.8;
 const BEZEL = 0.45;
@@ -47,8 +51,7 @@ export function Shadow({ boxes, radius }: { boxes: Box[]; radius: number }) {
 }
 
 /** The footprint of a case, for whoever needs to frame it. */
-export function caseBox(layout: Layout): Box {
-  const { width, height } = keyboardLayouts[layout];
+export function caseBox({ width, height }: KeyboardLayout): Box {
   return {
     x: -BEZEL,
     y: -BEZEL,
@@ -64,10 +67,10 @@ export function Kit({
   layout,
   colours,
 }: {
-  layout: Layout;
+  layout: KeyboardLayout;
   colours: Appearance;
 }) {
-  const { width, height, keys, knob } = keyboardLayouts[layout];
+  const { width, height, keys, knob } = layout;
   const shape = roundedBox({ ...caseBox(layout), radius: 0.45 });
   const plate = roundedBox({
     x: -0.12,
@@ -165,21 +168,6 @@ function Knob({ x, y, colour }: { x: number; y: number; colour: string }) {
   );
 }
 
-/** A switch as small as it is on a keyboard, around the middle of its key. */
-export function SmallSwitch({ colours }: { colours: Appearance }) {
-  const centred = (size: number, z: number, height: number, taper: number) => ({
-    ...{ x: -size / 2, y: -size / 2, z, height, taper },
-    ...{ width: size, depth: size },
-  });
-  return (
-    <>
-      <Solid box={centred(0.66, 0, 0.26, 0)} colour={colours.base} />
-      <Solid box={centred(0.72, 0.26, 0.22, 0.12)} colour={colours.detail} />
-      <Solid box={centred(0.26, 0.46, 0.2, 0.02)} colour={colours.accent} />
-    </>
-  );
-}
-
 /** Keycaps, the far ones first, so that near ones cover them. */
 export function Keycaps({
   id,
@@ -245,16 +233,6 @@ export function Keycaps({
 
 const GAP = 0.05;
 const KEYCAP_HEIGHT = 0.5;
-
-/** Letters, digits, punctuation and space share a colour; the rest are modifiers. */
-export function keycapRole(key: Key): keyof Appearance {
-  if (key.code === 'Escape' || key.code === 'Enter') return 'accent';
-  return /^(Key|Digit|Minus|Equal|Bracket|Semicolon|Quote|Comma|Period|Slash|Space)/.test(
-    key.code,
-  )
-    ? 'base'
-    : 'detail';
-}
 
 /** The `viewBox` around these points, given in keyboard units. */
 export function frame(points: [number, number, number][], pad = 8): string {

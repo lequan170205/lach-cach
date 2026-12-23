@@ -1,8 +1,11 @@
-import type { Appearance, Layout } from '@shop/contracts';
+import type { Appearance } from '@shop/contracts';
 import type { ReactNode } from 'react';
-import { darken, legendOn, lighten } from './colour';
-import { keyboardLayouts, type Key } from './layouts';
-import { keycapRole } from './solids';
+import { darken, legendOn, lighten } from '@/shared/colour';
+import {
+  keycapRole,
+  type Key,
+  type KeyboardLayout,
+} from '@/features/model/layouts';
 
 const UNIT = 54;
 const GAP = 4;
@@ -11,8 +14,10 @@ const BEZEL = 26;
 const LIP = 14;
 
 /** In drawing units, which are the same for every layout. */
-export function caseSize(layout: Layout): { width: number; height: number } {
-  const { width, height } = keyboardLayouts[layout];
+export function caseSize({ width, height }: KeyboardLayout): {
+  width: number;
+  height: number;
+} {
   return {
     width: width * UNIT + BEZEL * 2,
     height: height * UNIT + BEZEL * 2 + LIP,
@@ -27,13 +32,13 @@ export function KeyboardCase({
   className,
   children,
 }: {
-  layout: Layout;
+  layout: KeyboardLayout;
   colours: Appearance;
   plate: string;
   className?: string;
   children: ReactNode;
 }) {
-  const { knob } = keyboardLayouts[layout];
+  const { knob } = layout;
   const size = caseSize(layout);
   const width = size.width;
   const height = size.height - LIP;

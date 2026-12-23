@@ -1,5 +1,7 @@
 # 3. Draw the products from data, as SVG
 
+> Since ADR 0014, the shop shows pictures and a live view of 3D models. These drawings remain for products and colours without a picture, for browsers that cannot show 3D, and for the word on the error page.
+
 ## Context
 
 The products are real (ADR 0013), but the photos of them belong to their makers and shops. The keyboard builder (ADR 0009) has to combine any kit, switch and keycaps into one picture.

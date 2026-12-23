@@ -158,7 +158,12 @@ function ProductRow({
           style={{ background: first && matOf(first.appearance) }}
         >
           {first && (
-            <ProductArt specs={product.specs} appearance={first.appearance} />
+            <ProductArt
+              slug={product.slug}
+              specs={product.specs}
+              appearance={first.appearance}
+              sizes="4.5rem"
+            />
           )}
         </span>
         <span>

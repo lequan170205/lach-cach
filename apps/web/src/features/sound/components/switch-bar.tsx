@@ -4,6 +4,8 @@ import type { Appearance, ProductSpecs } from '@shop/contracts';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { matOf } from '@/features/catalog/art/mat';
+import { PictureOf } from '@/features/catalog/art/picture-of';
+import { pictureOf } from '@/features/catalog/art/pictures';
 import { SwitchArt } from '@/features/catalog/art/switch-art';
 import { specHeadline } from '@/features/catalog/labels';
 import { KeySound, loadSetup } from '../key-sound';
@@ -65,10 +67,10 @@ export function SwitchBar({ switches }: { switches: HeardSwitch[] }) {
               onBlur={() => release(each)}
               className="block w-full cursor-pointer touch-manipulation px-2 pt-8 pb-4 -outline-offset-4 select-none"
             >
-              <SwitchArt
-                colours={appearance}
-                pressed={down === setup.switches.id}
-                className="mx-auto h-32 w-full sm:h-40"
+              <PressedSwitch
+                {...{ specs, appearance }}
+                slug={setup.switches.id}
+                isDown={down === setup.switches.id}
               />
             </button>
             <Link
@@ -82,5 +84,40 @@ export function SwitchBar({ switches }: { switches: HeardSwitch[] }) {
         );
       })}
     </ul>
+  );
+}
+
+function PressedSwitch({
+  slug,
+  specs,
+  appearance,
+  isDown,
+}: {
+  slug: string;
+  specs: ProductSpecs;
+  appearance: Appearance;
+  isDown: boolean;
+}) {
+  const size = 'mx-auto h-32 w-full sm:h-40';
+  const picture = pictureOf(slug, specs, appearance);
+  if (!picture) {
+    return <SwitchArt colours={appearance} pressed={isDown} className={size} />;
+  }
+  return (
+    <span className={`relative block ${size}`}>
+      {/* Both are there from the start, or the first press would show nothing. */}
+      {(['up', 'down'] as const).map((position) => (
+        <PictureOf
+          key={position}
+          picture={picture}
+          detail={position}
+          widths={[360]}
+          sizes="10rem"
+          className={`absolute inset-0 mx-auto h-full object-contain ${
+            (position === 'down') === isDown ? '' : 'opacity-0'
+          }`}
+        />
+      ))}
+    </span>
   );
 }

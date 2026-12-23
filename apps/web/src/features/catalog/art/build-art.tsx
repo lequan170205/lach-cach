@@ -1,4 +1,4 @@
-import type { Appearance, Layout } from '@shop/contracts';
+import type { Appearance } from '@shop/contracts';
 import type { SVGProps } from 'react';
 import {
   Keycap,
@@ -7,7 +7,7 @@ import {
   SwitchHousings,
   SwitchStem,
 } from './keyboard-art';
-import { keyboardLayouts, type Key } from './layouts';
+import type { Key, KeyboardLayout } from '@/features/model/layouts';
 
 /** A part to draw. A new id makes it land on the board again. */
 interface Layer {
@@ -25,7 +25,7 @@ export function BuildArt({
   keyProps,
   className,
 }: {
-  layout: Layout;
+  layout: KeyboardLayout;
   kit: Appearance;
   switches: Layer | null;
   keycaps: Layer | null;
@@ -35,7 +35,7 @@ export function BuildArt({
   keyProps?: (key: Key) => SVGProps<SVGGElement>;
   className?: string;
 }) {
-  const { keys } = keyboardLayouts[layout];
+  const { keys } = layout;
 
   return (
     <KeyboardCase

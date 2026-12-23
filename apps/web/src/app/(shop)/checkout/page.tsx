@@ -51,6 +51,7 @@ async function Checkout() {
           {quote.lines.map((line) => (
             <li key={line.sku} className="flex items-start gap-3.5">
               <ProductTile
+                slug={line.productSlug}
                 specs={line.specs}
                 appearance={line.appearance}
                 className="w-18 shrink-0 rounded-md"

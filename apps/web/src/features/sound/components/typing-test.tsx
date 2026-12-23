@@ -3,7 +3,10 @@
 import type { Appearance, ProductSpecs } from '@shop/contracts';
 import { useState } from 'react';
 import { BuildArt } from '@/features/catalog/art/build-art';
+import { layoutOf } from '@/features/model/layouts';
 import { matOf } from '@/features/catalog/art/mat';
+import { typingView } from '@/features/model/camera';
+import { LiveKeyboard } from '@/features/model/components/live-keyboard';
 import { setupOf } from '../setup';
 import { useKeySound } from '../use-key-sound';
 import { Heard } from './heard';
@@ -30,9 +33,12 @@ export function TypingTest({
 }) {
   const [index, setIndex] = useState(0);
   const { kit, switches } = pairs[index]!;
-  const { layout } = kit.specs;
+  const layout = layoutOf(kit.slug, kit.specs.layout);
   const setup = setupOf(kit, switches.slug);
-  const { isOn, keyProps, buttonProps } = useKeySound(setup, layout);
+  const { isOn, pressed, setKey, keyProps, buttonProps } = useKeySound(
+    setup,
+    layout,
+  );
   if (!setup) return null;
 
   return (
@@ -77,15 +83,23 @@ export function TypingTest({
           background: matOf(pairs[0][otherPart(choice.part)].appearance),
         }}
       >
-        <BuildArt
-          key={layout}
-          layout={layout}
-          kit={kit.appearance}
-          switches={{ id: switches.slug, appearance: switches.appearance }}
-          keycaps={null}
-          keyProps={({ code }) => keyProps(code)}
-          className="mx-auto w-full max-w-4xl touch-manipulation overflow-visible select-none"
-        />
+        <LiveKeyboard
+          build={{ kit, switches }}
+          view={typingView}
+          pressed={pressed}
+          onKey={setKey}
+          className="mx-auto aspect-[2/1] max-w-4xl"
+        >
+          <BuildArt
+            key={kit.slug}
+            layout={layout}
+            kit={kit.appearance}
+            switches={{ id: switches.slug, appearance: switches.appearance }}
+            keycaps={null}
+            keyProps={({ code }) => keyProps(code)}
+            className="mx-auto h-full max-w-full touch-manipulation overflow-visible select-none"
+          />
+        </LiveKeyboard>
       </div>
       <p className="mt-4 max-w-[75ch] text-sm text-muted" role="status">
         {isOn

@@ -1,10 +1,17 @@
 import type { NextRequest } from 'next/server';
-import { readPicks, settle, toOptions } from '@/features/builder/build';
+import {
+  picksOf,
+  readPicks,
+  settle,
+  toOptions,
+} from '@/features/builder/build';
 import { titleOf } from '@/features/builder/describe';
 import { listParts } from '@/features/catalog/api';
 import { BuildArt } from '@/features/catalog/art/build-art';
 import { matOf } from '@/features/catalog/art/mat';
-import { showcase } from '@/features/catalog/art/showcase';
+import { pictureOfBuild } from '@/features/catalog/art/pictures';
+import { showcase, showcasePicture } from '@/features/catalog/art/showcase';
+import { layoutOf } from '@/features/model/layouts';
 import { shareImage } from '@/features/catalog/share-image';
 
 export async function GET(request: NextRequest) {
@@ -14,18 +21,26 @@ export async function GET(request: NextRequest) {
     readPicks((name) => searchParams.get(name)),
   );
   const { kit, switches, keycaps } = build;
+  const { slug, specs, appearance } = kit ?? showcase.kit;
+
+  const picture = kit
+    ? pictureOfBuild(Object.values(picksOf(build)))
+    : showcasePicture;
 
   return shareImage({
-    drawing: (
-      <BuildArt
-        layout={kit?.specs.layout ?? showcase.layout}
-        kit={kit?.appearance ?? showcase.body}
-        switches={switches}
-        keycaps={kit ? keycaps : { id: '', appearance: showcase.keycaps }}
-        blank
-      />
-    ),
-    mat: matOf(kit?.appearance ?? showcase.body),
+    ...(picture
+      ? { picture, isBuild: true }
+      : {
+          drawing: (
+            <BuildArt
+              layout={layoutOf(slug, specs.layout)}
+              kit={appearance}
+              {...{ switches, keycaps }}
+              blank
+            />
+          ),
+        }),
+    mat: matOf(appearance),
     title: titleOf(build) ?? 'Build your own keyboard',
   });
 }

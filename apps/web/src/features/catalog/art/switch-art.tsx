@@ -1,5 +1,5 @@
 import type { Appearance } from '@shop/contracts';
-import { darken, lighten } from './colour';
+import { darken, lighten } from '@/shared/colour';
 import { roundedBox, type Box } from './isometric';
 import { cornersOf, frame, Shadow, Solid } from './solids';
 

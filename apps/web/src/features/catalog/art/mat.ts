@@ -1,5 +1,5 @@
 import type { Appearance } from '@shop/contracts';
-import { fromOklch, toOklch, type Oklch } from './colour';
+import { fromOklch, toOklch, type Oklch } from '@/shared/colour';
 
 /** Below this a colour reads as grey, and its hue means nothing. */
 const GREY = 0.03;

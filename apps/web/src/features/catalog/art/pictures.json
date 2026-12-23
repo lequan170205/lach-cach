@@ -1,0 +1,36 @@
+{
+  "products": {
+    "kailh-box-navy": {
+      "#26272b #d9dee3 #23386b": {
+        "file": "kailh-box-navy",
+        "version": "a866d44e"
+      }
+    },
+    "aula-f75": {
+      "75 abs #8fb4d6 #e4ecf3 #f4f6f8": {
+        "file": "f75-blue",
+        "version": "7d3cdfe9"
+      }
+    }
+  },
+  "builds": {
+    "NEO65-NAVY HOLYPANDA-35 MITO-CANVAS": {
+      "file": "build-neo65-navy",
+      "version": "ada7e673"
+    }
+  },
+  "layers": {
+    "kit": {
+      "file": "layer-kit",
+      "version": "67b69fb9"
+    },
+    "switches": {
+      "file": "layer-switches",
+      "version": "08fe4524"
+    },
+    "keycaps": {
+      "file": "layer-keycaps",
+      "version": "73df3768"
+    }
+  }
+}

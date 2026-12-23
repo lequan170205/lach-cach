@@ -1,8 +1,7 @@
 'use client';
 
-import type { Layout } from '@shop/contracts';
 import { useEffect, useEffectEvent, useState, type MouseEvent } from 'react';
-import { keyboardLayouts } from '@/features/catalog/art/layouts';
+import type { KeyboardLayout } from '@/features/model/layouts';
 import { usePressedKeys } from '@/features/catalog/components/use-pressed-keys';
 import { KeySound, loadSetup } from './key-sound';
 import { sizeOf } from './recording';
@@ -19,12 +18,15 @@ const DEMO_STEP_MS = 135;
 const shortcuts = ['Space', 'Quote', 'Slash'];
 
 /** Keys that go down with the visitor's own, and sound once switched on. */
-export function useKeySound(setup: Setup | null, layout: Layout | undefined) {
+export function useKeySound(
+  setup: Setup | null,
+  layout: KeyboardLayout | null,
+) {
   const [sound, setSound] = useState<KeySound | null>(null);
 
-  const { setKey, keyProps } = usePressedKeys((code, isDown) => {
+  const { pressed, setKey, keyProps } = usePressedKeys((code, isDown) => {
     if (!sound || !setup || !layout) return;
-    const { keys, width } = keyboardLayouts[layout];
+    const { keys, width } = layout;
     // Every key keeps its own sound, as on a real keyboard.
     const take = keys.findIndex((each) => each.code === code);
     if (take < 0) return;
@@ -40,14 +42,23 @@ export function useKeySound(setup: Setup | null, layout: Layout | undefined) {
   });
 
   const playKey = useEffectEvent(setKey);
+  const load = useEffectEvent(() => loadSetup(setup!));
   const setupId = setup?.id;
   useEffect(() => {
     if (!sound || !setupId) return;
-    const timers = demo.flatMap((code, step) => [
-      setTimeout(() => playKey(code, true), step * DEMO_STEP_MS),
-      setTimeout(() => playKey(code, false), (step + 0.6) * DEMO_STEP_MS),
-    ]);
+    let timers: ReturnType<typeof setTimeout>[] = [];
+    let isOver = false;
+    const start = () => {
+      if (isOver) return;
+      timers = demo.flatMap((code, step) => [
+        setTimeout(() => playKey(code, true), step * DEMO_STEP_MS),
+        setTimeout(() => playKey(code, false), (step + 0.6) * DEMO_STEP_MS),
+      ]);
+    };
+    // A key that waits for its files too long stays silent.
+    load().then(start, start);
     return () => {
+      isOver = true;
       timers.forEach(clearTimeout);
       demo.forEach((code) => playKey(code, false));
     };
@@ -66,6 +77,8 @@ export function useKeySound(setup: Setup | null, layout: Layout | undefined) {
 
   return {
     isOn: sound !== null && setup !== null,
+    pressed,
+    setKey,
     keyProps,
     /** For the button that switches the sound on and off. */
     buttonProps: {

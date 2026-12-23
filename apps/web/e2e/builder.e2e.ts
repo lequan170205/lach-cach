@@ -51,7 +51,7 @@ test('builds a keyboard and puts all of it into the cart', async ({ page }) => {
   await part(page, 'Keychron Q1 Max, Carbon Black').click();
   await expect(bill(page)).toContainText('Keychron Q1 Max, Carbon Black');
   await part(page, 'NuPhy Raspberry').click();
-  await expect(bill(page)).toContainText('82 keys: 1 box of 90, 8 spare');
+  await expect(bill(page)).toContainText('81 keys: 1 box of 90, 9 spare');
   await expect(bill(page)).toContainText('Choose keycaps');
   await part(page, 'Keychron XDA Retro').click();
   await expect(page).toHaveURL(COMPLETE);
@@ -103,7 +103,7 @@ test('leaves out what does not fit, and says why', async ({ page }) => {
 
   // Going back to the kit brings the keycaps back.
   await part(page, 'Keychron Q1 Max, Carbon Black').click();
-  await expect(bill(page)).toContainText('82 keys');
+  await expect(bill(page)).toContainText('81 keys');
   await expect(
     page.getByRole('button', { name: 'Add all to cart' }),
   ).toBeVisible();
@@ -126,7 +126,7 @@ test('opens the same keyboard from a shared link', async ({
   await expect(bill(friend).getByRole('definition')).toHaveText([
     'Keychron Q1 Max, Carbon Black',
     /5,450,000/,
-    /^NuPhy Raspberry82 keys/,
+    /^NuPhy Raspberry81 keys/,
     /819,000/,
     /^Keychron XDA Retro/,
     /1,190,000/,
@@ -159,7 +159,7 @@ test('explains a link with a part that is no longer sold', async ({ page }) => {
 test('works around boxes that are sold out', async ({ page }) => {
   await setStock('RASPBERRY-90', 0);
   await page.goto(COMPLETE);
-  await expect(bill(page)).toContainText('82 keys: 3 boxes of 36');
+  await expect(bill(page)).toContainText('81 keys: 3 boxes of 36');
 
   await setStock('RASPBERRY-36', 2);
   await page.reload();
@@ -252,7 +252,7 @@ test('works while the scripts are still loading', async ({ page }) => {
 
   await page.goto('/builder?switch=RASPBERRY-36&keycap=KCXDA-RETRO');
   await part(page, 'Keychron Q1 Max, Carbon Black').click();
-  await expect(bill(page)).toContainText('82 keys');
+  await expect(bill(page)).toContainText('81 keys');
   await page.getByRole('button', { name: 'Add all to cart' }).click();
   await expect(page.getByTestId('cart-count')).toHaveText('3');
 });

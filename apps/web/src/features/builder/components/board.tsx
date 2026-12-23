@@ -1,19 +1,17 @@
 'use client';
 
-import { LAYOUTS } from '@shop/contracts';
 import type { ReactNode } from 'react';
 import { BuildArt } from '@/features/catalog/art/build-art';
 import { caseSize } from '@/features/catalog/art/keyboard-art';
 import { matOf } from '@/features/catalog/art/mat';
+import { LiveKeyboard } from '@/features/model/components/live-keyboard';
+import { keyboardLayouts, layoutOf } from '@/features/model/layouts';
 import { Heard } from '@/features/sound/components/heard';
 import { setupOf } from '@/features/sound/setup';
 import { useKeySound } from '@/features/sound/use-key-sound';
-import type { Build } from '../build';
+import { modelOf, type Build } from '../build';
 
-const largest = {
-  width: Math.max(...LAYOUTS.map((layout) => caseSize(layout).width)),
-  height: Math.max(...LAYOUTS.map((layout) => caseSize(layout).height)),
-};
+const largest = caseSize(keyboardLayouts.tkl).width;
 
 /** Before there is a kit to take the colour from. */
 const bareDesk = '#d3dbe6';
@@ -29,40 +27,49 @@ export function Board({
   actions: ReactNode;
 }) {
   const setup = kit && switches && setupOf(kit, switches.slug, keycaps?.specs);
-  const { isOn, keyProps, buttonProps } = useKeySound(setup, kit?.specs.layout);
+  const layout = kit && layoutOf(kit.slug, kit.specs.layout);
+  const { isOn, pressed, setKey, keyProps, buttonProps } = useKeySound(
+    setup,
+    layout,
+  );
 
   return (
     <>
       <div
-        className="top-0 z-20 order-1 -mx-5 px-5 py-4 transition-colors duration-500 ease-out motion-reduce:transition-none sm:-mx-8 sm:px-8 lg:mx-0 lg:rounded-2xl lg:px-8 lg:py-10 max-lg:[@media(min-height:600px)]:sticky"
+        className="top-0 z-20 order-1 -mx-5 px-5 py-4 transition-colors duration-500 ease-out motion-reduce:transition-none sm:-mx-8 sm:px-8 lg:mx-0 lg:rounded-2xl lg:px-6 lg:py-8 max-lg:[@media(min-height:600px)]:sticky"
         style={{ background: kit ? matOf(kit.appearance) : bareDesk }}
       >
-        {/* As tall as the largest board, so that nothing below ever jumps. */}
-        <div
-          className="mx-auto flex max-w-xl items-center justify-center lg:max-w-none"
-          style={{ aspectRatio: `${largest.width} / ${largest.height}` }}
-        >
-          {kit ? (
-            <div
-              // All boards are drawn at the same scale: a 60% really is smaller.
-              style={{
-                width: `${(caseSize(kit.specs.layout).width / largest.width) * 100}%`,
-              }}
-            >
-              <BuildArt
-                key={kit.specs.layout}
-                layout={kit.specs.layout}
-                kit={kit.appearance}
-                switches={switches}
-                keycaps={keycaps}
-                keyProps={({ code }) => keyProps(code)}
-                className="w-full touch-manipulation overflow-visible select-none"
-              />
+        {kit && layout ? (
+          <LiveKeyboard
+            build={modelOf(kit, switches, keycaps)}
+            // A 60% really is smaller than the others.
+            sameScale
+            hasViews
+            pressed={pressed}
+            onKey={setKey}
+            className={boardSize}
+          >
+            <div className="flex size-full items-center justify-center">
+              <div
+                style={{
+                  width: `${(caseSize(layout).width / largest) * 100}%`,
+                }}
+              >
+                <BuildArt
+                  key={kit.slug}
+                  layout={layout}
+                  kit={kit.appearance}
+                  switches={switches}
+                  keycaps={keycaps}
+                  keyProps={({ code }) => keyProps(code)}
+                  className="w-full touch-manipulation overflow-visible select-none"
+                />
+              </div>
             </div>
-          ) : (
-            empty
-          )}
-        </div>
+          </LiveKeyboard>
+        ) : (
+          <div className={boardSize}>{empty}</div>
+        )}
       </div>
       <div className="order-2 flex flex-wrap items-center gap-x-4 gap-y-3 pt-2 lg:pt-5">
         {setup && (
@@ -85,3 +92,6 @@ export function Board({
     </>
   );
 }
+
+/** The same for every kit, so that nothing below ever jumps. */
+const boardSize = 'mx-auto aspect-[12/5] max-w-xl lg:max-w-none';

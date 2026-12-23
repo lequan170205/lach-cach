@@ -4,7 +4,7 @@ import type { ProductDetail } from '@shop/contracts';
 import { useState, type ReactNode } from 'react';
 import { formatVnd } from '@/shared/format';
 import { matOf } from '../art/mat';
-import { ProductArt } from '../art/product-art';
+import { ProductStage } from './product-stage';
 
 export function VariantPicker({
   product,
@@ -33,13 +33,7 @@ export function VariantPicker({
     >
       {breadcrumb}
       <div className="mt-4 grid items-center gap-x-14 gap-y-6 lg:grid-cols-[1.45fr_1fr]">
-        <div className="aspect-[3/2] sm:aspect-[2/1] lg:aspect-[4/3]">
-          <ProductArt
-            specs={product.specs}
-            appearance={selected.appearance}
-            whole
-          />
-        </div>
+        <ProductStage product={product} variant={selected} />
         <div>
           {heading}
           <p

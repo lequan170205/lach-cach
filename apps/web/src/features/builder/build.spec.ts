@@ -15,7 +15,7 @@ import {
 
 const kitSpecs = (
   layout: '60' | '65' | '75' | 'tkl',
-  switchPins: 3 | 5,
+  switchPins: 3 | 5 = 5,
 ): SpecsOf<'keyboard-kit'> => ({
   kind: 'keyboard-kit',
   layout,
@@ -151,12 +151,19 @@ describe('settle', () => {
 
 describe('switchesNeeded', () => {
   it.each([
-    ['60', 61],
-    ['65', 68],
-    ['75', 82],
-    ['tkl', 87],
-  ] as const)('a %s%% has %d keys', (layout, keys) => {
-    expect(switchesNeeded(layout)).toBe(keys);
+    ['', '60', 61],
+    ['', '75', 82],
+    ['', 'tkl', 87],
+    ['keychron-q1-max', '75', 81],
+    ['aula-f75', '75', 80],
+    ['zuoya-gmk67', '65', 66],
+  ] as const)('"%s" with %s%% has %d keys', (slug, layout, keys) => {
+    expect(switchesNeeded({ slug, specs: kitSpecs(layout) })).toBe(keys);
+  });
+
+  it('forgets the keys of a kit that became another layout', () => {
+    const changed = { slug: 'keychron-q1-max', specs: kitSpecs('60') };
+    expect(switchesNeeded(changed)).toBe(61);
   });
 });
 

@@ -1,13 +1,13 @@
-import type { Appearance, Layout } from '@shop/contracts';
+import type { Appearance } from '@shop/contracts';
 import type { Box } from './isometric';
-import { keyboardLayouts } from './layouts';
+import type { KeyboardLayout } from '@/features/model/layouts';
 import { caseBox, cornersOf, frame, Kit, Keycaps, Shadow } from './solids';
 
 export function KitDrawing({
   layout,
   colours,
 }: {
-  layout: Layout;
+  layout: KeyboardLayout;
   colours: Appearance;
 }) {
   const box = caseBox(layout);
@@ -29,20 +29,20 @@ const frameWithShadow = (box: Box) =>
 
 export function KeycapSetDrawing({
   id,
-  layout: layoutName,
+  layout,
   colours,
   whole,
   blank,
 }: {
   id: string;
-  layout: Layout;
+  layout: KeyboardLayout;
   colours: Appearance;
   /** Or else only around Enter, where all three colours of a set meet. */
   whole?: boolean;
   /** Leaves out the legends. */
   blank?: boolean;
 }) {
-  const { width, height, keys: all } = keyboardLayouts[layoutName];
+  const { width, height, keys: all } = layout;
   const left = width - 9.2;
   const keys = whole ? all : all.filter((key) => key.x + key.width > left - 1);
   return (
@@ -78,7 +78,3 @@ export function KeycapSetDrawing({
     </svg>
   );
 }
-
-/** The layout that shows most of a set without getting too small. */
-export const shownLayout = (layouts: Layout[]): Layout =>
-  layouts.includes('65') ? '65' : '60';

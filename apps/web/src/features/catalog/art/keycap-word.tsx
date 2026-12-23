@@ -1,7 +1,7 @@
 import type { Appearance } from '@shop/contracts';
 import { flatAt, project } from './isometric';
 import { frame, Solid } from './solids';
-import { legendOn } from './colour';
+import { legendOn } from '@/shared/colour';
 
 /** A word spelled in keycaps, standing in a row. */
 export function KeycapWord({

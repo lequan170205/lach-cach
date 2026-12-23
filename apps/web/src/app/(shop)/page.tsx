@@ -3,9 +3,10 @@ import type { Part, ProductKind } from '@shop/contracts';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { Fragment, Suspense, type ReactNode } from 'react';
-import { ExplodedArt } from '@/features/catalog/art/exploded-art';
+import { ExplodedPictures } from '@/features/catalog/art/exploded-pictures';
 import { matOf } from '@/features/catalog/art/mat';
-import { showcase } from '@/features/catalog/art/showcase';
+import { shapeOf } from '@/features/model/kits';
+import { showcase, showcasePicture } from '@/features/catalog/art/showcase';
 import { featuredBuilds, featuredSkus } from '@/features/builder/featured';
 import { HeroBuild, HeroMat } from '@/features/builder/components/hero-build';
 import { getStock, listParts, listProducts } from '@/features/catalog/api';
@@ -88,14 +89,10 @@ async function Hero() {
 /** Also what shows while prices and stock are on their way. */
 function StaticHero() {
   return (
-    <HeroMat colour={matOf(showcase.body)}>
+    <HeroMat colour={matOf(showcase.kit.appearance)}>
       <Opening />
       <div className="mt-8 grid gap-x-8 gap-y-6 lg:mt-10 lg:grid-cols-[1fr_11rem]">
-        <TypingKeyboard
-          layout={showcase.layout}
-          kit={showcase.body}
-          keycaps={showcase.keycaps}
-        />
+        <TypingKeyboard {...showcase} picture={showcasePicture} />
         <Link
           href="/builder"
           className="keycap keycap-primary flex min-h-13 items-center self-end justify-self-start px-6 text-lg font-semibold"
@@ -133,11 +130,8 @@ async function Parts() {
         <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl lg:hidden">
           Three parts make a keyboard
         </h2>
-        <ExplodedArt
-          layout={showcase.layout}
-          kit={showcase.body}
-          switches={{ base: '#23262d', detail: '#dfe4ea', accent: '#e2382c' }}
-          keycaps={showcase.keycaps}
+        <ExplodedPictures
+          size={shapeOf(showcase.kit.slug, showcase.kit.specs)}
           className="w-full"
         />
         <div>

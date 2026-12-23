@@ -23,11 +23,7 @@ export function HeroBuild({
     <HeroMat colour={shown.mat}>
       {children}
       <div className="mt-8 grid gap-x-8 gap-y-6 lg:mt-10 lg:grid-cols-[1fr_11rem]">
-        <TypingKeyboard
-          layout={shown.layout}
-          kit={shown.kit}
-          keycaps={shown.keycaps}
-        />
+        <TypingKeyboard {...shown.keyboard} />
         <div className="max-lg:order-last lg:self-end">
           <p id="other-builds" className="text-sm font-medium">
             Change the colours
@@ -44,7 +40,7 @@ export function HeroBuild({
                   onClick={() => setIndex(each)}
                   className="keycap flex min-h-11 w-full cursor-pointer items-center gap-2.5 px-2.5 text-sm font-medium"
                 >
-                  <ColourStrip {...build.keycaps} />
+                  <ColourStrip {...build.keyboard.keycaps.appearance} />
                   {build.name}
                 </button>
               </li>

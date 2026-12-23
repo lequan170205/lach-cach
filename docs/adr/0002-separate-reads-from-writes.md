@@ -1,18 +1,18 @@
-# 2. Tách đường đọc khỏi đường ghi trong danh mục
+# 2. Separate reads from writes in the catalog
 
-## Bối cảnh
+## Context
 
-Trang danh sách cần lọc, sắp xếp, phân trang và giá thấp nhất của từng sản phẩm. Nạp cả aggregate `Product` rồi tính trong bộ nhớ thì chậm và thừa.
+The product list needs filters, sorting, pages and the lowest price of each product. Loading whole `Product` aggregates and computing this in memory would be slow and wasteful.
 
-## Quyết định
+## Decision
 
-- **Ghi** đi qua aggregate: `Product` giữ các luật như SKU không trùng, phải có ít nhất một phiên bản mới được bán. `ProductRepository` lưu nguyên aggregate.
-- **Đọc** đi qua port `ProductCatalog`, trả thẳng dữ liệu theo `@shop/contracts` bằng một truy vấn SQL.
+- **Writes** go through the aggregate. `Product` holds the rules, such as no duplicate SKUs and at least one variant before it can go on sale. `ProductRepository` stores the whole aggregate.
+- **Reads** go through the `ProductCatalog` port, which returns the shapes of `@shop/contracts` straight from one SQL query.
 
-Cả hai dùng chung một database. Đây không phải CQRS với hai kho dữ liệu hay event sourcing.
+Both use the same database. This is not CQRS with two data stores, nor event sourcing.
 
-Đường đọc không có luật nghiệp vụ, nên controller gọi thẳng port. Thêm một lớp use case ở đây chỉ để chuyển tiếp lời gọi.
+Reads have no business rules, so the controller calls the port directly. A use case here would only pass the call along.
 
-## Đánh đổi
+## Trade-offs
 
-- Hai đường truy cập cùng một bảng, nên đổi schema phải sửa cả hai. Integration test trên PostgreSQL thật giữ chúng khớp nhau.
+- Two paths use the same tables, so a schema change has to touch both. Integration tests on a real PostgreSQL keep them in step.

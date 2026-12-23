@@ -1,19 +1,19 @@
-# 5. Giỏ hàng trong cookie, kiêm khóa chống đặt trùng
+# 5. The cart is a cookie, and prevents duplicate orders
 
-## Bối cảnh
+## Context
 
-Khách mua không cần tài khoản. Khi bấm "Đặt hàng", mạng có thể rớt đúng lúc đơn đã tạo mà trình duyệt chưa nhận được trả lời. Khách bấm lại thì không được thành hai đơn.
+Customers do not need an account. When they press "Place order", the connection can drop after the order was created but before the browser hears about it. Pressing again must not make a second order.
 
-## Quyết định
+## Decision
 
-- Cookie `cart` chỉ lưu SKU và số lượng. **Giá luôn do API tính**, nên sửa cookie không đổi được giá.
-- Giỏ có một `id` ngẫu nhiên, **đổi mỗi khi nội dung giỏ đổi**. Id này là `Idempotency-Key` khi đặt hàng. Gửi lại cùng một giỏ, kể cả từ tab khác, luôn ra cùng một đơn.
-- Database có ràng buộc `UNIQUE` trên khóa. Đơn được ghi **trước** khi trừ kho, nên request trùng dừng lại trước khi chạm vào tồn kho.
-- Request kèm tổng tiền khách đã thấy. Nếu giá thật khác đi, API từ chối thay vì âm thầm tính giá mới.
-- Khách xem và hủy đơn qua địa chỉ chứa UUID ngẫu nhiên. Trang này có `noindex` và `no-referrer`.
+- The `cart` cookie stores only SKUs and quantities. **The API always computes the prices**, so editing the cookie does not change them.
+- The cart has a random `id` that **changes whenever its contents change**. It is the `Idempotency-Key` of the order. Sending the same cart again, even from another tab, always leads to the same order.
+- The database has a `UNIQUE` constraint on the key. The order is written **before** the stock is subtracted, so a duplicate stops before it touches the stock.
+- The request carries the total that the customer saw. If the real one differs, the API refuses instead of quietly charging a new price.
+- Customers see and cancel an order at an address with a random UUID. The page is `noindex` and `no-referrer`.
 
-## Đánh đổi
+## Trade-offs
 
-- Giỏ không theo khách sang thiết bị khác.
-- Không giữ hàng khi thêm vào giỏ. Tồn kho chỉ bị trừ lúc đặt, và khách được báo nếu hết hàng trong lúc điền thông tin.
-- Ai có địa chỉ trang đơn hàng thì xem được đơn đó. Chấp nhận được khi chưa có tài khoản.
+- The cart does not follow the customer to another device.
+- Adding to the cart reserves nothing. Stock is subtracted when the order is placed, and customers are told if something sold out while they filled in the form.
+- Anyone with the address of an order page can see that order. That is acceptable while there are no accounts.

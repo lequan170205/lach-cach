@@ -1,26 +1,26 @@
-# 1. Modular monolith, Clean Architecture bên trong mỗi module
+# 1. A modular monolith with Clean Architecture inside each module
 
-## Bối cảnh
+## Context
 
-Shop có vài mảng nghiệp vụ khác nhau (danh mục, tồn kho, đơn hàng, thanh toán) nhưng chỉ một người phát triển và một lượng truy cập nhỏ.
+The shop has a few distinct areas (catalog, stock, orders, payments), one developer and little traffic.
 
-## Quyết định
+## Decision
 
-Một ứng dụng NestJS, chia theo module nghiệp vụ. Bên trong mỗi module có bốn lớp, phụ thuộc chỉ đi vào trong:
+One NestJS application, divided into business modules. Each module has four layers, and dependencies only point inwards:
 
-| Lớp              | Được biết về                   |
-| ---------------- | ------------------------------ |
-| `domain`         | Chỉ domain                     |
-| `application`    | `domain` và `@shop/contracts`  |
-| `infrastructure` | Lớp trong, Drizzle, PostgreSQL |
-| `presentation`   | `application`, NestJS          |
+| Layer            | May know about                    |
+| ---------------- | --------------------------------- |
+| `domain`         | Only the domain                   |
+| `application`    | `domain` and `@shop/contracts`    |
+| `infrastructure` | Inner layers, Drizzle, PostgreSQL |
+| `presentation`   | `application`, NestJS             |
 
-Module này chỉ được gọi module khác qua lớp `application`.
+A module may call another module only through its `application` layer.
 
-`dependency-cruiser` kiểm tra các luật trên trong `pnpm lint`, nên vi phạm sẽ làm hỏng CI chứ không chờ người review phát hiện.
+`dependency-cruiser` checks these rules in `pnpm lint`, so breaking one fails CI instead of waiting for a reviewer to notice.
 
-## Đánh đổi
+## Trade-offs
 
-- Thêm vài file và một bước ánh xạ giữa domain với bảng dữ liệu.
-- Đổi lại, luật nghiệp vụ được test không cần database hay NestJS.
-- Không chọn microservices: chi phí vận hành và giao dịch phân tán không đáng ở quy mô này. Ranh giới module giữ sẵn đường tách sau này.
+- A few more files, and a mapping step between the domain and the tables.
+- In return, business rules are tested without a database or NestJS.
+- No microservices: running them and handling distributed transactions is not worth it at this size. The module boundaries keep that option open.

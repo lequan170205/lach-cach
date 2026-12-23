@@ -1,27 +1,27 @@
-# 8. Nhiều người cùng thao tác trên một dữ liệu
+# 8. Several people working on the same data
 
-## Bối cảnh
+## Context
 
-Hai nhân viên có thể mở cùng một đơn, hai quản trị viên có thể sửa cùng một sản phẩm, và khách vẫn mua hàng trong lúc nhân viên đếm kho. Người lưu sau không được xóa mất việc của người lưu trước mà không ai biết.
+Two staff members can open the same order, two admins can edit the same product, and customers keep buying while someone counts the stock. Whoever saves last must not silently undo the work of whoever saved first.
 
-## Quyết định
+## Decision
 
-Mỗi loại dữ liệu có cách riêng, vì hậu quả khi va chạm khác nhau.
+Each kind of data has its own answer, because a collision costs something different each time.
 
-| Dữ liệu   | Cách làm                                                              | Khi va chạm                                            |
-| --------- | --------------------------------------------------------------------- | ------------------------------------------------------ |
-| Đơn hàng  | Khóa dòng, rồi kiểm tra bước chuyển trạng thái có hợp lệ              | Người sau được báo và thấy trạng thái mới              |
-| Sản phẩm  | Form gửi kèm số phiên bản đã đọc, API từ chối nếu đã có phiên bản mới | Người sau được báo, tải lại rồi sửa tiếp               |
-| Tồn kho   | Gửi **chênh lệch** (+20, -3), không gửi con số cuối                   | Không va chạm: đơn bán trong lúc đếm kho vẫn được tính |
-| Hoàn tiền | Form gửi kèm số tiền đang thấy, API từ chối nếu số đó đã đổi          | Không thể hoàn hai lần hay hoàn theo con số cũ         |
+| Data     | How                                                                           | On a collision                                                |
+| -------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Orders   | Lock the row, then check that the step is still allowed                       | The second person is told and sees the new state              |
+| Products | The form sends the version it was opened with, and the API refuses an old one | The second person is told, reloads and goes on                |
+| Stock    | Send the **difference** (+20, -3), never the final number                     | None: orders placed during the count are still counted        |
+| Refunds  | The form sends the amount on the screen, and the API refuses if it changed    | Nobody can refund twice, or refund an amount that is outdated |
 
-**Giá mới tới khách ngay.** Trang sản phẩm được cache, và lưu sản phẩm sẽ xóa cache theo tag `products`. Giá trong giỏ luôn được API tính lại, nên khách không bao giờ bị tính theo giá trong cache (xem ADR 0005).
+**New prices reach customers at once.** Product pages are cached, and saving a product clears the cache by its `products` tag. The API always computes the prices of a cart, so nobody ever pays a cached price (ADR 0005).
 
-**Đơn hàng không đổi theo sản phẩm.** Tên, giá và phiên bản được chép vào đơn lúc đặt. Form sửa sản phẩm không cho đổi SKU của phiên bản đã lưu, vì tồn kho đếm theo SKU.
+**Orders do not change with products.** Name, price and variant are copied into the order when it is placed. The product form cannot change the SKU of a saved variant, because stock is counted by SKU.
 
-**Danh sách đơn phân trang bằng con trỏ** (thời điểm đặt và id của đơn cuối trang) thay vì số trang. Đơn mới tới liên tục, nên với số trang thì bấm sang trang 2 sẽ thấy lại đơn vừa xem. Cách này cũng nhanh như nhau ở trang đầu và trang thứ 1.000.
+**The order list pages with a cursor** (time and id of the last order on the page), not with page numbers. New orders keep coming in, and with page numbers page 2 would show orders that were just on page 1. A cursor is also as fast on page 1,000 as on the first.
 
-## Đánh đổi
+## Trade-offs
 
-- **Người lưu sau phải nhập lại** phần sửa của mình với sản phẩm. Gộp tự động từng ô phức tạp hơn nhiều so với tần suất hai người sửa cùng một sản phẩm.
-- **Doanh thu được tính trực tiếp từ bảng đơn hàng** mỗi lần mở trang. Đủ nhanh với lượng đơn của một shop nhỏ. Khi có hàng triệu đơn thì cần bảng tổng hợp theo ngày.
+- **On a product, whoever saves second has to type the change again.** Merging field by field is far more complex than two people editing one product deserves.
+- **Revenue is computed from the orders** whenever the page opens. That is fast enough for a small shop. Millions of orders would need a table of daily totals.

@@ -1,30 +1,30 @@
-# 7. Đăng nhập, phân quyền và nhật ký của nhân viên
+# 7. Staff sessions, permissions and the audit log
 
-## Bối cảnh
+## Context
 
-Trang quản trị đổi được giá, hủy được đơn và ghi nhận tiền đã hoàn. Cần biết ai đang thao tác, chặn được người không còn làm ở shop ngay lập tức, và tra lại được ai đã làm gì.
+The admin area can change prices, cancel orders and record refunds. The shop has to know who is acting, shut out someone who no longer works there at once, and be able to look up who did what.
 
-## Quyết định
+## Decision
 
-**Phiên đăng nhập nằm trong database, không dùng JWT.** Trình duyệt giữ một chuỗi ngẫu nhiên 12 giờ, database chỉ lưu SHA-256 của chuỗi đó nên lộ database cũng không đăng nhập được. Vai trò được đọc lại ở mỗi request, vì vậy khóa tài khoản có hiệu lực ngay. JWT chỉ có lợi khi muốn tránh một lần đọc database, còn ở đây request nào cũng đọc database.
+**Sessions live in the database, not in a JWT.** The browser holds a random string for 12 hours, and the database stores only its SHA-256, so a leaked database lets nobody in. The role is read again on every request, so disabling an account works immediately. A JWT pays off when it saves a database read, and here every request reads the database anyway.
 
-**API là nơi duy nhất quyết định quyền.** Route của nhân viên khai báo `@StaffOnly()` hoặc `@AdminOnly()`, một guard chung kiểm tra. Giao diện chỉ ẩn những gì API sẽ từ chối.
+**The API alone decides who may do what.** Staff routes declare `@StaffOnly()` or `@AdminOnly()`, and one guard checks them. The interface only hides what the API would refuse.
 
-**Token không bao giờ tới JavaScript của trình duyệt.** Web giữ nó trong cookie `httpOnly`, chỉ gửi cho đường dẫn `/quan-tri`, và server của Next.js gắn nó vào lời gọi API.
+**The token never reaches JavaScript in the browser.** The web server keeps it in an `httpOnly` cookie, sent only to paths under `/admin`, and attaches it to its calls to the API.
 
-**Không có lối vào nào ngoài email và mật khẩu.** Bản đầu tiên có nút cho khách vào thử trang quản trị. Nút đó đã bị gỡ, vì ai bấm cũng sửa được giá và hủy được đơn. Tài khoản mẫu chỉ được tạo khi có `DEMO_PASSWORD`, và cấu hình của server không truyền biến này. Trang của khách không dẫn tới trang quản trị, và không trang nào cho web khác nhúng vào khung.
+**There is no way in besides email and password.** The first version had a button that let visitors try the admin area. It is gone, because anyone could change prices and cancel orders with it. The sample accounts exist only when `DEMO_PASSWORD` is set, and the server configuration does not pass it on. The shop does not link to the admin area, and no other site can embed any page in a frame.
 
-**Mật khẩu băm bằng scrypt** có sẵn trong Node. Email không tồn tại vẫn phải chạy băm, để thời gian trả lời không tiết lộ email nào có thật. Mỗi email được thử 10 lần trong 15 phút. Lượt thử được ghi **trước** khi kiểm tra mật khẩu, nên gửi 100 lượt cùng lúc cũng chỉ được 10.
+**Passwords are hashed with scrypt**, which comes with Node. An unknown email still runs the hash, so response times do not reveal which emails exist. Each email gets 10 attempts in 15 minutes. An attempt is recorded **before** the password is checked, so 100 attempts at once are still only 10.
 
-**Nhật ký ghi chung transaction với thay đổi.** Không có thay đổi nào thiếu nhật ký và ngược lại. Một trigger của PostgreSQL từ chối sửa, xóa bảng này, kể cả khi code có lỗi. Tên người làm được chép vào dòng nhật ký, nên đổi tên sau đó không làm sai lịch sử.
+**The audit log shares a transaction with the change.** No change without an entry, and no entry without a change. A PostgreSQL trigger refuses to update or delete entries, even if the code has a bug. The name of the person is copied into the entry, so a later rename does not alter history.
 
-## Kiểm chứng
+## Verification
 
-Integration test gọi từng route quản trị khi chưa đăng nhập và với vai nhân viên, gửi nhiều lượt đăng nhập sai cùng lúc, và thử sửa nhật ký thẳng trong database. Bỏ guard ở một controller, cho nhân viên hoàn tiền, hay đếm lượt đăng nhập trước khi ghi lượt mới đều làm test đỏ.
+Integration tests call every admin route without a session and as staff, send many wrong passwords at once, and try to change the log directly in the database. Removing the guard from one controller, letting staff record refunds, or counting attempts before recording the new one each turns a test red.
 
-## Đánh đổi
+## Trade-offs
 
-- **Route quên khai báo quyền sẽ mở cho mọi người**, vì đa số route là của khách mua. Test ở trên là lưới an toàn cho việc này.
-- **Người lạ có thể cố tình nhập sai để khóa một email 15 phút.** Muốn tránh cần giới hạn theo địa chỉ IP ở phía trước API.
-- **Chưa có màn hình quản lý nhân viên** và chưa có xác thực hai bước. Tài khoản tạo và khóa bằng `pnpm staff`.
-- **Trigger không cản được người có toàn quyền trên database**, vì họ xóa được chính trigger đó.
+- **A route that forgets to declare a role is open to customers**, because most routes are for them. The test above is the safety net.
+- **A stranger can lock an email for 15 minutes by typing wrong passwords.** Avoiding that needs a limit per IP address in front of the API.
+- **There is no screen for managing staff** and no second factor yet. `pnpm staff` creates and disables accounts.
+- **The trigger does not stop someone with full access to the database**, who can remove the trigger itself.

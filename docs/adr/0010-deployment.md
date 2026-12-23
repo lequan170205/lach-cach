@@ -1,32 +1,32 @@
-# 10. Đưa lên mạng
+# 10. Deployment
 
-## Bối cảnh
+## Context
 
-Cửa hàng phải sống nhiều tháng mà không tốn tiền. Có sẵn một máy Mac chạy 24/7 ở nhà. Các gói database miễn phí đều có giới hạn khó chịu: tạm dừng khi ít dùng, giới hạn giờ chạy hoặc dung lượng. Người đọc code cũng phải chạy được cả cửa hàng trên máy mình mà không cần tài khoản nào.
+The shop has to stay online for months without costing money. There is a Mac at home that runs around the clock. Free database plans all have awkward limits: they pause when idle, or limit hours or storage. People who read the code should also be able to run the whole shop on their own machine without any account.
 
-## Quyết định
+## Decision
 
-**Web ở Vercel, API và database trên máy ở nhà.** Khách vào một địa chỉ cố định có CDN đứng trước. Dữ liệu và phần chạy liên tục nằm trên máy của mình, không bị giới hạn của gói miễn phí nào.
+**The web app runs on Vercel, the API and the database on the machine at home.** Visitors get a fixed address behind a CDN. The data and the part that runs all the time are on our own machine, free of the limits of any free plan.
 
-**Đường duy nhất vào máy ở nhà là một đường hầm.** Máy tự nối ra ngoài nên router không phải mở cổng nào. API chỉ nghe trên `127.0.0.1`, database không mở cổng nào cả.
+**A tunnel is the only way to the machine at home.** The machine connects outwards, so the router opens no port. The API listens only on `127.0.0.1`, and the database publishes no port at all.
 
-**API chỉ trả lời web server của mình.** Trước đây API nằm trong mạng riêng nên không cần tự bảo vệ. Giờ ai biết địa chỉ cũng gọi được, nên mỗi request phải kèm `API_KEY`. Trình duyệt không bao giờ thấy khóa này vì mọi lời gọi API đều đi từ server của Next.js. Route mới mặc định bị khóa. Hai ngoại lệ phải tự khai báo: `/health`, và `/bank-transfers` vốn đòi chữ ký của ngân hàng (ADR 0006). Khóa này chỉ chứng minh "đây là web server", còn nhân viên vẫn phải đăng nhập (ADR 0007).
+**The API answers only our own web server.** It used to be on a private network and did not have to protect itself. Now anyone who knows the address can call it, so every request needs the `API_KEY`. Browsers never see the key, because every call to the API comes from the Next.js server. New routes are closed by default. The two exceptions have to say so: `/health`, and `/bank-transfers`, which asks for the signature of the bank (ADR 0006). The key only proves "this is the web server". Staff still have to log in (ADR 0007).
 
-**Không có tác vụ nền.** Đơn quá hạn được xử lý ngay trước khi trả lời request, tối đa 5 giây một lần. Không có request thì cũng không có ai nhìn thấy số liệu cũ.
+**There are no background jobs.** Expired orders are handled right before a request is answered, at most once every 5 seconds. Without requests there is nobody to see outdated numbers.
 
-**Migration chạy một lần cho mỗi lần cập nhật**, trong một container riêng, trước khi API mới khởi động.
+**Migrations run once per update**, in a container of their own, before the new API starts.
 
-## Kiểm chứng
+## Verification
 
-- Một test đi qua mọi route của API mà không có khóa: tất cả trả về 403, trừ hai ngoại lệ ở trên. Test E2E cũng chạy với API đã khóa.
-- Mất điện rồi có lại (giả lập bằng cách tắt ngang Docker): mọi thứ tự chạy lại sau vài giây, dữ liệu còn nguyên. Khởi động lại riêng PostgreSQL thì API tự nối lại.
-- Thêm 80 ms cho mỗi lượt đi về giữa web và API: các trang vẫn hiện trong 0,05 đến 0,3 giây.
-- CI build cả hai image, chạy cả cửa hàng, rồi chạy riêng backend bằng cấu hình của server.
+- A test walks through every route of the API without the key: all of them answer 403, except the two above. The E2E tests also run against a closed API.
+- After a power cut (simulated by killing Docker), everything comes back within seconds with its data. After a restart of PostgreSQL alone, the API reconnects by itself.
+- With 80 ms added to every round trip between web and API, pages still appear in 0.05 to 0.3 seconds.
+- CI builds both images, runs the whole shop, then runs the backend alone with the server configuration.
 
-## Đánh đổi
+## Trade-offs
 
-- **Máy ở nhà tắt hoặc mất mạng thì cửa hàng ngừng hoạt động.** Khách thấy trang báo lỗi, chậm nhất sau 10 giây.
-- **Hai nửa được cập nhật riêng.** Vercel tự deploy khi có commit mới, còn backend thì cập nhật bằng tay. API vì vậy chỉ được thêm, không được đổi hay bỏ thứ mà bản web đang chạy còn dùng, và backend phải lên trước.
-- **Giá trên trang có thể cũ tối đa một phút** sau khi quản trị viên sửa, vì mỗi máy của Vercel giữ cache riêng. Khách không bao giờ trả giá cũ: API tính lại khi đặt hàng và báo nếu tổng tiền đã đổi.
-- **Cứ khoảng 5 giây có một request phải chờ thêm một transaction ngắn** để tìm đơn quá hạn.
-- **Chưa có sao lưu database.**
+- **If the machine at home is off or offline, the shop is down.** Visitors see an error page after 10 seconds at most.
+- **The two halves are updated separately.** Vercel deploys every new commit, the backend is updated by hand. The API may therefore only gain things and never change or drop what the running web app still uses, and the backend goes first.
+- **A price on a page can be up to a minute old** after an admin changes it, because each Vercel machine has its own cache. Nobody pays an old price: the API computes it again and says so if the total has changed.
+- **About every 5 seconds, one request waits for a short extra transaction** that looks for expired orders.
+- **The database has no backup yet.**

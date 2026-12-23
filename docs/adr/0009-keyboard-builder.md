@@ -1,33 +1,33 @@
-# 9. Keyboard Builder
+# 9. The keyboard builder
 
-## Bối cảnh
+## Context
 
-Khách chọn kit, switch và keycap, thấy ngay bàn phím hoàn chỉnh cùng tổng tiền. Mỗi lần chọn phải phản hồi tức thì. Linh kiện không hợp nhau phải bị chặn kèm lý do, và bộ đã ráp gửi được cho bạn bè.
+Customers choose a kit, switches and keycaps, and see the finished keyboard with its total price. Every choice has to respond instantly. Parts that do not fit must be blocked with a reason, and a build can be sent to a friend.
 
-## Quyết định
+## Decision
 
-**Link chính là bộ phím.** `/rap-phim?kit=…&switch=…&keycap=…` chứa SKU của ba món, không có bảng "bộ đã lưu" nào trong database. Nhờ vậy chia sẻ không cần tài khoản, tải lại trang không mất gì, và không có dữ liệu cũ phải dọn. Mỗi lựa chọn là một thẻ `<a>` thật nên trang vẫn dùng được khi script chưa tải xong.
+**The link is the build.** `/builder?kit=…&switch=…&keycap=…` holds the SKUs of the three parts, and there is no table of saved builds. Sharing therefore needs no account, reloading loses nothing, and no old data has to be cleaned up. Every choice is a real `<a>`, so the page works before its scripts have loaded.
 
-**Luật nằm trong hàm thuần, chạy trên trình duyệt.** `features/builder/build.ts` không biết gì về React hay mạng. Các luật:
+**The rules are pure functions that run in the browser.** `features/builder/build.ts` knows nothing about React or the network. The rules:
 
-- Kit 3 chân chỉ nhận switch 3 chân. Kit 5 chân nhận cả hai loại.
-- Bộ keycap phải có đủ phím cho layout của kit.
-- Kit quyết định. Đổi sang kit không hợp thì món kia được bỏ ra kèm lý do, nhưng vẫn nằm trong link, nên quay lại kit cũ là có lại.
+- A 3-pin kit takes only 3-pin switches. A 5-pin kit takes both.
+- The keycap set needs every key of the kit's layout.
+- The kit decides. After a change to a kit that does not fit, the other part is left out with a reason but stays in the link, so going back to the old kit brings it back.
 
-API không kiểm tra các luật này khi đặt hàng. Mua riêng một hộp switch 5 chân là đơn hợp lệ, vì khách có thể đã có sẵn kit ở nhà. Giá và tồn kho thì API vẫn luôn tính lại (ADR 0004, 0005).
+The API does not check these rules on an order. A box of 5-pin switches on its own is a valid order, because the customer may have a kit at home. Prices and stock are always checked by the API (ADR 0004, 0005).
 
-**Số switch lấy từ chính hình vẽ.** Số chiếc cần mua bằng số phím trong `layouts.ts`, nên hình và hóa đơn không thể lệch nhau.
+**The drawing gives the number of switches.** It is the number of keys in `layouts.ts`, so the picture and the bill cannot disagree.
 
-**Chọn hộp switch là bài toán cái túi.** 82 phím có thể mua 3 hộp 35, 2 hộp 70 hoặc 1 hộp 35 và 1 hộp 70. `boxes.ts` tìm cách rẻ nhất bằng quy hoạch động, trong giới hạn tồn kho. Chọn hộp có giá mỗi chiếc thấp nhất sẽ sai khi hộp đó thừa quá nhiều. Test so kết quả với cách thử mọi tổ hợp trên 300 trường hợp.
+**Choosing boxes of switches is a knapsack problem.** 82 keys can be 3 boxes of 35, 2 boxes of 70, or one of each. `boxes.ts` finds the cheapest combination in stock with dynamic programming. Taking the box with the lowest price per switch goes wrong when it leaves too many over. A test compares the result with trying every combination, on 300 cases.
 
-**Số chiếc mỗi hộp thuộc về phiên bản.** Trước đây con số này nằm ở sản phẩm, nên hộp 70 chiếc cũng bị ghi là 35. Migration 0006 chuyển nó sang phiên bản.
+**The size of a box belongs to the variant.** It used to belong to the product, so a box of 70 also said 35. Migration 0006 moved it.
 
-**Ảnh xem trước được vẽ ở server.** Link gửi qua chat hiện đúng bàn phím đó. Ảnh dùng lại component của trang, dựng thành PNG tại `/rap-phim/anh`. Bộ dựng ảnh không hiểu `color-mix()` của CSS, nên các sắc độ được tính sẵn bằng JavaScript (`art/colour.ts`) theo cùng công thức OKLab.
+**The server draws the preview picture.** A link sent in a chat shows that exact keyboard. The picture reuses the components of the page and becomes a PNG at `/builder/image`. The renderer does not know `color-mix()` from CSS, so the shades are computed in JavaScript (`art/colour.ts`) with the same OKLab formula.
 
-**Tiếng gõ được tổng hợp bằng Web Audio** từ chất liệu case, kiểu treo, loại switch và lực nhấn. Không có file âm thanh nào phải tải. Giao diện ghi rõ đây là mô phỏng.
+**Web Audio synthesizes the typing sound** from the case material, the mounting, the type of switch and its force. There are no sound files to load. The page says that it is a simulation.
 
-## Đánh đổi
+## Trade-offs
 
-- Trình duyệt tải toàn bộ linh kiện đang bán trong một lần. Hợp lý với vài trăm sản phẩm. Khi nhiều hơn thì cần lọc theo kit ở API.
-- Link cũ có thể chứa món đã ngừng bán. Trang báo số món không còn và giữ lại phần còn lại.
-- Tiếng gõ mô phỏng chỉ cho thấy khác biệt tương đối, không thay được bản thu thật.
+- The browser loads all parts on sale at once. That is fine for a few hundred products. More would need filtering by kit in the API.
+- An old link can name a part that is no longer sold. The page says how many are missing and keeps the rest.
+- The simulated sound shows only relative differences and does not replace a recording.

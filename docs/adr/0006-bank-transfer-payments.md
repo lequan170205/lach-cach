@@ -1,39 +1,39 @@
-# 6. Thanh toán bằng chuyển khoản
+# 6. Payment by bank transfer
 
-## Bối cảnh
+## Context
 
-Chuyển khoản khác với cổng thanh toán thẻ: shop không kiểm soát được người mua chuyển bao nhiêu, lúc nào và ghi nội dung gì. Ngân hàng chỉ báo lại sau khi tiền đã vào, có thể báo trùng hoặc báo chậm.
+A bank transfer is not like a card payment: the shop does not control how much the buyer sends, when, or with which message. The bank reports a transfer only after the money has arrived, and it may report late or more than once.
 
-## Quyết định
+## Decision
 
-**Đơn chuyển khoản giữ hàng 15 phút.** Tồn kho bị trừ ngay khi đặt, nên người đã đặt chắc chắn có hàng nếu trả đúng hạn. Hàng của đơn quá hạn được trả lại ngay trước khi API trả lời request tiếp theo, tối đa 5 giây một lần. Vì vậy ai xem đơn hay tồn kho cũng thấy đúng, mà không cần bộ đếm giờ chạy nền (lý do ở ADR 0010).
+**An order paid by transfer holds its goods for 15 minutes.** Stock is subtracted when the order is placed, so whoever pays in time gets the goods. The goods of expired orders go back right before the API answers its next request, at most once every 5 seconds. Whoever looks at an order or at the stock therefore sees the truth, without a background timer (ADR 0010 says why).
 
-**Tiền đã nhận luôn được ghi lại**, ở bất kỳ trạng thái nào của đơn. Phần tiền mà đơn không dùng tới là số cần hoàn, luôn được tính ra từ trạng thái, số đã nhận và số đã hoàn. Database có lưu một bản sao của kết quả này, chỉ để trang quản trị tìm nhanh các đơn cần hoàn: nó được ghi lại mỗi lần lưu đơn và không bao giờ được đọc ngược vào luật nghiệp vụ.
+**Money that arrived is always recorded**, whatever the state of the order. The part that the order does not use is due for a refund, and it is always computed from the state, the amount received and the amount refunded. The database keeps a copy of the result only so that staff can find orders with a refund due. The copy is rewritten whenever the order is saved, and the business rules never read it.
 
-| Tình huống                    | Kết quả                                            |
-| ----------------------------- | -------------------------------------------------- |
-| Chuyển thiếu                  | Vẫn chờ, mã QR mới chỉ đòi phần còn lại            |
-| Chuyển thừa                   | Xác nhận đơn, ghi nhận phần thừa cần hoàn          |
-| Đến muộn, hàng vẫn còn        | Khôi phục đơn và trừ kho lại                       |
-| Đến muộn, đã có người mua mất | Đơn vẫn hết hạn, ghi nhận toàn bộ số tiền cần hoàn |
-| Đơn đã hủy                    | Ghi nhận toàn bộ số tiền cần hoàn                  |
-| Nội dung không khớp đơn nào   | Lưu trong sổ giao dịch, chờ người kiểm tra         |
+| Situation                           | Result                                                    |
+| ----------------------------------- | --------------------------------------------------------- |
+| Too little                          | Keeps waiting, and a new QR code asks only for the rest   |
+| Too much                            | Confirms the order and records the excess as a refund due |
+| Late, and the goods are still there | Brings the order back and subtracts the stock again       |
+| Late, and the goods are gone        | The order stays expired, and all the money is due back    |
+| The order was cancelled             | All the money is due back                                 |
+| The message matches no order        | Stays in the ledger for a person to look at               |
 
-**Mỗi giao dịch chỉ tính một lần.** Mã giao dịch của ngân hàng là khóa chính của bảng `bank_transfers`. Ghi sổ và cộng tiền vào đơn nằm chung một transaction: nếu server chết giữa chừng thì cả hai đều chưa xảy ra, và lần báo lại của ngân hàng sẽ được xử lý như mới.
+**A transfer counts once.** The transaction number of the bank is the primary key of `bank_transfers`. The ledger entry and the payment of the order share a transaction: if the server dies in between, neither has happened, and the next report of the bank is handled as new.
 
-**Webhook phải có chữ ký** HMAC-SHA256 trên thời điểm gửi và đúng các byte của nội dung. Yêu cầu cũ quá 5 phút bị từ chối, nên không thể ghi lại rồi gửi lại sau đó.
+**The webhook needs a signature**, HMAC-SHA256 over the time of sending and the exact bytes of the body. Requests older than 5 minutes are refused, so a recorded one cannot be sent again later.
 
-**Tiền đến và hết hạn không giẫm lên nhau** vì cả hai đều khóa dòng đơn hàng trước khi đổi trạng thái. Bước tìm đơn quá hạn dùng `FOR UPDATE SKIP LOCKED` nên chạy được trên nhiều server cùng lúc.
+**Payment and expiry do not step on each other**, because both lock the order row before changing its state. The search for expired orders uses `FOR UPDATE SKIP LOCKED`, so it can run on several servers at once.
 
-**Ngân hàng giả lập không có lối tắt.** Nó ký và gửi webhook qua HTTP như một bên thứ ba, nên bản demo chạy đúng đoạn code sẽ chạy thật. Khi cấu hình tài khoản thật, ngân hàng giả lập trả về 404.
+**The simulated bank takes no shortcut.** It signs and sends its webhook over HTTP like any third party, so the demo runs the code that a real bank would use. Once a real account is configured, the simulated bank answers 404.
 
-## Kiểm chứng
+## Verification
 
-Integration test gửi một giao dịch 20 lần cùng lúc, gửi 10 khoản nhỏ cùng lúc, chạy 5 lượt trả hàng quá hạn song song, và cho tiền đến đúng lúc đơn hết hạn. Bốn thay đổi sau đều làm test đỏ: bỏ kiểm tra trùng, bỏ khóa đơn khi nhận tiền, bỏ khóa khi hết hạn, và bỏ savepoint khi trừ kho lại không thành.
+Integration tests report one transfer 20 times at once, send 10 small transfers at once, run 5 expiry rounds in parallel, and let the money arrive at the very moment the order expires. Each of these four changes turns a test red: no duplicate check, no lock when money arrives, no lock when an order expires, and no savepoint when the stock cannot be subtracted again.
 
-## Đánh đổi
+## Trade-offs
 
-- **Hàng bị giữ tối đa 15 phút bởi người không trả tiền.** Hiện chưa giới hạn số đơn chờ thanh toán của một người.
-- **Hoàn tiền làm bằng tay.** Webhook báo có không cho phép chuyển tiền đi, nên hệ thống chỉ tính số cần hoàn và ghi lại mã giao dịch sau khi quản trị viên đã chuyển.
-- **Trang đơn hàng hỏi lại server mỗi 3 giây** thay vì dùng WebSocket: đơn giản hơn và đủ nhanh cho việc chờ chuyển khoản.
-- **Định dạng webhook là của riêng dự án.** Nối với một dịch vụ báo có thật cần viết thêm phần chuyển đổi định dạng và cách ký của họ.
+- **Someone who never pays can hold goods for up to 15 minutes.** There is no limit yet on unpaid orders per person.
+- **Refunds are made by hand.** A payment report cannot send money, so the system only computes what is due and records the transaction number once an admin has sent it.
+- **The order page asks the server every 3 seconds** instead of using a WebSocket: simpler, and fast enough for a bank transfer.
+- **The webhook format is the project's own.** A real reporting service needs an adapter for its format and signature.

@@ -1,17 +1,17 @@
-# 3. Vẽ sản phẩm bằng SVG từ dữ liệu
+# 3. Draw the products from data, as SVG
 
-## Bối cảnh
+## Context
 
-Sản phẩm là hư cấu nên không có ảnh thật, và ảnh của hãng khác thì vướng bản quyền. Keyboard Builder (ADR 0009) cần ghép kit, switch và keycap bất kỳ thành một hình.
+The products are fictional, so there are no photos of them, and photos of other brands are protected by copyright. The keyboard builder (ADR 0009) has to combine any kit, switch and keycaps into one picture.
 
-## Quyết định
+## Decision
 
-Mỗi phiên bản lưu ba màu, mỗi kit lưu layout. Frontend vẽ sản phẩm từ các dữ liệu đó. Vị trí phím nằm trong `layouts.ts`, tính theo đơn vị phím.
+Each variant stores three colours and each kit stores its layout. The frontend draws the product from that. The positions of the keys are in `layouts.ts`, in key units.
 
-Có hai góc nhìn từ cùng dữ liệu đó. Hình nhìn thẳng (`keyboard-art.tsx`) dùng khi khách gõ thử hoặc ráp phím. Hình nhìn nghiêng (`solids.tsx`, phép chiếu nằm trong `isometric.ts`) dùng để trưng sản phẩm. Màu nền sau mỗi sản phẩm cũng tính từ dữ liệu, trong `mat.ts`.
+The same data gives two views. The front view (`keyboard-art.tsx`) is for typing and building. The angled view (`solids.tsx`, with its projection in `isometric.ts`) is for showing products. The colour behind each product is computed from the same data, in `mat.ts`.
 
-## Đánh đổi
+## Trade-offs
 
-- Không trưng được chất liệu và ánh sáng như ảnh chụp.
-- Bù lại, thêm màu mới không cần thêm ảnh, và Builder dùng lại đúng các component này.
-- SVG nằm trong HTML nên làm trang nặng hơn: trang danh sách 12 sản phẩm khoảng 80 KB sau khi nén. Để giữ mức đó, các hình giống nhau chỉ vẽ một lần rồi dùng lại, và component vẽ là client component. Nếu không, React gửi mỗi hình hai lần, một lần trong HTML và một lần trong dữ liệu đi kèm.
+- It cannot show materials and light the way a photo does.
+- In return, a new colour needs no new picture, and the builder reuses these exact components.
+- SVG inside the HTML makes pages heavier: a list of 12 products is about 80 KB compressed. To stay there, identical shapes are drawn once and reused, and the drawing components are client components. Otherwise React would send each picture twice, once as HTML and once in the data next to it.

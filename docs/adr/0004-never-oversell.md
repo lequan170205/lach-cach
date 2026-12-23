@@ -1,37 +1,37 @@
-# 4. Không bán quá tồn kho
+# 4. Never sell more than there is
 
-## Bối cảnh
+## Context
 
-Nhiều người có thể đặt cùng một sản phẩm cuối cùng trong cùng một khoảnh khắc. Đọc số tồn rồi mới trừ thì hai người cùng đọc thấy "còn 1" và cùng mua được.
+Many people can order the last item at the same moment. If the code reads the stock first and subtracts later, two of them both read "1 left" and both get it.
 
-## Quyết định
+## Decision
 
-Kiểm tra và trừ trong **một câu lệnh**:
+Check and subtract in **one statement**:
 
 ```sql
 UPDATE stock_items SET available = available - $n
 WHERE sku = $sku AND available >= $n
 ```
 
-PostgreSQL khóa dòng đó, người đến sau chờ rồi kiểm tra lại trên số còn lại. Không dòng nào bị sửa nghĩa là hết hàng.
+PostgreSQL locks the row. Whoever comes second waits, then checks again against what is left. No updated row means sold out.
 
-Đi kèm:
+Along with it:
 
-- **Đơn và tồn kho nằm chung một transaction.** Thiếu một món thì không món nào bị trừ và không có đơn nào được tạo.
-- **Khóa theo thứ tự SKU.** Hai giỏ hàng chứa cùng hai món theo thứ tự ngược nhau sẽ không chờ lẫn nhau mãi mãi.
-- **`CHECK (available >= 0)`** ở database, phòng khi code sai.
-- **Hủy đơn khóa dòng đơn hàng** bằng `FOR UPDATE`, nên hai lần hủy cùng lúc chỉ trả hàng về kho một lần.
+- **The order and the stock share a transaction.** If one item is missing, nothing is subtracted and no order exists.
+- **Rows are locked in SKU order.** Two carts with the same two items in opposite order can never wait for each other forever.
+- **`CHECK (available >= 0)`** in the database, in case the code is wrong.
+- **Cancelling locks the order row** with `FOR UPDATE`, so cancelling twice at once returns the stock only once.
 
-## Kiểm chứng
+## Verification
 
-Integration test chạy các request đồng thời để kiểm tra ba cơ chế: trừ trong một câu lệnh, thứ tự khóa và `FOR UPDATE`. Gỡ bỏ bất kỳ cơ chế nào trong số này đều làm test đỏ. Ràng buộc `CHECK` là lớp dự phòng, chưa có test riêng.
+Integration tests run requests at the same time against three of these mechanisms: the single statement, the lock order and `FOR UPDATE`. Removing any one of them turns a test red. The `CHECK` constraint is a safety net without a test of its own.
 
-## Đã cân nhắc
+## Considered
 
-- **Khóa bằng Redis:** thêm một hệ thống phải vận hành, mà database vẫn phải là nơi quyết định cuối cùng.
-- **Optimistic locking với cột version:** khi nhiều người tranh một món, phần lớn sẽ phải thử lại dù hàng vẫn còn.
-- **Mức cô lập SERIALIZABLE:** đúng, nhưng mọi nơi ghi đều phải biết thử lại.
+- **Locks in Redis:** one more system to run, while the database still has to have the last word.
+- **Optimistic locking with a version column:** when many people want one item, most have to retry although there is stock left.
+- **SERIALIZABLE isolation:** correct, but every write would have to know how to retry.
 
-## Đánh đổi
+## Trade-offs
 
-Người mua cùng một món phải xếp hàng ở dòng đó. Transaction chỉ gồm vài câu lệnh nên thời gian giữ khóa ngắn.
+Buyers of the same item queue at that row. The transaction is a few statements long, so the lock is short.

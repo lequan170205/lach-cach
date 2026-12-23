@@ -1,5 +1,5 @@
 # The backend on a server of your own, for a web server elsewhere.
-# Reads its secrets from .env next to this file. See "Đưa lên mạng" in README.md.
+# Reads its secrets from .env next to this file. See docs/deployment.md.
 name: lach-cach-server
 
 x-defaults: &defaults

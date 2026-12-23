@@ -110,6 +110,11 @@ test('fits a narrow phone', async ({ page }) => {
     '/rap-phim?kit=DEMTKL-MIDNIGHT&switch=MOCNAU-35&keycap=CHONOI-CHERRY',
     '/gio-hang',
     '/dat-hang',
+    '/tra-cuu-don',
+    '/giao-hang',
+    '/doi-tra',
+    '/bao-hanh',
+    '/lien-he',
   ]) {
     await page.goto(path, { waitUntil: 'networkidle' });
     await expectNoSidewaysScroll(page);

@@ -4,7 +4,7 @@ import { Suspense, type ReactNode } from 'react';
 import { CartLink } from '@/features/cart/components/cart-link';
 import { KeycapWord } from '@/features/catalog/art/keycap-word';
 import { showcase } from '@/features/catalog/art/showcase';
-import { shopTerms } from '@/shared/shop-terms';
+import { shopTerms, supportPages } from '@/shared/shop-terms';
 import { MainNav, NavLinks } from './main-nav';
 
 /** What customers see around every page. The admin pages have their own. */
@@ -60,7 +60,7 @@ export function ShopShell({ children }: { children: ReactNode }) {
   );
 }
 
-const footerLinks = [
+const shopPages = [
   { href: '/san-pham?kind=keyboard-kit', label: 'Kit bàn phím' },
   { href: '/san-pham?kind=switch', label: 'Switch' },
   { href: '/san-pham?kind=keycap-set', label: 'Keycap' },
@@ -71,44 +71,52 @@ const footerLinks = [
 function Footer() {
   return (
     <footer className="page mt-28 bg-ink pt-14 pb-10 text-tile [&_:focus-visible]:outline-tile">
-      <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[1.25fr_1fr]">
-        <KeycapWord
-          word="LÁCH CÁCH"
-          colours={{
-            ...showcase.keycaps,
-            detail: showcase.body.accent,
-          }}
-          className="w-full max-w-xl"
-        />
-        <div className="grid gap-10 sm:grid-cols-[1fr_1.5fr]">
-          <nav aria-label="Mua hàng">
-            <h2 className="font-semibold">Mua hàng</h2>
-            <ul className="mt-2">
-              {footerLinks.map(({ href, label }) => (
-                <li key={href}>
-                  <Link
-                    href={href}
-                    className="inline-block py-1.5 text-tile/80 underline-offset-4 hover:text-white hover:underline"
-                  >
-                    {label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-          <section>
-            <h2 className="font-semibold">Giao hàng và thanh toán</h2>
-            <ul className="mt-3.5 space-y-3 text-tile/80">
-              {shopTerms.map((term) => (
-                <li key={term}>{term}</li>
-              ))}
-            </ul>
-          </section>
-        </div>
+      <KeycapWord
+        word="LÁCH CÁCH"
+        colours={{ ...showcase.keycaps, detail: showcase.body.accent }}
+        className="w-full max-w-lg"
+      />
+      <div className="mt-12 grid grid-cols-2 gap-x-8 gap-y-10 lg:grid-cols-[1fr_1fr_2fr]">
+        <FooterLinks title="Mua hàng" pages={shopPages} />
+        <FooterLinks title="Hỗ trợ" pages={supportPages} />
+        <section className="col-span-2 lg:col-span-1">
+          <h2 className="font-semibold">Giao hàng và thanh toán</h2>
+          <ul className="mt-3.5 space-y-3 text-tile/80">
+            {shopTerms.map((term) => (
+              <li key={term}>{term}</li>
+            ))}
+          </ul>
+        </section>
       </div>
       <p className="mt-14 border-t border-tile/20 pt-6 text-sm text-tile/70">
         Lách Cách là dự án cá nhân. Thương hiệu và sản phẩm ở đây đều là hư cấu.
       </p>
     </footer>
+  );
+}
+
+function FooterLinks({
+  title,
+  pages,
+}: {
+  title: string;
+  pages: { href: string; label: string }[];
+}) {
+  return (
+    <nav aria-label={title}>
+      <h2 className="font-semibold">{title}</h2>
+      <ul className="mt-2">
+        {pages.map(({ href, label }) => (
+          <li key={href}>
+            <Link
+              href={href}
+              className="inline-block py-1.5 text-tile/80 underline-offset-4 hover:text-white hover:underline"
+            >
+              {label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }

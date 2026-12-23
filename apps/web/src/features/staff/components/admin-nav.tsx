@@ -8,6 +8,7 @@ const pages: { href: string; label: string; role?: StaffRole }[] = [
   { href: '/quan-tri', label: 'Tổng quan' },
   { href: '/quan-tri/don-hang', label: 'Đơn hàng' },
   { href: '/quan-tri/san-pham', label: 'Sản phẩm' },
+  { href: '/quan-tri/tin-nhan', label: 'Tin nhắn' },
   { href: '/quan-tri/nhat-ky', label: 'Nhật ký', role: 'admin' },
 ];
 
@@ -15,7 +16,7 @@ export function AdminNav({ role }: { role: StaffRole }) {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Quản trị" className="-mx-2.5 flex sm:gap-1">
+    <nav aria-label="Quản trị" className="-mx-2.5 flex flex-wrap sm:gap-1">
       {pages
         .filter((page) => !page.role || page.role === role)
         .map(({ href, label }) => {

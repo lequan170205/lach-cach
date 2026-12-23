@@ -18,6 +18,19 @@ export const metadata: Metadata = {
   },
   description:
     'Kit, switch và keycap để tự ráp một chiếc bàn phím cơ đúng ý bạn.',
+  // Titles and descriptions are taken from the page itself.
+  openGraph: {
+    type: 'website',
+    siteName: 'Lách Cách',
+    locale: 'vi_VN',
+    images: {
+      url: '/rap-phim/anh',
+      width: 1200,
+      height: 630,
+      alt: 'Một chiếc bàn phím cơ trên tấm lót bàn',
+    },
+  },
+  twitter: { card: 'summary_large_image' },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

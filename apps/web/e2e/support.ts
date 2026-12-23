@@ -1,6 +1,7 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import type { StaffRole } from '@shop/contracts';
 import pg from 'pg';
-import { API_KEY } from './credentials';
+import { API_KEY, DEMO_PASSWORD, EMAILS } from './credentials';
 
 const API_URL = `http://localhost:${process.env.E2E_API_PORT ?? 4100}`;
 
@@ -59,4 +60,28 @@ export async function fillContact(page: Page) {
 export async function expectNoSidewaysScroll(page: Page) {
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(page.viewportSize()!.width);
+}
+
+export const heading = (page: Page, name: string | RegExp) =>
+  page.getByRole('heading', { level: 1, name });
+
+export async function logIn(page: Page, email: string, password: string) {
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Mật khẩu').fill(password);
+  await page.getByRole('button', { name: 'Đăng nhập' }).click();
+}
+
+export async function enterAs(page: Page, role: StaffRole) {
+  await page.goto('/quan-tri/dang-nhap');
+  await logIn(page, EMAILS[role], DEMO_PASSWORD);
+  await expect(heading(page, 'Tổng quan')).toBeVisible();
+}
+
+/** The buyer stays on the order page. @returns the code of the order. */
+export async function placeOrder(buyer: Page, payment: 'QR' | 'tiền mặt') {
+  await addToCart(buyer, 'nhip-do');
+  await checkOut(buyer, payment);
+  const title = heading(buyer, /LC-[0-9A-Z]{8}/);
+  await expect(title).toBeVisible();
+  return /LC-[0-9A-Z]{8}/.exec(await title.innerText())![0];
 }

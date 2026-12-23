@@ -40,6 +40,7 @@ apps/
       payment/            Mã VietQR, webhook của ngân hàng, ngân hàng giả lập
       identity/           Tài khoản nhân viên, đăng nhập và phân quyền
       audit/              Nhật ký thao tác
+      support/            Tin nhắn của khách
     Mỗi module gồm:
       domain/             Luật nghiệp vụ, không biết gì về framework
       application/        Use case và port
@@ -47,7 +48,7 @@ apps/
       presentation/       Controller
   web/                    Next.js
     src/features/         Mỗi mảng gồm lời gọi API, server action và component
-    e2e/                  Test ráp phím, mua hàng, thanh toán và quản trị trên trình duyệt
+    e2e/                  Test ráp phím, mua hàng, thanh toán, hỗ trợ và quản trị trên trình duyệt
 packages/
   contracts/              Schema Zod dùng chung cho API và web
 docs/adr/                 Lý do của các quyết định kiến trúc
@@ -97,6 +98,12 @@ Khi chưa cấu hình tài khoản thật, trang đơn hàng có một **ngân h
 
 Cách xử lý tiền đến muộn, chuyển thừa và thông báo trùng nằm ở [ADR 0006](docs/adr/0006-bank-transfer-payments.md), test ở [`payment.integration-spec.ts`](apps/api/test/payment.integration-spec.ts).
 
+## Hỗ trợ khách
+
+Khách không cần tài khoản. Ai lạc mất trang đơn hàng thì mở lại bằng mã đơn và số điện thoại, còn câu hỏi gửi từ trang Liên hệ vào thẳng mục Tin nhắn của trang quản trị. Lý do nằm ở [ADR 0011](docs/adr/0011-orders-without-accounts.md), test ở [`help.e2e.ts`](apps/web/e2e/help.e2e.ts).
+
+Thời gian giao hàng, số ngày đổi trả và số tháng bảo hành nằm ở [`shop-terms.ts`](apps/web/src/shared/shop-terms.ts).
+
 ## Trang quản trị
 
 Mở http://localhost:3000/quan-tri. Trên máy của bạn, dữ liệu mẫu có sẵn khoảng 600 đơn hàng trong 180 ngày gần nhất và hai tài khoản với mật khẩu `ban-phim-demo`: `admin@lachcach.example` và `nhanvien@lachcach.example`. Hai tài khoản này không có trên shop đang chạy thật.
@@ -105,6 +112,7 @@ Mở http://localhost:3000/quan-tri. Trên máy của bạn, dữ liệu mẫu c
 | --------------------------------- | :-------: | :-----------: |
 | Giao, nhận lại, hủy đơn           |     ✓     |       ✓       |
 | Xem và chỉnh tồn kho              |     ✓     |       ✓       |
+| Trả lời tin nhắn của khách        |     ✓     |       ✓       |
 | Ghi nhận hoàn tiền                |           |       ✓       |
 | Thêm, sửa sản phẩm và giá         |           |       ✓       |
 | Xem doanh thu và nhật ký thao tác |           |       ✓       |
@@ -161,5 +169,7 @@ docker compose -f compose.server.yaml up -d --build --wait
 - [x] Chuyển khoản VietQR, giữ hàng có thời hạn
 - [x] Trang quản trị: đơn hàng, tồn kho, sản phẩm, doanh thu, phân quyền, nhật ký
 - [x] Keyboard Builder: kiểm tra độ tương thích, tính hộp switch, chia sẻ bằng link, tiếng gõ mô phỏng
+- [x] Tra cứu đơn, liên hệ, chính sách giao hàng, đổi trả và bảo hành
+- [x] Ảnh xem trước khi chia sẻ link, dữ liệu cho công cụ tìm kiếm
 - [x] Đóng gói bằng Docker, cấu hình Vercel
 - [x] Shop chạy trên mạng: [lach-cach.vercel.app](https://lach-cach.vercel.app)

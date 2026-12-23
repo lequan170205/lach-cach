@@ -156,6 +156,9 @@ function headline(order: Order): ReactNode {
   }
 }
 
+const COME_BACK =
+  'Muốn xem lại hoặc hủy đơn, vào mục Tra cứu đơn ở cuối trang rồi nhập mã đơn và số điện thoại.';
+
 function explanation(order: Order): string {
   switch (order.status) {
     case 'awaiting-payment':
@@ -164,8 +167,8 @@ function explanation(order: Order): string {
         : 'Quét mã bằng ứng dụng ngân hàng. Trang này tự cập nhật khi tiền tới.';
     case 'placed':
       return order.paymentMethod === 'cod'
-        ? `Chuẩn bị ${formatVnd(order.totalVnd)} tiền mặt khi nhận hàng. Lưu lại địa chỉ trang này để xem hoặc hủy đơn.`
-        : 'Shop đang chuẩn bị hàng. Lưu lại địa chỉ trang này để xem hoặc hủy đơn.';
+        ? `Chuẩn bị ${formatVnd(order.totalVnd)} tiền mặt khi nhận hàng. ${COME_BACK}`
+        : `Shop đang chuẩn bị hàng. ${COME_BACK}`;
     case 'shipping':
       return order.paymentMethod === 'cod'
         ? `Chuẩn bị ${formatVnd(order.totalVnd)} tiền mặt để trả khi nhận hàng.`

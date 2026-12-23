@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import type { Part, ProductKind } from '@shop/contracts';
 import Link from 'next/link';
 import { connection } from 'next/server';
@@ -19,6 +20,9 @@ import {
 } from '@/features/catalog/components/product-card';
 import { TypingKeyboard } from '@/features/catalog/components/typing-keyboard';
 import { formatVnd } from '@/shared/format';
+
+// Links to the shop carry tracking codes that do not make it another page.
+export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 export default function HomePage() {
   return (

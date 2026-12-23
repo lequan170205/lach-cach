@@ -2,7 +2,7 @@
 
 // For the same reason as `product-art.tsx`.
 import type { Appearance, Layout } from '@shop/contracts';
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { project } from './isometric';
 import { keyboardLayouts } from './layouts';
 import {
@@ -71,7 +71,7 @@ export function ExplodedArt({
         })}
       </Floating>
       <Floating storey={2} height={0.55}>
-        <Keycaps keys={keys} colours={keycaps} />
+        <Keycaps id={useId()} keys={keys} colours={keycaps} />
       </Floating>
     </svg>
   );

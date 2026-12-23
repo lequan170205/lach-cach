@@ -32,6 +32,7 @@ Chỉ dùng kiểu phím cho việc cần bấm. Bộ lọc, sắp xếp và đi
 - `.page` giữ một cột nội dung rộng tối đa 76rem. `.bleed` trải hết chiều ngang nhưng chữ vẫn thẳng hàng với phần còn lại của trang.
 - Nhóm thông tin bằng khoảng trống và đường kẻ `ink` 2px. Không lồng thẻ trong thẻ.
 - Trang chủ và trang sản phẩm được phép rực rỡ. Trang ráp, giỏ hàng và đặt hàng phải tiết chế để khách tập trung.
+- Trang hỗ trợ chỉ có chữ. Câu đầu tiên trả lời luôn điều khách hỏi, chi tiết nằm bên dưới.
 - Trang quản trị dùng chung màu và nút, nhưng không có tấm lót lớn.
 
 ## Chuyển động

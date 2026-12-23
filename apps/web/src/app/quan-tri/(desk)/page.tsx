@@ -5,6 +5,7 @@ import { countOrders } from '@/features/order-desk/api';
 import { getLowStock } from '@/features/product-desk/api';
 import { SalesOverview } from '@/features/sales/components/sales-overview';
 import { getStaff } from '@/features/staff/session';
+import { listMessages } from '@/features/support/api';
 import { LoadingBlock } from '@/shared/loading-block';
 import { parseParams, toQuery } from '@/shared/search-params';
 
@@ -41,7 +42,11 @@ async function Overview({ searchParams }: Props) {
 }
 
 async function ToDo() {
-  const [counts, lowStock] = await Promise.all([countOrders(), getLowStock()]);
+  const [counts, inbox, lowStock] = await Promise.all([
+    countOrders(),
+    listMessages({ filter: 'open' }),
+    getLowStock(),
+  ]);
   const tasks = [
     {
       label: 'Đơn chờ giao',
@@ -57,6 +62,11 @@ async function ToDo() {
       label: 'Đơn cần hoàn tiền',
       count: counts.refundsDue,
       href: '/quan-tri/don-hang?refund=due',
+    },
+    {
+      label: 'Tin nhắn chờ trả lời',
+      count: inbox.open,
+      href: '/quan-tri/tin-nhan',
     },
   ];
 

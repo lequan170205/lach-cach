@@ -2,6 +2,7 @@
 
 import {
   contactSchema,
+  findOrderSchema,
   keyReusedDetailsSchema,
   type PaymentMethod,
 } from '@shop/contracts';
@@ -117,4 +118,32 @@ export async function cancelOrder(id: string): Promise<void> {
     if (!(error instanceof ApiError && error.status === 409)) throw error;
   }
   refresh();
+}
+
+export interface LookupState {
+  code: string;
+  phone: string;
+  error?: string;
+}
+
+export async function lookUpOrder(
+  _previous: LookupState,
+  form: FormData,
+): Promise<LookupState> {
+  const typed = {
+    code: String(form.get('code') ?? ''),
+    phone: String(form.get('phone') ?? ''),
+  };
+  const wanted = findOrderSchema.safeParse(typed);
+  const order = wanted.success
+    ? await orderingApi.findOrder(wanted.data)
+    : null;
+  if (!order) {
+    return {
+      ...typed,
+      error:
+        'Không có đơn nào khớp với mã và số điện thoại này. Mã đơn gồm 8 ký tự sau chữ LC, số điện thoại là số bạn đã ghi khi đặt.',
+    };
+  }
+  redirect(`/don-hang/${order.id}`);
 }

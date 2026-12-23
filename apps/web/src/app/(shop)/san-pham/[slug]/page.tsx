@@ -14,6 +14,7 @@ import {
 import { VariantPicker } from '@/features/catalog/components/variant-picker';
 import { kindLabels, specRows } from '@/features/catalog/labels';
 import { shopTerms } from '@/shared/shop-terms';
+import { SITE_URL } from '@/shared/site-url';
 
 const buildWithLabels = {
   'keyboard-kit': 'Ráp bàn phím với kit này',
@@ -31,6 +32,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: product.name,
     description: product.description,
     alternates: { canonical: `/san-pham/${product.slug}` },
+    openGraph: {
+      siteName: 'Lách Cách',
+      locale: 'vi_VN',
+      images: {
+        url: `/san-pham/${product.slug}/anh`,
+        width: 1200,
+        height: 630,
+        alt: product.name,
+      },
+    },
   };
 }
 
@@ -162,10 +173,14 @@ function structuredData(product: ProductDetail): string {
     '@type': 'Product',
     name: product.name,
     description: product.description,
+    image: `${SITE_URL}/san-pham/${product.slug}/anh`,
     brand: { '@type': 'Brand', name: product.brand },
     offers: product.variants.map((variant) => ({
       '@type': 'Offer',
       sku: variant.sku,
+      name: variant.name,
+      url: `${SITE_URL}/san-pham/${product.slug}`,
+      itemCondition: 'https://schema.org/NewCondition',
       price: variant.priceVnd,
       priceCurrency: 'VND',
     })),

@@ -1,46 +1,24 @@
 import type { StaffRole } from '@shop/contracts';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { DEMO_PASSWORD, EMAILS } from './credentials';
+import { EMAILS } from './credentials';
 import {
-  addToCart,
-  checkOut,
   db,
+  enterAs,
   expectNoSidewaysScroll,
+  heading,
+  logIn,
+  placeOrder,
   setStock,
   stockOf,
   transfer,
 } from './support';
 
 const SKU = 'NHIPDO-35';
-const heading = (page: Page, name: string | RegExp) =>
-  page.getByRole('heading', { level: 1, name });
-
-async function logIn(page: Page, email: string, password: string) {
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Mật khẩu').fill(password);
-  await page.getByRole('button', { name: 'Đăng nhập' }).click();
-}
-
-async function enterAs(page: Page, role: StaffRole) {
-  await page.goto('/quan-tri/dang-nhap');
-  await logIn(page, EMAILS[role], DEMO_PASSWORD);
-  await expect(heading(page, 'Tổng quan')).toBeVisible();
-}
-
 /** Someone else, with a browser of their own. */
 async function newPerson(browser: Browser, role: StaffRole): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
   await enterAs(page, role);
   return page;
-}
-
-/** The buyer stays on the order page. @returns the code of the order. */
-async function placeOrder(buyer: Page, payment: 'QR' | 'tiền mặt') {
-  await addToCart(buyer, 'nhip-do');
-  await checkOut(buyer, payment);
-  const title = heading(buyer, /LC-[0-9A-Z]{8}/);
-  await expect(title).toBeVisible();
-  return /LC-[0-9A-Z]{8}/.exec(await title.innerText())![0];
 }
 
 async function openOrder(page: Page, code: string) {

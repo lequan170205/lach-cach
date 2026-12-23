@@ -1,5 +1,4 @@
 import type { Appearance, Layout } from '@shop/contracts';
-import { useId } from 'react';
 import { darken, legendOn, lighten } from './colour';
 import { boxFaces, flatAt, project, roundedBox, type Box } from './isometric';
 import { keyboardLayouts, type Key } from './layouts';
@@ -183,13 +182,18 @@ export function SmallSwitch({ colours }: { colours: Appearance }) {
 
 /** Keycaps, the far ones first, so that near ones cover them. */
 export function Keycaps({
+  id,
   keys,
   colours,
+  blank,
 }: {
+  /** Different for every drawing on a page. */
+  id: string;
   keys: Key[];
   colours: Appearance;
+  /** Leaves out the legends. */
+  blank?: boolean;
 }) {
-  const id = useId();
   const shapeOf = (key: Key) =>
     [id, colours[keycapRole(key)].slice(1), key.width * 100].join('-');
   const shapes = new Map(keys.map((key) => [shapeOf(key), key]));
@@ -222,7 +226,7 @@ export function Keycaps({
                 x={x.toFixed(1)}
                 y={y.toFixed(1)}
               />
-              {key.label && (
+              {key.label && !blank && (
                 <text
                   transform={flatAt(key.x + 0.29, key.y + 0.53, KEYCAP_HEIGHT)}
                   fontSize={key.label.length > 1 ? 10.5 : 15}

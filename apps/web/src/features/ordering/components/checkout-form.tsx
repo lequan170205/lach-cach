@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useActionState } from 'react';
 import type { PaymentMethod } from '@shop/contracts';
-import { control } from '@/shared/form-styles';
+import { Field } from '@/shared/field';
 import { checkout, type CheckoutState, type ContactField } from '../actions';
 
 const initialState: CheckoutState = {
@@ -35,23 +35,11 @@ export function CheckoutForm({
 }) {
   const [state, action, pending] = useActionState(checkout, initialState);
 
-  const field = (name: ContactField) => {
-    const error = state.fieldErrors[name];
-    return {
-      id: name,
-      name,
-      defaultValue: state.values[name],
-      className: control,
-      'aria-invalid': error ? (true as const) : undefined,
-      'aria-describedby': error ? `${name}-error` : undefined,
-    };
-  };
-  const errorOf = (name: ContactField) =>
-    state.fieldErrors[name] && (
-      <p id={`${name}-error`} className="mt-1.5 text-sm font-medium text-esc">
-        {state.fieldErrors[name]}
-      </p>
-    );
+  const field = (name: ContactField) => ({
+    name,
+    defaultValue: state.values[name],
+    error: state.fieldErrors[name],
+  });
 
   return (
     <form action={action} noValidate>
@@ -75,50 +63,34 @@ export function CheckoutForm({
 
       <div className="space-y-6">
         <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
-          <div>
-            <label htmlFor="recipient" className="font-medium">
-              Người nhận
-            </label>
-            <input
-              {...field('recipient')}
-              autoComplete="name"
-              maxLength={100}
-            />
-            {errorOf('recipient')}
-          </div>
-          <div>
-            <label htmlFor="phone" className="font-medium">
-              Số điện thoại
-            </label>
-            <input
-              {...field('phone')}
-              type="tel"
-              autoComplete="tel"
-              maxLength={20}
-            />
-            {errorOf('phone')}
-          </div>
-        </div>
-        <div>
-          <label htmlFor="address" className="font-medium">
-            Địa chỉ nhận hàng
-          </label>
-          <textarea
-            {...field('address')}
-            rows={2}
-            autoComplete="street-address"
-            maxLength={300}
+          <Field
+            {...field('recipient')}
+            label="Người nhận"
+            autoComplete="name"
+            maxLength={100}
           />
-          {errorOf('address')}
+          <Field
+            {...field('phone')}
+            label="Số điện thoại"
+            type="tel"
+            autoComplete="tel"
+            maxLength={20}
+          />
         </div>
-        <div>
-          <label htmlFor="note" className="font-medium">
-            Ghi chú{' '}
-            <span className="font-normal text-muted">(không bắt buộc)</span>
-          </label>
-          <textarea {...field('note')} rows={2} maxLength={500} />
-          {errorOf('note')}
-        </div>
+        <Field
+          {...field('address')}
+          label="Địa chỉ nhận hàng"
+          rows={2}
+          autoComplete="street-address"
+          maxLength={300}
+        />
+        <Field
+          {...field('note')}
+          label="Ghi chú"
+          optional
+          rows={2}
+          maxLength={500}
+        />
 
         <fieldset>
           <legend className="font-medium">Thanh toán</legend>

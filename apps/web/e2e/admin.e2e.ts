@@ -281,6 +281,30 @@ test.describe('a new product', () => {
     await expect(customer.getByText('199.000')).toBeHidden();
   });
 
+  test('takes no input until the page is ready for it', async ({ page }) => {
+    const { rows } = await db.query<{ id: string }>(
+      `select id from products where slug = 'nhip-do'`,
+    );
+    await enterAs(page, 'admin');
+    const slowNetwork = Promise.withResolvers<void>();
+    await page.route('**/_next/static/**/*.js*', async (route) => {
+      await slowNetwork.promise;
+      await route.continue();
+    });
+    await page.goto(`/quan-tri/san-pham/${rows[0]!.id}`, {
+      waitUntil: 'commit',
+    });
+    const description = page.getByLabel('Mô tả');
+    await expect(description).toBeDisabled();
+    await expect(
+      page.getByRole('button', { name: 'Lưu thay đổi' }),
+    ).toBeDisabled();
+
+    slowNetwork.resolve();
+    await description.fill('Thay toàn bộ');
+    await expect(description).toHaveValue('Thay toàn bộ');
+  });
+
   test('is not overwritten by someone with an older copy', async ({
     page,
     browser,

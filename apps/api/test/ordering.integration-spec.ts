@@ -206,6 +206,39 @@ describe('Ordering API', () => {
     });
   });
 
+  describe('building a keyboard for the buyer', () => {
+    beforeEach(async () => {
+      for (const sku of ['GMK67-WHITE', 'ASSEMBLY']) await setStock(sku, 25);
+    });
+
+    it('is a line of the order, next to the kit', async () => {
+      const order = await placed(
+        [
+          { sku: 'GMK67-WHITE', quantity: 1 },
+          { sku: 'ASSEMBLY', quantity: 1 },
+        ],
+        1_140_000,
+      );
+      expect(order.lines[1]).toMatchObject({
+        productName: 'Keyboard assembly',
+        variantName: 'Built and tested',
+      });
+    });
+
+    it('is refused without a kit to build, and takes nothing', async () => {
+      const response = await place(
+        [{ sku: 'ASSEMBLY', quantity: 1 }],
+        280_000,
+      ).expect(409);
+      expect(response.body).toMatchObject({
+        code: 'SERVICE_WITHOUT_KIT',
+        details: { skus: ['ASSEMBLY'] },
+      });
+      expect(await stockOf('ASSEMBLY')).toBe(25);
+      expect(await orderCount()).toBe(0);
+    });
+  });
+
   describe('under concurrency', () => {
     const statuses = (responses: request.Response[]) =>
       responses.reduce<Record<number, number>>((tally, { status }) => {

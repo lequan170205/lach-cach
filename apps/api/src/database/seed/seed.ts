@@ -9,11 +9,14 @@ import { seedProducts } from './products.js';
 
 const DEFAULT_STOCK = 25;
 
-/** A few exceptions, so that every stock state shows up in the shop. */
-const scarceStock: Record<string, number> = {
+/** Exceptions, among them one for every stock state that the shop shows. */
+const ownStock: Record<string, number> = {
   'NEO80-PURPLE': 0,
   'NEO65-BURGUNDY': 2,
   'KCOEM-BLUISH': 1,
+  // How many keyboards the shop can build.
+  ASSEMBLY: 200,
+  'ASSEMBLY-LUBED': 200,
 };
 
 /** Goes through the domain model, so sample data obeys the same rules. */
@@ -47,7 +50,7 @@ export async function seed(db: Database): Promise<number> {
         .flatMap((product) => product.variants)
         .map(([sku]) => ({
           sku,
-          available: scarceStock[sku] ?? DEFAULT_STOCK,
+          available: ownStock[sku] ?? DEFAULT_STOCK,
         })),
     )
     // Nor what has been sold since.

@@ -13,6 +13,7 @@ import {
   gte,
   inArray,
   lte,
+  ne,
   sql,
   type SQL,
 } from 'drizzle-orm';
@@ -43,7 +44,8 @@ export class DrizzleProductCatalog extends ProductCatalog {
     const brand = query.brand ? eq(products.brand, query.brand) : undefined;
     const filters = and(
       eq(products.status, 'published'),
-      query.kind ? eq(products.kind, query.kind) : undefined,
+      // Work is offered where a keyboard is put together, not on the shelves.
+      query.kind ? eq(products.kind, query.kind) : ne(products.kind, 'service'),
       query.q ? matchesText(query.q) : undefined,
       // Filters on the "from" price, which is the price shown on the card.
       query.minPrice !== undefined

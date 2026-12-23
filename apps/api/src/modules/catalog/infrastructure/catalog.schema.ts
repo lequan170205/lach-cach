@@ -17,6 +17,7 @@ export const productKind = pgEnum('product_kind', [
   'keyboard-kit',
   'switch',
   'keycap-set',
+  'service',
 ]);
 
 export const productStatus = pgEnum('product_status', [

@@ -848,4 +848,26 @@ export const seedProducts: SeedProduct[] = [
       ],
     ],
   },
+  {
+    slug: 'keyboard-assembly',
+    name: 'Keyboard assembly',
+    brand: 'Lach Cach',
+    description:
+      'We put your parts together, test every key and send you a keyboard that is ready to type on.',
+    specs: { kind: 'service' },
+    variants: [
+      [
+        'ASSEMBLY',
+        'Built and tested',
+        250_000,
+        colours('#c5ceda', '#4f5d75', '#bf311b'),
+      ],
+      [
+        'ASSEMBLY-LUBED',
+        'Switches lubed by hand, built and tested',
+        690_000,
+        colours('#c5ceda', '#4f5d75', '#d99a2b'),
+      ],
+    ],
+  },
 ];

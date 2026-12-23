@@ -11,6 +11,7 @@ import {
   type PaymentMethod,
 } from '../domain/order.js';
 import { newOrderCode } from '../domain/order-code.js';
+import { checkServices } from './check-services.js';
 import { keepWithinLimits } from './order-limits.js';
 import type { OrderRepository } from './order.repository.js';
 
@@ -99,6 +100,7 @@ export class PlaceOrder {
         { skus: missing.map((line) => line.sku) },
       );
     }
+    checkServices(lines, variants);
     return lines.map(({ sku, quantity }) => {
       const variant = variants.get(sku)!;
       return {

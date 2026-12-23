@@ -1,7 +1,10 @@
 import { z } from 'zod';
 
 export const LAYOUTS = ['60', '65', '75', 'tkl'] as const;
-export const PRODUCT_KINDS = ['keyboard-kit', 'switch', 'keycap-set'] as const;
+/** What a keyboard is made of. */
+export const PART_KINDS = ['keyboard-kit', 'switch', 'keycap-set'] as const;
+/** The shop also sells work: putting those parts together. */
+export const PRODUCT_KINDS = [...PART_KINDS, 'service'] as const;
 export const PRODUCT_SORTS = ['newest', 'price-asc', 'price-desc'] as const;
 
 export const MAX_PAGE_SIZE = 48;
@@ -33,6 +36,7 @@ export const productSpecsSchema = z.discriminatedUnion('kind', [
     material: z.enum(['pbt', 'abs']),
     layouts: z.array(layoutSchema).min(1),
   }),
+  z.object({ kind: z.literal('service') }),
 ]);
 
 /** Colours used to draw the product illustration. */
@@ -107,6 +111,7 @@ export const listProductsQuerySchema = z
 
 export type Layout = z.infer<typeof layoutSchema>;
 export type ProductKind = (typeof PRODUCT_KINDS)[number];
+export type PartKind = (typeof PART_KINDS)[number];
 export type ProductSort = (typeof PRODUCT_SORTS)[number];
 export type ProductSpecs = z.infer<typeof productSpecsSchema>;
 export type Appearance = z.infer<typeof appearanceSchema>;

@@ -71,6 +71,13 @@
       "when": 1798052623427,
       "tag": "0009_real_products",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798068128777,
+      "tag": "0010_services",
+      "breakpoints": true
     }
   ]
 }

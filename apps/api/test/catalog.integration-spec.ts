@@ -9,6 +9,9 @@ import { seedProducts } from '../src/database/seed/products.js';
 import { seed } from '../src/database/seed/seed.js';
 import { startTestApp, type TestApp } from './test-app.js';
 
+/** Work is not listed among the products. */
+const onShelves = seedProducts.filter(({ specs }) => specs.kind !== 'service');
+
 describe('Catalog API', () => {
   let app: TestApp['app'];
   let db: TestApp['db'];
@@ -30,9 +33,9 @@ describe('Catalog API', () => {
   it('lists the newest products first', async () => {
     const page = await list();
 
-    expect(page.total).toBe(seedProducts.length);
+    expect(page.total).toBe(onShelves.length);
     expect(page.items).toHaveLength(12);
-    expect(page.items[0]?.slug).toBe(seedProducts.at(-1)?.slug);
+    expect(page.items[0]?.slug).toBe(onShelves.at(-1)?.slug);
   });
 
   it('gives the builder every variant on sale, with its pack size', async () => {
@@ -60,8 +63,8 @@ describe('Catalog API', () => {
     );
     const slugs = pages.flatMap((page) => page.items.map((item) => item.slug));
 
-    expect(slugs).toHaveLength(seedProducts.length);
-    expect(new Set(slugs).size).toBe(seedProducts.length);
+    expect(slugs).toHaveLength(onShelves.length);
+    expect(new Set(slugs).size).toBe(onShelves.length);
   });
 
   it.each(['neo65', 'NEO', 'Néo'])(
@@ -182,7 +185,7 @@ describe('Catalog API', () => {
 
     await seed(db);
 
-    expect((await list()).total).toBe(seedProducts.length);
+    expect((await list()).total).toBe(onShelves.length);
     expect((await list({ q: 'silent pink 2' })).total).toBe(1);
   });
 });

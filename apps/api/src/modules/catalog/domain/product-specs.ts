@@ -28,9 +28,15 @@ export interface KeycapSetSpecs {
   layouts: Layout[];
 }
 
+/** Building a keyboard. Sold only together with a kit. */
+export interface ServiceSpecs {
+  kind: 'service';
+}
+
 /**
  * Holds, among others, everything the Keyboard Builder needs to decide whether
  * parts fit together.
  */
-export type ProductSpecs = KeyboardKitSpecs | SwitchSpecs | KeycapSetSpecs;
+export type ProductSpecs =
+  KeyboardKitSpecs | SwitchSpecs | KeycapSetSpecs | ServiceSpecs;
 export type ProductKind = ProductSpecs['kind'];

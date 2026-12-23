@@ -1,14 +1,17 @@
 import {
+  findOrderSchema,
   orderIdSchema,
   placeOrderSchema,
   quoteCartSchema,
   type CartQuote,
+  type FindOrder as FindOrderBody,
   type Order as OrderView,
   type PlaceOrder as PlaceOrderBody,
 } from '@shop/contracts';
 import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
 import { NotFoundError } from '../../../shared/domain/domain-error.js';
 import { CancelOrder } from '../application/cancel-order.js';
+import { FindOrder } from '../application/find-order.js';
 import { OrderRepository } from '../application/order.repository.js';
 import { PlaceOrder } from '../application/place-order.js';
 import { QuoteCart } from '../application/quote-cart.js';
@@ -21,6 +24,7 @@ export class OrderingController {
     private readonly quoteCart: QuoteCart,
     private readonly placeOrder: PlaceOrder,
     private readonly cancelOrder: CancelOrder,
+    private readonly findOrder: FindOrder,
     private readonly orders: OrderRepository,
   ) {}
 
@@ -41,6 +45,15 @@ export class OrderingController {
     return presentOrder(
       await this.placeOrder.execute({ ...body, idempotencyKey }),
     );
+  }
+
+  /** Not a GET, which would leave phone numbers in the logs. */
+  @Post('orders/find')
+  @HttpCode(200)
+  async find(
+    @Body({ schema: findOrderSchema }) { code, phone }: FindOrderBody,
+  ): Promise<OrderView> {
+    return presentOrder(await this.findOrder.execute(code, phone));
   }
 
   /** The random id is the buyer's key to the order: there are no accounts. */

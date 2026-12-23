@@ -50,6 +50,13 @@
       "when": 1798030044409,
       "tag": "0006_pack_size_per_variant",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798043842883,
+      "tag": "0007_messages",
+      "breakpoints": true
     }
   ]
 }

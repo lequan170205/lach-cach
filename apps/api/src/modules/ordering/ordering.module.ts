@@ -13,6 +13,7 @@ import { Inventory } from '../inventory/application/inventory.js';
 import { InventoryModule } from '../inventory/inventory.module.js';
 import { CancelOrder } from './application/cancel-order.js';
 import { ExpireOrders } from './application/expire-orders.js';
+import { FindOrder } from './application/find-order.js';
 import { OrderOverview } from './application/order-overview.js';
 import { OrderRepository } from './application/order.repository.js';
 import { PayableOrders } from './application/payable-orders.js';
@@ -57,6 +58,11 @@ import { OrderingController } from './presentation/ordering.controller.js';
       inject: [Transactions, OrderRepository, Inventory],
       useFactory: (...deps: ConstructorParameters<typeof CancelOrder>) =>
         new CancelOrder(...deps),
+    },
+    {
+      provide: FindOrder,
+      inject: [OrderRepository],
+      useFactory: (orders: OrderRepository) => new FindOrder(orders),
     },
     {
       provide: ProcessOrder,

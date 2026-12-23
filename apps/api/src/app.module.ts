@@ -8,6 +8,7 @@ import { IdentityModule } from './modules/identity/identity.module.js';
 import { InventoryModule } from './modules/inventory/inventory.module.js';
 import { OrderingModule } from './modules/ordering/ordering.module.js';
 import { PaymentModule } from './modules/payment/payment.module.js';
+import { SupportModule } from './modules/support/support.module.js';
 import { ApiKeyGuard } from './shared/presentation/api-key-guard.js';
 import { DomainErrorFilter } from './shared/presentation/domain-error.filter.js';
 import { StaffGuard } from './shared/presentation/staff-guard.js';
@@ -21,6 +22,7 @@ import { StaffGuard } from './shared/presentation/staff-guard.js';
     InventoryModule,
     OrderingModule,
     PaymentModule,
+    SupportModule,
   ],
   controllers: [HealthController],
   providers: [

@@ -42,6 +42,14 @@ export class DrizzleOrderRepository extends OrderRepository {
     return row ? this.restore(row) : null;
   }
 
+  async findByCode(code: string): Promise<Order | null> {
+    const [row] = await this.session.executor
+      .select()
+      .from(orders)
+      .where(eq(orders.code, code));
+    return row ? this.restore(row) : null;
+  }
+
   async findByIdempotencyKey(key: string): Promise<Order | null> {
     const [row] = await this.session.executor
       .select()

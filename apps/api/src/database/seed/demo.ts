@@ -61,6 +61,12 @@ export async function seedDemo(
   return { orders: history.length };
 }
 
+/** For a shop that was tried out with sample data before it went online. */
+export async function closeDemoAccounts(db: Database): Promise<void> {
+  const staff = new DrizzleStaffAccounts(new DbSession(db));
+  for (const { email } of accounts) await staff.disable(email);
+}
+
 /** Business grows slowly and is better on weekends. */
 export function demoOrders(now: Date): Order[] {
   const random = seededRandom(20261223);

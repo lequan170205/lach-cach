@@ -294,6 +294,30 @@ describe('Ordering API', () => {
     });
   });
 
+  describe('looking an order up', () => {
+    const find = (code: string, phone: string) =>
+      http().post('/orders/find').send({ code, phone });
+
+    it('takes the code and the phone number the way people write them', async () => {
+      const order = await placed([{ sku: 'NHIPDO-35', quantity: 1 }], 205_000);
+      const [, digits] = order.code.split('-');
+
+      for (const code of [order.code, ` ${digits!.toLowerCase()} `]) {
+        const response = await find(code, '+84 912 345 678').expect(200);
+        expect(orderSchema.parse(response.body).id).toBe(order.id);
+      }
+    });
+
+    it('does not tell whether the code or the number was wrong', async () => {
+      const order = await placed([{ sku: 'NHIPDO-35', quantity: 1 }], 205_000);
+
+      const wrongPhone = await find(order.code, '0987654321').expect(404);
+      const wrongCode = await find('LC-00000000', contact.phone).expect(404);
+
+      expect(wrongPhone.body).toEqual(wrongCode.body);
+    });
+  });
+
   it('answers 404 for an order that does not exist', async () => {
     const id = crypto.randomUUID();
     await http().get(`/orders/${id}`).expect(404);

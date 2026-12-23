@@ -10,6 +10,7 @@ export abstract class OrderRepository {
   /** Stores what can change after an order is placed: status and payment. */
   abstract update(order: Order): Promise<void>;
   abstract findById(id: string): Promise<Order | null>;
+  abstract findByCode(code: string): Promise<Order | null>;
   abstract findByIdempotencyKey(key: string): Promise<Order | null>;
 
   /** Loads the order and keeps others from changing it until the transaction ends. */

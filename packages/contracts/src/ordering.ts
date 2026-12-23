@@ -72,6 +72,12 @@ export const placeOrderSchema = z.object({
   expectedTotalVnd: z.int().nonnegative(),
 });
 
+export const findOrderSchema = z.object({
+  /** As the buyer typed it. */
+  code: z.string().trim().min(1).max(40),
+  phone: phoneSchema,
+});
+
 export const idempotencyKeySchema = z.uuid();
 export const orderIdSchema = z.uuid();
 
@@ -152,6 +158,7 @@ export type CartLine = z.infer<typeof cartLineSchema>;
 export type CartQuote = z.infer<typeof cartQuoteSchema>;
 export type Contact = z.infer<typeof contactSchema>;
 export type PlaceOrder = z.infer<typeof placeOrderSchema>;
+export type FindOrder = z.infer<typeof findOrderSchema>;
 export type Order = z.infer<typeof orderSchema>;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 export type OrderStatus = (typeof ORDER_STATUSES)[number];

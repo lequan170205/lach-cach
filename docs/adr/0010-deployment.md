@@ -2,7 +2,7 @@
 
 ## Bối cảnh
 
-Bản demo phải sống nhiều tháng mà không tốn tiền. Có sẵn một máy Mac chạy 24/7 ở nhà. Các gói database miễn phí đều có giới hạn khó chịu: tạm dừng khi ít dùng, giới hạn giờ chạy hoặc dung lượng. Người đọc code cũng phải chạy được cả cửa hàng trên máy mình mà không cần tài khoản nào.
+Cửa hàng phải sống nhiều tháng mà không tốn tiền. Có sẵn một máy Mac chạy 24/7 ở nhà. Các gói database miễn phí đều có giới hạn khó chịu: tạm dừng khi ít dùng, giới hạn giờ chạy hoặc dung lượng. Người đọc code cũng phải chạy được cả cửa hàng trên máy mình mà không cần tài khoản nào.
 
 ## Quyết định
 
@@ -29,4 +29,4 @@ Bản demo phải sống nhiều tháng mà không tốn tiền. Có sẵn một
 - **Hai nửa được cập nhật riêng.** Vercel tự deploy khi có commit mới, còn backend thì cập nhật bằng tay. API vì vậy chỉ được thêm, không được đổi hay bỏ thứ mà bản web đang chạy còn dùng, và backend phải lên trước.
 - **Giá trên trang có thể cũ tối đa một phút** sau khi quản trị viên sửa, vì mỗi máy của Vercel giữ cache riêng. Khách không bao giờ trả giá cũ: API tính lại khi đặt hàng và báo nếu tổng tiền đã đổi.
 - **Cứ khoảng 5 giây có một request phải chờ thêm một transaction ngắn** để tìm đơn quá hạn.
-- **Ai cũng vào được vai quản trị của bản demo**, nên dữ liệu có thể bị sửa linh tinh, và đơn mẫu cũ dần theo thời gian. Hiện chưa có cơ chế làm mới tự động, và cũng chưa có sao lưu.
+- **Chưa có sao lưu database.**

@@ -1,13 +1,6 @@
 'use server';
 
-import {
-  DEMO_EMAILS,
-  logInSchema,
-  sessionSchema,
-  STAFF_ROLES,
-  type LogIn,
-  type StaffRole,
-} from '@shop/contracts';
+import { logInSchema, sessionSchema } from '@shop/contracts';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { api, ApiError } from '@/shared/api';
@@ -30,30 +23,16 @@ export async function logIn(
   if (!credentials.success) {
     return { email, message: 'Nhập email và mật khẩu.' };
   }
-  return { email, message: await start(credentials.data) };
-}
-
-/** The password stays on the server. Does nothing unless a demo is set up. */
-export async function logInToDemo(role: StaffRole): Promise<void> {
-  const password = process.env.DEMO_PASSWORD;
-  if (!password) return;
-  const email = DEMO_EMAILS[z.enum(STAFF_ROLES).parse(role)];
-  const message = await start({ email, password });
-  throw new Error(`Demo login failed: ${message}`);
-}
-
-/** @returns why it failed. On success it leaves for the admin pages. */
-async function start(credentials: LogIn): Promise<string> {
   try {
     await startSession(
-      await api(sessionSchema, '/admin/session', { body: credentials }),
+      await api(sessionSchema, '/admin/session', { body: credentials.data }),
     );
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
-      return 'Email hoặc mật khẩu không đúng.';
+      return { email, message: 'Email hoặc mật khẩu không đúng.' };
     }
     if (error instanceof ApiError && error.status === 429) {
-      return 'Sai quá nhiều lần. Đợi 15 phút rồi thử lại.';
+      return { email, message: 'Sai quá nhiều lần. Đợi 15 phút rồi thử lại.' };
     }
     throw error;
   }

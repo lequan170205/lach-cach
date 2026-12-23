@@ -1,5 +1,6 @@
-import { DEMO_EMAILS, type StaffRole } from '@shop/contracts';
+import type { StaffRole } from '@shop/contracts';
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { DEMO_PASSWORD, EMAILS } from './credentials';
 import {
   addToCart,
   checkOut,
@@ -14,13 +15,15 @@ const SKU = 'NHIPDO-35';
 const heading = (page: Page, name: string | RegExp) =>
   page.getByRole('heading', { level: 1, name });
 
+async function logIn(page: Page, email: string, password: string) {
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Mật khẩu').fill(password);
+  await page.getByRole('button', { name: 'Đăng nhập' }).click();
+}
+
 async function enterAs(page: Page, role: StaffRole) {
   await page.goto('/quan-tri/dang-nhap');
-  await page
-    .getByRole('button', {
-      name: role === 'admin' ? 'Vào vai quản trị viên' : 'Vào vai nhân viên',
-    })
-    .click();
+  await logIn(page, EMAILS[role], DEMO_PASSWORD);
   await expect(heading(page, 'Tổng quan')).toBeVisible();
 }
 
@@ -54,13 +57,25 @@ test.beforeEach(() => setStock(SKU, 10));
 test('lets nobody in without the right password', async ({ page }) => {
   await page.goto('/quan-tri/don-hang');
   await expect(heading(page, 'Đăng nhập quản trị')).toBeVisible();
+  // The form is the only way in.
+  await expect(page.getByRole('button')).toHaveCount(1);
 
-  await page.getByLabel('Email').fill(DEMO_EMAILS.admin);
-  await page.getByLabel('Mật khẩu').fill('not the password');
-  await page.getByRole('button', { name: 'Đăng nhập' }).click();
+  await logIn(page, EMAILS.admin, 'not the password');
 
   await expect(page.getByText('Email hoặc mật khẩu không đúng.')).toBeVisible();
-  await expect(page.getByLabel('Email')).toHaveValue(DEMO_EMAILS.admin);
+  await expect(page.getByLabel('Email')).toHaveValue(EMAILS.admin);
+});
+
+test('is not advertised to customers', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('contentinfo')).toBeVisible();
+  await expect(page.locator('a[href^="/quan-tri"]')).toHaveCount(0);
+
+  // No other site can put the admin pages in a frame and steal clicks.
+  const response = await page.goto('/quan-tri/dang-nhap');
+  expect(response!.headers()['content-security-policy']).toBe(
+    "frame-ancestors 'none'",
+  );
 });
 
 test('forgets the session on logging out', async ({ page }) => {

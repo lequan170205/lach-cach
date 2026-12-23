@@ -12,6 +12,8 @@ Trang quản trị đổi được giá, hủy được đơn và ghi nhận ti�
 
 **Token không bao giờ tới JavaScript của trình duyệt.** Web giữ nó trong cookie `httpOnly`, chỉ gửi cho đường dẫn `/quan-tri`, và server của Next.js gắn nó vào lời gọi API.
 
+**Không có lối vào nào ngoài email và mật khẩu.** Bản đầu tiên có nút cho khách vào thử trang quản trị. Nút đó đã bị gỡ, vì ai bấm cũng sửa được giá và hủy được đơn. Tài khoản mẫu chỉ được tạo khi có `DEMO_PASSWORD`, và cấu hình của server không truyền biến này. Trang của khách không dẫn tới trang quản trị, và không trang nào cho web khác nhúng vào khung.
+
 **Mật khẩu băm bằng scrypt** có sẵn trong Node. Email không tồn tại vẫn phải chạy băm, để thời gian trả lời không tiết lộ email nào có thật. Mỗi email được thử 10 lần trong 15 phút. Lượt thử được ghi **trước** khi kiểm tra mật khẩu, nên gửi 100 lượt cùng lúc cũng chỉ được 10.
 
 **Nhật ký ghi chung transaction với thay đổi.** Không có thay đổi nào thiếu nhật ký và ngược lại. Một trigger của PostgreSQL từ chối sửa, xóa bảng này, kể cả khi code có lỗi. Tên người làm được chép vào dòng nhật ký, nên đổi tên sau đó không làm sai lịch sử.

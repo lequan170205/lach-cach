@@ -53,13 +53,14 @@ jobs:
         run: curl -fsS http://localhost:3000/rap-phim/anh | file - | grep -q PNG
       - name: Run the backend alone, as on the server
         run: |
-          for name in API_KEY BANK_WEBHOOK_SECRET POSTGRES_PASSWORD DEMO_PASSWORD; do
+          for name in API_KEY BANK_WEBHOOK_SECRET POSTGRES_PASSWORD; do
             echo "$name=$(openssl rand -hex 32)"
           done > .env
           docker compose -f compose.server.yaml up -d --build --wait
           . ./.env
           curl -fsS -H "X-Api-Key: $API_KEY" http://localhost:4000/products/nhip-do
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:4000/products)" = 403
+          docker compose -f compose.server.yaml exec -T api node dist/cli/staff.js add mai@example.com Mai admin | grep -q Added
       - if: failure()
         run: |
           docker compose logs

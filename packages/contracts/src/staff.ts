@@ -21,12 +21,6 @@ export const sessionSchema = z.object({
   staff: staffSchema,
 });
 
-/** Exist only where the demo data was seeded. */
-export const DEMO_EMAILS = {
-  admin: 'admin@lachcach.example',
-  staff: 'nhanvien@lachcach.example',
-} as const satisfies Record<(typeof STAFF_ROLES)[number], string>;
-
 export type StaffRole = (typeof STAFF_ROLES)[number];
 export type Staff = z.infer<typeof staffSchema>;
 export type LogIn = z.infer<typeof logInSchema>;

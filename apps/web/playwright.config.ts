@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { API_KEY } from './e2e/api-key';
+import { API_KEY, DEMO_PASSWORD } from './e2e/credentials';
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 if (!databaseUrl || !new URL(databaseUrl).pathname.endsWith('_test')) {
@@ -9,7 +9,6 @@ if (!databaseUrl || !new URL(databaseUrl).pathname.endsWith('_test')) {
 // Two runs can go side by side, given their own ports and databases.
 const API_PORT = Number(process.env.E2E_API_PORT ?? 4100);
 const WEB_PORT = Number(process.env.E2E_WEB_PORT ?? 3100);
-const DEMO_PASSWORD = 'e2e-tests-only';
 
 /** Runs the production build against the API and database of the tests. */
 export default defineConfig({
@@ -44,7 +43,7 @@ export default defineConfig({
     },
     {
       command: `pnpm start -p ${WEB_PORT}`,
-      env: { API_URL: `http://localhost:${API_PORT}`, API_KEY, DEMO_PASSWORD },
+      env: { API_URL: `http://localhost:${API_PORT}`, API_KEY },
       url: `http://localhost:${WEB_PORT}`,
     },
   ],

@@ -27,7 +27,7 @@ services:
     environment: &api-environment
       DATABASE_URL: postgres://shop:shop@postgres:5432/shop
       BANK_WEBHOOK_SECRET: ${BANK_WEBHOOK_SECRET:-local-development-only-secret-0000}
-      DEMO_PASSWORD: &demo-password ${DEMO_PASSWORD:-ban-phim-demo}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-ban-phim-demo}
     healthcheck:
       disable: true
     depends_on:
@@ -55,7 +55,6 @@ services:
     environment:
       API_URL: http://api:4000
       SITE_URL: *site-url
-      DEMO_PASSWORD: *demo-password
     init: true
     restart: unless-stopped
     ports:

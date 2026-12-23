@@ -1,6 +1,6 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 import pg from 'pg';
-import { API_KEY } from './api-key';
+import { API_KEY } from './credentials';
 
 const API_URL = `http://localhost:${process.env.E2E_API_PORT ?? 4100}`;
 

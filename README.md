@@ -98,7 +98,7 @@ Cách xử lý tiền đến muộn, chuyển thừa và thông báo trùng nằ
 
 ## Trang quản trị
 
-Mở http://localhost:3000/quan-tri. Khi `DEMO_PASSWORD` có trong cả hai file `.env`, trang đăng nhập có hai nút vào thẳng vai quản trị viên hoặc nhân viên, và `pnpm db:seed` tạo thêm khoảng 600 đơn hàng mẫu trong 180 ngày gần nhất.
+Mở http://localhost:3000/quan-tri. Trên máy của bạn, dữ liệu mẫu có sẵn khoảng 600 đơn hàng trong 180 ngày gần nhất và hai tài khoản với mật khẩu `ban-phim-demo`: `admin@lachcach.example` và `nhanvien@lachcach.example`. Hai tài khoản này không có trên shop đang chạy thật.
 
 |                                   | Nhân viên | Quản trị viên |
 | --------------------------------- | :-------: | :-----------: |
@@ -124,22 +124,27 @@ Web chạy trên Vercel. API và database chạy bằng Docker trên một máy 
 **1. Backend.** Trên máy chủ, tạo các khóa bí mật rồi chạy. Chỉ tạo khóa một lần, vì database giữ mật khẩu của lần đầu:
 
 ```bash
-for name in API_KEY BANK_WEBHOOK_SECRET POSTGRES_PASSWORD DEMO_PASSWORD; do
+for name in API_KEY BANK_WEBHOOK_SECRET POSTGRES_PASSWORD; do
   echo "$name=$(openssl rand -hex 32)"
 done > .env
 docker compose -f compose.server.yaml up -d --build --wait
+```
+
+Rồi tạo tài khoản quản trị đầu tiên. Mật khẩu chỉ hiện một lần:
+
+```bash
+docker compose -f compose.server.yaml exec api node dist/cli/staff.js add mai@example.com "Mai" admin
 ```
 
 **2. Đường hầm.** Trỏ một địa chỉ HTTPS cố định về `http://localhost:4000`. Mở `/health` ở địa chỉ đó phải thấy `{"status":"ok"}`, còn `/products` phải trả về 403.
 
 **3. Web.** Import repo vào Vercel, chọn thư mục gốc là `apps/web`, thêm các biến sau rồi deploy:
 
-| Biến            | Giá trị                                                       |
-| --------------- | ------------------------------------------------------------- |
-| `API_URL`       | Địa chỉ của đường hầm                                         |
-| `API_KEY`       | Giống trong `.env` của backend                                |
-| `DEMO_PASSWORD` | Giống trong `.env` của backend, để bật nút vào thẳng quản trị |
-| `SITE_URL`      | Chỉ cần khi dùng tên miền riêng                               |
+| Biến       | Giá trị                         |
+| ---------- | ------------------------------- |
+| `API_URL`  | Địa chỉ của đường hầm           |
+| `API_KEY`  | Giống trong `.env` của backend  |
+| `SITE_URL` | Chỉ cần khi dùng tên miền riêng |
 
 Khi có bản mới, cập nhật backend trước:
 
@@ -156,4 +161,4 @@ docker compose -f compose.server.yaml up -d --build --wait
 - [x] Trang quản trị: đơn hàng, tồn kho, sản phẩm, doanh thu, phân quyền, nhật ký
 - [x] Keyboard Builder: kiểm tra độ tương thích, tính hộp switch, chia sẻ bằng link, tiếng gõ mô phỏng
 - [x] Đóng gói bằng Docker, cấu hình Vercel
-- [ ] Bản demo trên mạng
+- [x] Shop chạy trên mạng: [lach-cach.vercel.app](https://lach-cach.vercel.app)

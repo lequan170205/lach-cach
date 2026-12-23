@@ -1,4 +1,3 @@
-import { DEMO_EMAILS } from '@shop/contracts';
 import { DrizzleStaffAccounts } from '../../modules/identity/infrastructure/drizzle-staff.js';
 import { ScryptPasswordHasher } from '../../modules/identity/infrastructure/scrypt-password-hasher.js';
 import { Order, type OrderLine } from '../../modules/ordering/domain/order.js';
@@ -21,8 +20,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const DAYS = 180;
 
 const accounts = [
-  { email: DEMO_EMAILS.admin, name: 'Mai Quản Trị', role: 'admin' },
-  { email: DEMO_EMAILS.staff, name: 'Tú Nhân Viên', role: 'staff' },
+  { email: 'admin@lachcach.example', name: 'Mai Quản Trị', role: 'admin' },
+  { email: 'nhanvien@lachcach.example', name: 'Tú Nhân Viên', role: 'staff' },
 ] as const;
 
 const people = [

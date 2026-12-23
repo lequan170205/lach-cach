@@ -29,14 +29,11 @@ export function ShopShell({ children }: { children: ReactNode }) {
       <main className="mx-auto w-full max-w-7xl flex-1 px-5 sm:px-8">
         {children}
       </main>
-      <footer className="mx-auto mt-24 flex w-full max-w-7xl flex-wrap justify-between gap-x-8 gap-y-2 px-5 py-8 text-sm text-muted sm:px-8">
+      <footer className="mx-auto mt-24 w-full max-w-7xl px-5 py-8 text-sm text-muted sm:px-8">
         <p>
           Lách Cách là dự án cá nhân. Thương hiệu và sản phẩm ở đây đều là hư
           cấu.
         </p>
-        <Link href="/quan-tri" className="underline underline-offset-4">
-          Trang quản trị
-        </Link>
       </footer>
     </>
   );

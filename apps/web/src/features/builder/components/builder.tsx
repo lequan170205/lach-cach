@@ -152,7 +152,9 @@ function ReadyMade({
               className="keycap flex min-h-11 w-full cursor-pointer items-center gap-2 px-2 text-sm font-medium sm:gap-2.5 sm:px-3"
             >
               <ColourStrip {...keyboard.keycaps.appearance} />
-              <span className="text-left leading-tight text-balance">{name}</span>
+              <span className="text-left leading-tight text-balance">
+                {name}
+              </span>
             </button>
           </li>
         ))}

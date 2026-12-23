@@ -2,6 +2,8 @@ import all from './clips.json';
 
 /** Where a clip starts in its file and how long it is, both in seconds. */
 export type Clip = readonly [start: number, length: number];
+/** A clip to filter others with, and how much louder it really is. */
+export type Filter = readonly [...Clip, gain: number];
 export type KeySize = 'letter' | 'wide' | 'space';
 export type Movement = 'press' | 'release';
 
@@ -11,16 +13,38 @@ interface Author {
   name: string;
   href: string;
   licence: string;
-  /** Said on the page if switches with the same name may have changed since. */
+  /** Said on the page if products with the same name may have changed since. */
   year?: number;
 }
 
 export interface Recording {
-  slug: string;
+  /** The name of the file. */
+  id: string;
   /** What was really in front of the microphone. */
   of: string;
   author: Author;
   clips: Clips;
+}
+
+/** Of a switch. The id is its address in the shop. */
+export interface SwitchRecording extends Recording {
+  /** What this switch does to the sound of a keyboard. */
+  filter: Filter | null;
+  mix: {
+    /** In decibels: how loud the keyboard and the switch itself are. */
+    board: number;
+    switch: number;
+    /** How many seconds after its click a switch hits the bottom. */
+    bottom: number;
+  };
+}
+
+/** Of a complete keyboard: case, plate, foam, keycaps and the desk below. */
+export interface BoardRecording extends Recording {
+  /** What this keyboard does to the sound of a switch. */
+  filter: Filter;
+  /** What ABS keycaps do to its sound. It was recorded with PBT. */
+  abs: Filter;
 }
 
 const thomasLai: Author = {
@@ -39,39 +63,69 @@ const mechvibes: Author = {
   href: 'https://mechvibes.com',
   licence: 'CC BY 4.0',
 };
+const onFreesound = (name: string, sound: number): Author => ({
+  name,
+  href: `https://freesound.org/people/${name}/sounds/${sound}/`,
+  licence: 'CC0',
+});
 
-/** Everyone whose recordings the shop plays. */
-export const authors = [thomasLai, joshComeau, mechvibes];
+type Sources = Record<string, [of: string, author: Author]>;
 
 /** By the address of the switch in the shop. See public/sounds/CREDITS.md. */
-const sources: Record<string, [of: string, author: Author]> = {
-  'cherry-mx-red': ['Cherry MX Red switches', mechvibes],
-  'cherry-mx-brown': ['Cherry MX Brown switches', thomasLai],
-  'cherry-mx-blue': ['Cherry MX Blue switches', thomasLai],
-  'cherry-mx-black': ['Cherry MX Black switches', thomasLai],
-  'gateron-ink-black-v2': ['Gateron Ink Black switches', thomasLai],
-  'gateron-ink-red-v2': ['Gateron Ink Red switches', thomasLai],
-  'novelkeys-cream': ['NovelKeys Cream switches', thomasLai],
-  'drop-holy-panda-x': ['Holy Panda switches from before the X', thomasLai],
-  'kailh-box-navy': ['Kailh BOX Navy switches', thomasLai],
-  'zealpc-turquoise-tealios': ['Turquoise Tealios switches', thomasLai],
-  'everglide-oreo': ['Everglide Oreo switches', mechvibes],
-  'leobog-reaper': ['Reaper switches in a LEOBOG Hi75', joshComeau],
-  'nuphy-raspberry': ['Raspberry switches in a NuPhy Halo75 V2', joshComeau],
-  'kailh-box-silent-pink': ['Silent Pink switches in a UHK 60', joshComeau],
+const switchSources: Sources = {
+  'cherry-mx-red': ['Cherry MX Red', mechvibes],
+  'cherry-mx-brown': ['Cherry MX Brown', thomasLai],
+  'cherry-mx-blue': ['Cherry MX Blue', thomasLai],
+  'cherry-mx-black': ['Cherry MX Black', thomasLai],
+  'gateron-ink-black-v2': ['Gateron Ink Black', thomasLai],
+  'gateron-ink-red-v2': ['Gateron Ink Red', thomasLai],
+  'novelkeys-cream': ['NovelKeys Cream', thomasLai],
+  'drop-holy-panda-x': ['Holy Panda from before the X', thomasLai],
+  'kailh-box-navy': ['Kailh BOX Navy', thomasLai],
+  'zealpc-turquoise-tealios': ['Turquoise Tealios', thomasLai],
+  'everglide-oreo': ['Everglide Oreo', mechvibes],
+  'leobog-reaper': ['LEOBOG Reaper', joshComeau],
+  'nuphy-raspberry': ['NuPhy Raspberry', joshComeau],
+  'kailh-box-silent-pink': ['Silent Pink', joshComeau],
 };
 
-const clips = all as unknown as Record<string, Clips>;
+const boardSources = {
+  'rainy-75': ['Rainy 75', onFreesound('Techrul', 815614)],
+  'ikki68-aurora': ['ikki68 Aurora', onFreesound('Reina0613', 709460)],
+  whitefox: ['WhiteFox', onFreesound('grcekh', 546167)],
+  'leobog-hi75': ['LEOBOG Hi75', joshComeau],
+} satisfies Sources;
 
-export const recordedSlugs = Object.keys(sources);
+export type BoardId = keyof typeof boardSources;
+
+type Entry = Clips & { filter?: Filter };
+const lists = all as unknown as {
+  version: string;
+  switches: Record<string, Entry & Pick<SwitchRecording, 'mix'>>;
+  boards: Record<BoardId, Entry & Pick<BoardRecording, 'filter' | 'abs'>>;
+};
+
+export const recordedSwitches = Object.keys(switchSources);
+export const recordedBoards = Object.keys(boardSources) as BoardId[];
 
 /** @returns null for a switch that nobody has recorded for us yet. */
-export function recordingOf(slug: string): Recording | null {
-  const source = sources[slug];
+export function switchRecording(slug: string): SwitchRecording | null {
+  const source = switchSources[slug];
   if (!source) return null;
   const [of, author] = source;
-  return { slug, of, author, clips: clips[slug]! };
+  const { mix, filter = null, ...clips } = lists.switches[slug]!;
+  return { id: slug, of, author, clips, filter, mix };
 }
+
+export function boardRecording(id: BoardId): BoardRecording {
+  const [of, author] = boardSources[id];
+  const { filter, abs, ...clips } = lists.boards[id];
+  return { id, of, author, clips, filter, abs };
+}
+
+/** Browsers keep the files for days, so a new cut needs a new address. */
+export const urlOf = ({ id }: Recording) =>
+  `/sounds/${id}.flac?v=${lists.version}`;
 
 /** @param take the same number always gives the same clip. */
 export function clipOf(

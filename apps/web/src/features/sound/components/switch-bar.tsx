@@ -6,15 +6,17 @@ import { useRef, useState } from 'react';
 import { matOf } from '@/features/catalog/art/mat';
 import { SwitchArt } from '@/features/catalog/art/switch-art';
 import { specHeadline } from '@/features/catalog/labels';
-import { KeySound, loadRecording } from '../key-sound';
-import type { Recording } from '../recording';
+import { KeySound, loadSetup } from '../key-sound';
+import type { Setup } from '../setup';
 
 export interface HeardSwitch {
-  recording: Recording;
+  setup: Setup;
   name: string;
   specs: ProductSpecs;
   appearance: Appearance;
 }
+
+const keyOf = (take: number) => ({ size: 'letter', take, side: 0 }) as const;
 
 /** Switches to press and to hear. */
 export function SwitchBar({ switches }: { switches: HeardSwitch[] }) {
@@ -22,28 +24,28 @@ export function SwitchBar({ switches }: { switches: HeardSwitch[] }) {
   const takes = useRef(0);
   const [down, setDown] = useState<string | null>(null);
 
-  const press = ({ recording }: HeardSwitch) => {
-    if (down === recording.slug) return;
+  const press = ({ setup }: HeardSwitch) => {
+    if (down === setup.switches.id) return;
     // Browsers allow sound only after the visitor has done something.
     sound.current ??= new KeySound();
     takes.current += 1;
-    sound.current.press(recording, { size: 'letter', take: takes.current });
-    setDown(recording.slug);
+    sound.current.press(setup, keyOf(takes.current));
+    setDown(setup.switches.id);
   };
-  const release = ({ recording }: HeardSwitch) => {
-    if (down !== recording.slug) return;
-    sound.current?.release(recording, { size: 'letter', take: takes.current });
+  const release = ({ setup }: HeardSwitch) => {
+    if (down !== setup.switches.id) return;
+    sound.current?.release(setup, keyOf(takes.current));
     setDown(null);
   };
 
   return (
     <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
       {switches.map((each) => {
-        const { recording, name, specs, appearance } = each;
-        const load = () => loadRecording(recording).catch(() => {});
+        const { setup, name, specs, appearance } = each;
+        const load = () => loadSetup(setup).catch(() => {});
         return (
           <li
-            key={recording.slug}
+            key={setup.switches.id}
             className="relative pb-6 text-center"
             style={{ background: matOf(appearance) }}
           >
@@ -65,12 +67,12 @@ export function SwitchBar({ switches }: { switches: HeardSwitch[] }) {
             >
               <SwitchArt
                 colours={appearance}
-                pressed={down === recording.slug}
+                pressed={down === setup.switches.id}
                 className="mx-auto h-32 w-full sm:h-40"
               />
             </button>
             <Link
-              href={`/products/${recording.slug}`}
+              href={`/products/${setup.switches.id}`}
               className="inline-block px-2 text-lg leading-snug font-semibold underline-offset-4 hover:underline"
             >
               {name}

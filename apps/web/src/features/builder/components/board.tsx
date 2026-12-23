@@ -6,7 +6,7 @@ import { BuildArt } from '@/features/catalog/art/build-art';
 import { caseSize } from '@/features/catalog/art/keyboard-art';
 import { matOf } from '@/features/catalog/art/mat';
 import { Heard } from '@/features/sound/components/heard';
-import { recordingOf } from '@/features/sound/recording';
+import { setupOf } from '@/features/sound/setup';
 import { useKeySound } from '@/features/sound/use-key-sound';
 import type { Build } from '../build';
 
@@ -28,11 +28,8 @@ export function Board({
   empty: ReactNode;
   actions: ReactNode;
 }) {
-  const recording = kit && switches && recordingOf(switches.slug);
-  const { isOn, keyProps, buttonProps } = useKeySound(
-    recording,
-    kit?.specs.layout,
-  );
+  const setup = kit && switches && setupOf(kit, switches.slug, keycaps?.specs);
+  const { isOn, keyProps, buttonProps } = useKeySound(setup, kit?.specs.layout);
 
   return (
     <>
@@ -68,7 +65,7 @@ export function Board({
         </div>
       </div>
       <div className="order-2 flex flex-wrap items-center gap-x-4 gap-y-3 pt-2 lg:pt-5">
-        {recording && (
+        {setup && (
           <button
             type="button"
             {...buttonProps}
@@ -78,10 +75,10 @@ export function Board({
           </button>
         )}
         {actions}
-        {isOn && recording && (
+        {isOn && setup && (
           <p className="w-full text-sm text-muted" role="status">
-            Type or tap the picture to listen. <Heard recording={recording} />{' '}
-            Your case and keycaps will change the sound a little.
+            Type or tap the picture to listen, and change a part to hear the
+            difference. <Heard setup={setup} />
           </p>
         )}
       </div>

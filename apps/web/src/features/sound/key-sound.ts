@@ -1,63 +1,94 @@
 import {
   clipOf,
+  urlOf,
+  type Clip,
+  type Filter,
   type KeySize,
   type Movement,
   type Recording,
 } from './recording';
+import type { Setup } from './setup';
 
 /** The rate of the files, so that nothing has to be converted while playing. */
 const RATE = 44_100;
-/** A key that had to wait longer than this for its file stays silent. */
+/** A key that had to wait longer than this for its files stays silent. */
 const TOO_LATE_MS = 1000;
+/** No one hits a key twice in the same way: decibels up or down. */
+const UNEVEN_DB = 1.5;
+/** Where nobody recorded a large key, a letter played lower takes its place. */
+const lower: Record<KeySize, number> = { letter: 1, wide: 0.94, space: 0.88 };
 
 const files = new Map<string, AudioBuffer>();
 const loading = new Map<string, Promise<AudioBuffer>>();
 
 /** Loads each file once. Works before the visitor has clicked anywhere. */
-export function loadRecording({ slug }: Recording): Promise<AudioBuffer> {
-  const known = loading.get(slug);
+function loadFile(recording: Recording): Promise<AudioBuffer> {
+  const { id } = recording;
+  const known = loading.get(id);
   if (known) return known;
 
-  const file = fetch(`/sounds/${slug}.flac`)
+  const file = fetch(urlOf(recording))
     .then((response) => {
-      if (!response.ok) throw new Error(`No recording of ${slug}`);
+      if (!response.ok) throw new Error(`No recording of ${id}`);
       return response.arrayBuffer();
     })
     .then((bytes) => new OfflineAudioContext(1, 1, RATE).decodeAudioData(bytes))
     .then((decoded) => {
-      files.set(slug, decoded);
+      files.set(id, decoded);
       return decoded;
     });
-  loading.set(slug, file);
+  loading.set(id, file);
   // The next key tries again.
-  file.catch(() => loading.delete(slug));
+  file.catch(() => loading.delete(id));
   return file;
 }
+
+export const loadSetup = ({ board, switches }: Setup) =>
+  Promise.all([loadFile(board), loadFile(switches)]);
 
 export interface Key {
   size: KeySize;
   /** Decides which of the recorded presses it is. */
   take: number;
+  /** From -1 on the left of the keyboard to 1 on the right. */
+  side: number;
 }
 
-/** Plays recorded switches. Browsers allow that only after a click. */
+/** Where the two recordings of a setup go in. They come out mixed. */
+interface Mixer {
+  board: AudioNode;
+  switches: AudioNode;
+}
+
+/**
+ * Plays a recorded keyboard with recorded switches in it. Browsers allow that
+ * only after a click.
+ */
 export class KeySound {
   private readonly audio = new AudioContext({ sampleRate: RATE });
-  private readonly output = this.audio.createDynamicsCompressor();
+  private readonly output: AudioNode;
+  private readonly mixers = new Map<string, Mixer>();
   private waiting: { askedAt: number; start: (delay: number) => void }[] = [];
 
   constructor() {
     // Ten fingers at once must not distort. One key alone passes unchanged.
-    this.output.threshold.value = -6;
-    this.output.connect(this.audio.destination);
+    const limiter = new DynamicsCompressorNode(this.audio, {
+      threshold: -3,
+      knee: 0,
+      ratio: 20,
+      attack: 0.001,
+      release: 0.05,
+    });
+    this.output = new GainNode(this.audio, { gain: 0.7 });
+    this.output.connect(limiter).connect(this.audio.destination);
   }
 
-  press(recording: Recording, key: Key): void {
-    this.play(recording, 'press', key);
+  press(setup: Setup, key: Key): void {
+    this.play(setup, 'press', key);
   }
 
-  release(recording: Recording, key: Key): void {
-    this.play(recording, 'release', key);
+  release(setup: Setup, key: Key): void {
+    this.play(setup, 'release', key);
   }
 
   close(): void {
@@ -65,26 +96,20 @@ export class KeySound {
     void this.audio.close();
   }
 
-  private play(recording: Recording, movement: Movement, key: Key): void {
+  private play(setup: Setup, movement: Movement, key: Key): void {
     this.waiting.push({
       askedAt: performance.now(),
-      start: (delay) => {
-        const source = this.audio.createBufferSource();
-        source.buffer = files.get(recording.slug)!;
-        source.connect(this.output);
-        source.start(
-          this.audio.currentTime + delay,
-          ...clipOf(recording, movement, key.size, key.take),
-        );
-      },
+      start: (delay) => this.start(setup, movement, key, delay),
     });
-    if (files.has(recording.slug) && this.audio.state === 'running') {
+    const { board, switches } = setup;
+    const isLoaded = files.has(board.id) && files.has(switches.id);
+    if (isLoaded && this.audio.state === 'running') {
       this.flush();
       return;
     }
-    // Only for the first key: the file is on its way, or the browser is still
-    // waiting for the finger to come up before it allows any sound.
-    Promise.all([loadRecording(recording), this.audio.resume()]).then(
+    // Only for the first key: the files are on their way, or the browser is
+    // still waiting for the finger to come up before it allows any sound.
+    Promise.all([loadSetup(setup), this.audio.resume()]).then(
       () => this.flush(),
       () => (this.waiting = []),
     );
@@ -101,4 +126,99 @@ export class KeySound {
       start((askedAt - keys[0]!.askedAt) / 1000);
     }
   }
+
+  private start(
+    setup: Setup,
+    movement: Movement,
+    key: Key,
+    delay: number,
+  ): void {
+    const { board, switches, isComplete, pitch } = setup;
+    const mixer = this.mixerOf(setup);
+    const now = this.audio.currentTime + delay;
+    const uneven = (Math.random() * 2 - 1) * UNEVEN_DB;
+    const strike = { movement, key, pitch, uneven };
+
+    if (isComplete) {
+      this.playClip(board, strike, mixer.board, now, 0);
+      return;
+    }
+    const { mix } = switches;
+    const bottom = movement === 'press' ? mix.bottom : 0;
+    this.playClip(board, strike, mixer.board, now + bottom, mix.board);
+    this.playClip(switches, strike, mixer.switches, now, mix.switch);
+  }
+
+  private playClip(
+    recording: Recording,
+    {
+      movement,
+      key: { size, take, side },
+      pitch,
+      uneven,
+    }: { movement: Movement; key: Key; pitch: number; uneven: number },
+    into: AudioNode,
+    when: number,
+    decibels: number,
+  ): void {
+    const isRecorded = recording.clips[movement][size] !== undefined;
+    const source = new AudioBufferSourceNode(this.audio, {
+      buffer: files.get(recording.id)!,
+      playbackRate: pitch * (isRecorded ? 1 : lower[size]),
+    });
+    source
+      .connect(
+        new GainNode(this.audio, { gain: 10 ** ((decibels + uneven) / 20) }),
+      )
+      .connect(new StereoPannerNode(this.audio, { pan: side * 0.3 }))
+      .connect(into);
+    source.start(when, ...clipOf(recording, movement, size, take));
+  }
+
+  /**
+   * The switch changes the sound of the keyboard, and the keyboard that of the
+   * switch. ABS keycaps change both.
+   */
+  private mixerOf(setup: Setup): Mixer {
+    const { id, board, switches, isComplete, hasAbsKeycaps } = setup;
+    const known = this.mixers.get(id);
+    if (known) return known;
+
+    const out = hasAbsKeycaps
+      ? this.filter(board, board.abs, this.output)
+      : this.output;
+    const mixer: Mixer = {
+      board:
+        switches.filter && !isComplete
+          ? this.filter(switches, switches.filter, out)
+          : out,
+      switches: this.filter(board, board.filter, out),
+    };
+    this.mixers.set(id, mixer);
+    return mixer;
+  }
+
+  private filter(
+    recording: Recording,
+    [start, length, gain]: Filter,
+    into: AudioNode,
+  ): AudioNode {
+    const taps = samplesOf(files.get(recording.id)!, [start, length]);
+    const buffer = this.audio.createBuffer(1, taps.length, RATE);
+    buffer.copyToChannel(
+      taps.map((each) => each * gain),
+      0,
+    );
+    const filter = new ConvolverNode(this.audio, {
+      buffer,
+      disableNormalization: true,
+    });
+    filter.connect(into);
+    return filter;
+  }
+}
+
+function samplesOf(file: AudioBuffer, [start, length]: Clip) {
+  const first = Math.round(start * RATE);
+  return file.getChannelData(0).slice(first, first + Math.round(length * RATE));
 }

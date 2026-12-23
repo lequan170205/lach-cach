@@ -19,7 +19,7 @@ import {
   SwitchBar,
   type HeardSwitch,
 } from '@/features/sound/components/switch-bar';
-import { authors, recordingOf } from '@/features/sound/recording';
+import { setupOf } from '@/features/sound/setup';
 import { formatVnd } from '@/shared/format';
 
 // Links to the shop carry tracking codes that do not make it another page.
@@ -109,15 +109,21 @@ function StaticHero() {
 
 /** Fills every row, however many fit next to each other. */
 const SWITCHES_TO_HEAR = 12;
+/** All switches sound as in this one, so that only they differ. */
+const KIT_TO_HEAR = 'qwertykeys-neo65';
 
 async function Parts() {
   await connection();
   const parts = await listParts();
+  const kit = parts.find(({ slug }) => slug === KIT_TO_HEAR);
   const switches = parts.flatMap(({ slug, name, specs, variants }) => {
-    const recording = recordingOf(slug);
+    const setup =
+      kit?.specs.kind === 'keyboard-kit' && specs.kind === 'switch'
+        ? setupOf({ slug: kit.slug, specs: kit.specs }, slug)
+        : null;
     const [first] = variants;
-    return recording && first
-      ? [{ recording, name, specs, appearance: first.appearance }]
+    return setup && first
+      ? [{ setup, name, specs, appearance: first.appearance }]
       : [];
   });
 
@@ -202,17 +208,14 @@ function Listen({ switches }: { switches: HeardSwitch[] }) {
           Every switch has its own sound
         </h2>
         <p className="max-w-[46ch] text-muted">
-          Press a switch to hear it. These are recordings of the real ones, made
-          by{' '}
-          {authors.map(({ name, href }, index) => (
-            <Fragment key={name}>
-              {index > 0 && (index < authors.length - 1 ? ', ' : ' and ')}
-              <a href={href} className="underline underline-offset-4">
-                {name}
-              </a>
-            </Fragment>
-          ))}
-          .
+          Press a switch to hear it in a complete aluminium keyboard. Everything
+          comes from recordings of real ones.{' '}
+          <Link
+            href="/builder"
+            className="font-medium underline underline-offset-4"
+          >
+            Hear it in your own build
+          </Link>
         </p>
       </div>
       <div className="col-[full]!">

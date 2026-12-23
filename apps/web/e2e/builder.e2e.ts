@@ -209,33 +209,42 @@ test('types along, with sound', async ({ page }) => {
   await expect(pressed).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Hear how it sounds' }).click();
-  await expect(
-    page.getByText(/You hear real Raspberry switches/),
-  ).toBeVisible();
+  await expect(page.getByText(/real NuPhy Raspberry switches/)).toBeVisible();
   // Plays a few keys by itself.
   await expect(pressed).toHaveCount(1);
   // The space bar is a key here. It neither scrolls nor presses the button.
   await page.keyboard.press('Space');
-  await expect(
-    page.getByText(/You hear real Raspberry switches/),
-  ).toBeVisible();
+  await expect(page.getByText(/real NuPhy Raspberry switches/)).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await page.getByRole('button', { name: 'Turn the sound off' }).click();
   await expect(pressed).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
-test('plays the recording of the switch on the page', async ({ page }) => {
+test('plays the switch in the kit that is chosen', async ({ page }) => {
   const played = await recordSounds(page);
   await page.goto('/products/cherry-mx-red');
-  const file = page.waitForResponse('**/sounds/cherry-mx-red.flac');
+  const files = ['leobog-hi75', 'cherry-mx-red'].map((name) =>
+    page.waitForResponse(`**/sounds/${name}.flac?v=*`),
+  );
   await page.getByRole('button', { name: 'Turn the sound on' }).click();
-  expect((await file).status()).toBe(200);
+  for (const file of files) expect((await file).status()).toBe(200);
+  await expect(page.getByText(/You hear a real LEOBOG Hi75/)).toBeVisible();
   await expect(page.getByText(/recorded by Mechvibes/)).toBeVisible();
 
-  // The demo types ten keys, and every key makes a sound on both ways.
-  await expect.poll(async () => (await played()).length).toBe(20);
+  // The demo types ten keys. Each one sounds on both ways, and each time the
+  // keyboard and the switch are played together.
+  await expect.poll(async () => (await played()).length).toBe(40);
   expect(Math.min(...(await played()))).toBeGreaterThan(0.05);
+
+  const plastic = page.waitForResponse('**/sounds/ikki68-aurora.flac?v=*');
+  await page.getByRole('button', { name: 'AULA F75' }).click();
+  expect((await plastic).status()).toBe(200);
+  await expect(
+    page.getByText(/real ikki68 Aurora.*because it is built like this kit/),
+  ).toBeVisible();
+  // Types again, to hear the difference at once.
+  await expect.poll(async () => (await played()).length).toBe(80);
 });
 
 test('works while the scripts are still loading', async ({ page }) => {

@@ -1,12 +1,27 @@
-# Recordings of real switches
+# Recordings of real keyboards and switches
 
-Every file in this folder is a recording of the switch it is named after. They were made and published by the people below. `scripts/build-sounds.mjs` cuts them into single key presses and brings them to the same level. It adds no effects.
+Every file in this folder was cut from a recording that the people below made and published. `scripts/build-sounds.mjs` picks single key presses and brings them to the same level. The shop then plays a keyboard and a switch together, filtered so that they fit each other. [ADR 0013](https://github.com/lequan170205/lach-cach/blob/main/docs/adr/0013-real-products-and-sounds.md) explains how.
+
+## Complete keyboards
+
+| File            | What was recorded                                                                     | Recorded by                                                                                                                        | Licence                                                   |
+| --------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `rainy-75`      | Rainy 75: aluminium case, gasket mount, PBT keycaps                                   | Techrul, [sound 815614](https://freesound.org/people/Techrul/sounds/815614/)                                                       | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `ikki68-aurora` | ikki68 Aurora: polycarbonate case, gasket mount, PBT keycaps, hand-lubed Wuque Browns | Reina0613, [sound 709460](https://freesound.org/people/Reina0613/sounds/709460/)                                                   | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `whitefox`      | WhiteFox: aluminium case and plate, PBT keycaps, Hako Violets                         | grcekh, [sound 546167](https://freesound.org/people/grcekh/sounds/546167/), cut by [patter](https://github.com/SupernovaIa/patter) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `leobog-hi75`   | LEOBOG Hi75: aluminium case, gasket mount, LEOBOG Reapers                             | Josh W. Comeau, [button-sounds](https://github.com/joshwcomeau/button-sounds)                                                      | MIT                                                       |
+
+The Hi75 was recorded in a room without any echo. The script adds a quiet, short one to it, as loud as that of the desks in the other three recordings.
+
+## Switches
 
 | Files                                                                                                                                                                                      | Recorded by                                                                   | Licence                                                   |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- | --------------------------------------------------------- |
 | `cherry-mx-black`, `cherry-mx-blue`, `cherry-mx-brown`, `drop-holy-panda-x`, `gateron-ink-black-v2`, `gateron-ink-red-v2`, `kailh-box-navy`, `novelkeys-cream`, `zealpc-turquoise-tealios` | Thomas Lai, [kbsim](https://github.com/tplai/kbsim)                           | MIT                                                       |
 | `kailh-box-silent-pink` (in a UHK 60 v2), `leobog-reaper` (in a LEOBOG Hi75), `nuphy-raspberry` (in a NuPhy Halo75 V2)                                                                     | Josh W. Comeau, [button-sounds](https://github.com/joshwcomeau/button-sounds) | MIT                                                       |
 | `cherry-mx-red`, `everglide-oreo`                                                                                                                                                          | Keyboard sounds from Mechvibes (https://mechvibes.com), Hai Nguyen            | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+
+The files were changed: cut, set to the same level, and filtered as if all of them had been recorded in the same place.
 
 Good to know:
 

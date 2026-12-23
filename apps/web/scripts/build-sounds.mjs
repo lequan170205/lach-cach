@@ -1,12 +1,15 @@
 /**
- * Cuts the recordings of real switches into one small file per switch:
+ * Cuts recordings of real keyboards and of real switches into single key
+ * presses, and measures what a switch and a case do to the sound:
  *
  *   node scripts/build-sounds.mjs [folder for the downloads]
  *
  * Needs git and ffmpeg. The results are committed, so this only runs again when
- * a switch is added. Who recorded what is in public/sounds/CREDITS.md.
+ * a recording is added. Who recorded what is in public/sounds/CREDITS.md, and
+ * why it works like this in docs/adr/0013-real-products-and-sounds.md.
  */
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   existsSync,
   mkdirSync,
@@ -24,6 +27,10 @@ const PRESS_DB = -23;
 const PEAK = 0.9;
 /** The recordings do not say how much quieter a silent switch is. */
 const SILENT_DB = -9;
+/** Length of a filter, long enough for the lowest note of a case. */
+const TAPS = 512;
+/** Samples per spectrum. */
+const FRAME = 4096;
 /** What keeps its place between two clips of the same file. */
 const GAP = seconds(0.02);
 
@@ -43,6 +50,66 @@ const sources = {
     repository: 'https://github.com/hainguyents13/mechvibes',
     commit: '7074575c7af03f9ea644e8fee3cdbd564b453a0f',
   },
+  // Both carry recordings that their authors gave away on freesound.org (CC0).
+  tippytap: {
+    repository: 'https://github.com/OS-KB/TippyTap',
+    commit: '781fd64319a36bc7240c81502fceb3727b1db690',
+  },
+  patter: {
+    repository: 'https://github.com/SupernovaIa/patter',
+    commit: '62dc1457a4d37d6020ef7e6cca45b1ff15f586ca',
+  },
+};
+
+/**
+ * Complete keyboards: case, plate, foam, keycaps and the desk below them.
+ * The numbers are milliseconds: a key goes down, comes up, the next one starts.
+ */
+const boards = {
+  'rainy-75': () =>
+    typing('815614', {
+      letter: [
+        [9690, 9772, 9812],
+        [12012, 12087, 12163],
+        [18213, 18306, 18436],
+        [35207, 35288, 35418],
+        [48067, 48153, 48241],
+        [56679, 56778, 56908],
+        [57807, 57910, 58040],
+        [28704, 28814, 28881],
+        [31731, 31832, 31921],
+        [47639, 47728, 47858],
+      ],
+      space: [
+        [30678, 30798, 30928],
+        [29411, 29527, 29657],
+        [19856, 19960, 20090],
+      ],
+    }),
+  'ikki68-aurora': () =>
+    typing('709460', {
+      letter: [
+        [4781, 4957, 5087],
+        [5405, 5550, 5680],
+        [6169, 6308, 6438],
+        [6772, 6902, 7032],
+        [7327, 7497, 7627],
+        [7967, 8120, 8250],
+        [8502, 8655, 8785],
+        [9060, 9172, 9302],
+        [9644, 9785, 9915],
+        [11624, 11772, 11902],
+      ],
+      space: [
+        [19393, 19535, 19558],
+        [37074, 37182, 37275],
+      ],
+    }),
+  whitefox: () => patter('whitefox', [1, 4, 7, 10, 13, 16, 19, 22, 25, 28]),
+  'leobog-hi75': () =>
+    onDesk(
+      buttonSounds({ letter: ['hi75-medium', 6], space: ['hi75-space', 2] }),
+    ),
 };
 
 /** The key is the address of the switch in the shop. */
@@ -69,6 +136,18 @@ const switches = {
   'kailh-box-silent-pink': () =>
     buttonSounds({ letter: ['uhk-medium', 6], space: ['uhk-space', 2] }),
 };
+
+/**
+ * How loud the keyboard and the switch are in the mix, in dB, and how long
+ * after the click of a clicky switch the key hits the bottom, in seconds.
+ */
+const MIX = { board: 0, switch: -5, bottom: 0 };
+const mixes = {
+  'cherry-mx-blue': { board: -3, switch: 0, bottom: 0.006 },
+  'kailh-box-navy': { board: -3, switch: 0, bottom: 0.012 },
+  // Dampers take the hard hit away, which is most of what a board adds.
+  'kailh-box-silent-pink': { board: -6, switch: 0, bottom: 0 },
+};
 const silent = new Set(['kailh-box-silent-pink']);
 
 for (const [name, { repository, commit }] of Object.entries(sources)) {
@@ -81,17 +160,164 @@ for (const [name, { repository, commit }] of Object.entries(sources)) {
   git('checkout', '--quiet', 'FETCH_HEAD');
 }
 
+const recorded = mapValues(switches, (read) => read());
+const complete = mapValues(boards, (read) => read());
+const heard = {
+  ...mapValues(recorded, ({ press }) => spectrum(press.letter)),
+  ...mapValues(complete, ({ press }) => spectrum(press.letter)),
+};
+const room = roomOfSwitches();
+
 mkdirSync(join(web, 'public/sounds'), { recursive: true });
-const clips = {};
-for (const [slug, read] of Object.entries(switches)) {
-  const { file, ...times } = assemble(level(read(), silent.has(slug)));
-  encode(file, join(web, `public/sounds/${slug}.flac`));
-  clips[slug] = times;
-}
+const contents = createHash('sha256');
+const lists = {
+  switches: mapValues(recorded, (sides, slug) => {
+    const { from, character } = room[slug];
+    // First as if all switches had been recorded in the same room.
+    const neutral = filterAll(sides, minus(room.neutral, from));
+    const { board, switch: own, bottom } = mixes[slug] ?? MIX;
+    const quieter = silent.has(slug) ? SILENT_DB : 0;
+    return save(slug, level(neutral), {
+      filter: character && filterFor(character, Object.values(complete)),
+      mix: { board: board + quieter, switch: own + quieter, bottom },
+    });
+  }),
+  boards: mapValues(complete, (sides, name) =>
+    save(name, level(sides), {
+      filter: filterFor(
+        limit(minus(heard[name], room.neutral), 15),
+        Object.values(recorded),
+      ),
+      abs: filterFor(limit(absKeycaps()), [sides]),
+    }),
+  ),
+};
 writeFileSync(
   join(web, 'src/features/sound/clips.json'),
-  `${JSON.stringify(clips, null, 2)}\n`,
+  `${JSON.stringify({ version: contents.digest('hex').slice(0, 8), ...lists }, null, 2)}\n`,
 );
+
+/**
+ * What is the sound of a switch, and what the sound of the place where it was
+ * recorded? Switches from the same place differ only by themselves, so the
+ * average of them stands for the place.
+ */
+function roomOfSwitches() {
+  const linears = ['cream', 'blackink', 'redink', 'mxblack', 'turquoise'];
+  const neutral = average(
+    linears.map((name) => spectrum(kbsim(name).press.letter)),
+  );
+  const known = (character, slug) => ({
+    from: minus(heard[slug], character),
+    character,
+  });
+  const kbsimSwitch = (slug) =>
+    known(limit(minus(heard[slug], neutral), 12, 0.8), slug);
+
+  // Mechvibes and kbsim both recorded a Cherry MX Black and a Brown.
+  const mechvibesPlace = average(
+    ['cherrymx-black-abs', 'cherrymx-brown-abs'].map(packSpectrum),
+  );
+  const cherry = average([heard['cherry-mx-black'], heard['cherry-mx-brown']]);
+  const mechvibesSwitch = (slug, share) => {
+    const place = minus(mechvibesPlace, minus(cherry, neutral));
+    return known(limit(minus(heard[slug], place), 12, share), slug);
+  };
+
+  // These three were recorded in their own keyboards, in the same room.
+  const aluminium = average([heard['leobog-reaper'], heard['nuphy-raspberry']]);
+  return {
+    neutral,
+    ...Object.fromEntries(
+      Object.keys(switches).map((slug) => [slug, kbsimSwitch(slug)]),
+    ),
+    'cherry-mx-red': mechvibesSwitch('cherry-mx-red', 0.8),
+    'everglide-oreo': mechvibesSwitch('everglide-oreo', 0.5),
+    'leobog-reaper': { from: heard['leobog-reaper'], character: null },
+    'nuphy-raspberry': known(
+      limit(minus(heard['nuphy-raspberry'], heard['leobog-reaper']), 12, 0.5),
+      'nuphy-raspberry',
+    ),
+    'kailh-box-silent-pink': known(
+      limit(minus(heard['kailh-box-silent-pink'], aluminium)),
+      'kailh-box-silent-pink',
+    ),
+  };
+}
+
+/** The keyboards above have PBT keycaps. Three switches were recorded in both. */
+function absKeycaps() {
+  return average(
+    ['black', 'brown', 'blue'].map((colour) =>
+      minus(
+        packSpectrum(`cherrymx-${colour}-abs`),
+        packSpectrum(`cherrymx-${colour}-pbt`),
+      ),
+    ),
+  );
+}
+
+function packSpectrum(pack) {
+  const folder = join(downloads, 'mechvibes/soundpacks/keyboard', pack);
+  const { audio_file: file } = JSON.parse(
+    readFileSync(join(folder, 'config.json'), 'utf8'),
+  );
+  return spectrum(mechvibes(pack, file).press.letter);
+}
+
+/** Someone typing on a keyboard, with the times of the keys that stand alone. */
+function typing(name, sizes) {
+  const samples = decode(
+    join(downloads, `tippytap/Recordings/freeaudio/${name}.mp3`),
+    ['-af', 'highpass=f=50'],
+  );
+  const cut = (from, to) =>
+    trim(
+      samples.subarray(
+        seconds(from / 1000 - 0.003),
+        seconds(to / 1000 - 0.004),
+      ),
+      0.035,
+    );
+  return {
+    press: mapValues(sizes, (all) => all.map(([down, up]) => cut(down, up))),
+    release: mapValues(sizes, (all) =>
+      all.map(([, up, next]) => cut(up, next)),
+    ),
+  };
+}
+
+/** One file per press, and a list of which release belongs to it. */
+function patter(name, takes) {
+  const folder = join(downloads, 'patter/Resources/Packs', name);
+  const { takes: pairs } = JSON.parse(
+    readFileSync(join(folder, 'pack.json'), 'utf8'),
+  );
+  const read = (side) =>
+    takes.map((take) => trim(decode(join(folder, pairs[take][side]))));
+  return { press: { letter: read('down') }, release: { letter: read('up') } };
+}
+
+/**
+ * The Hi75 was recorded in a room without any echo, the other keyboards on a
+ * desk. This gives it as much of a desk and a room as they have.
+ */
+function onDesk(sides) {
+  const echo = new Float32Array(seconds(0.12));
+  let random = 1;
+  let smooth = 0;
+  for (let i = seconds(0.002); i < echo.length; i += 1) {
+    random = (random * 48271) % 2147483647; // The same on every run.
+    smooth += 0.2 * (random / 1073741823.5 - 1 - smooth);
+    echo[i] = smooth * Math.exp(-i / seconds(0.022));
+  }
+  const size = Math.sqrt(echo.reduce((sum, each) => sum + each * each, 0));
+  const response = echo.map((each) => (each / size) * 0.3);
+  response[0] = 1;
+  return eachClip(sides, (clip) =>
+    trim(convolve(clip, response, clip.length + response.length), 0.035),
+  );
+}
 
 /** One file per key and row, already cut. */
 function kbsim(name) {
@@ -180,7 +406,7 @@ function onset(samples) {
 }
 
 /** From just before the sound until it has died away. */
-function trim(samples) {
+function trim(samples, fade = 0.015) {
   const start = Math.max(0, onset(samples) - seconds(0.001));
   const peak = peakOf(samples);
   let end = samples.length;
@@ -188,7 +414,7 @@ function trim(samples) {
 
   const clip = samples.slice(start, end);
   const fadeIn = seconds(0.0005);
-  const fadeOut = Math.min(seconds(0.015), clip.length);
+  const fadeOut = Math.min(seconds(fade), clip.length);
   for (let i = 0; i < fadeIn; i += 1) clip[i] *= i / fadeIn;
   for (let i = 0; i < fadeOut; i += 1) clip[clip.length - 1 - i] *= i / fadeOut;
   return clip;
@@ -199,9 +425,8 @@ function trim(samples) {
  * about the switches. All get the same level. What stays is how much quieter
  * the way up is, and a little of the difference from key to key.
  */
-function level({ press, release }, isSilent) {
+function level({ press, release }) {
   const middle = (group) => median(Object.values(group).flat().map(loudness));
-  const target = PRESS_DB + (isSilent ? SILENT_DB : 0);
   const pressDb = middle(press);
   const upDb = clamp(middle(release) - pressDb, -12, -3);
   const adjust = (group, normal, wanted) =>
@@ -219,13 +444,13 @@ function level({ press, release }, isSilent) {
       ]),
     );
   return {
-    press: adjust(press, pressDb, target),
-    release: adjust(release, middle(release), target + upDb),
+    press: adjust(press, pressDb, PRESS_DB),
+    release: adjust(release, middle(release), PRESS_DB + upDb),
   };
 }
 
-/** Everything in one file, and where to find each clip in it, in seconds. */
-function assemble(sides) {
+/** Writes one file, and returns where to find each clip in it, in seconds. */
+function save(name, sides, { mix, ...filters }) {
   const all = [];
   let position = GAP;
   const place = (clip) => {
@@ -234,23 +459,26 @@ function assemble(sides) {
     position += clip.length + GAP;
     return [round(start / RATE), round(clip.length / RATE)];
   };
-  const times = Object.fromEntries(
-    Object.entries(sides).map(([side, group]) => [
-      side,
-      Object.fromEntries(
-        Object.entries(group)
-          .filter(([, each]) => each.length > 0)
-          .map(([size, each]) => [size, each.map(place)]),
-      ),
-    ]),
+  const list = mapValues(sides, (group) =>
+    mapValues(
+      Object.fromEntries(Object.entries(group).filter(([, all]) => all.length)),
+      (each) => each.map(place),
+    ),
   );
+  for (const [kind, taps] of Object.entries(filters)) {
+    if (!taps) continue;
+    const peak = peakOf(taps) / PEAK;
+    list[kind] = [...place(taps.map((each) => each / peak)), round(peak)];
+  }
   const file = new Float32Array(position);
   for (const [start, clip] of all) file.set(clip, start);
-  return { ...times, file };
+  contents.update(name).update(file);
+  encode(file, join(web, `public/sounds/${name}.flac`));
+  return mix ? { ...list, mix } : list;
 }
 
-function decode(file) {
-  const format = ['-ac', '1', '-ar', `${RATE}`, '-f', 'f32le', '-'];
+function decode(file, effects = []) {
+  const format = [...effects, '-ac', '1', '-ar', `${RATE}`, '-f', 'f32le', '-'];
   const bytes = execFileSync('ffmpeg', ['-v', 'error', '-i', file, ...format], {
     maxBuffer: 2 ** 28,
   });
@@ -299,4 +527,149 @@ function round(value) {
 
 function seconds(value) {
   return Math.round(value * RATE);
+}
+
+function mapValues(object, change) {
+  return Object.fromEntries(
+    Object.entries(object).map(([key, value]) => [key, change(value, key)]),
+  );
+}
+
+function eachClip(sides, change) {
+  return mapValues(sides, (group) =>
+    mapValues(group, (clips) => clips.map(change)),
+  );
+}
+
+function filterAll(sides, decibels) {
+  const taps = minimumPhase(limit(decibels, 15));
+  return eachClip(sides, (clip) => trim(convolve(clip, taps, clip.length)));
+}
+
+/** A filter that changes the tone of these recordings, but not their level. */
+function filterFor(decibels, recordings) {
+  const taps = minimumPhase(decibels);
+  const louder = median(
+    recordings
+      .flatMap(({ press }) => press.letter)
+      .map(
+        (clip) => loudness(convolve(clip, taps, clip.length)) - loudness(clip),
+      ),
+  );
+  return taps.map((each) => each * 10 ** (-louder / 20));
+}
+
+/** The tone of a group of clips: decibels per frequency, a third octave wide. */
+function spectrum(clips) {
+  const bins = FRAME / 2 + 1;
+  const power = new Float64Array(bins);
+  for (const clip of clips) {
+    const re = new Float64Array(FRAME);
+    const im = new Float64Array(FRAME);
+    re.set(clip.subarray(0, seconds(0.06)));
+    fourier(re, im);
+    const each = power.map((_, i) => re[i] ** 2 + im[i] ** 2);
+    const sum = each.reduce((a, b) => a + b, 0);
+    each.forEach((value, i) => (power[i] += value / sum / clips.length));
+  }
+  const total = [0];
+  power.forEach((value, i) => total.push(total[i] + value));
+  return power.map((_, i) => {
+    const from = Math.floor(i / 2 ** (1 / 6));
+    const to = Math.min(bins, Math.ceil(i * 2 ** (1 / 6)) + 1);
+    return 10 * Math.log10((total[to] - total[from]) / (to - from) + 1e-12);
+  });
+}
+
+function minus(a, b) {
+  return a.map((each, i) => each - b[i]);
+}
+
+function average(all) {
+  return all[0].map(
+    (_, i) => all.reduce((sum, each) => sum + each[i], 0) / all.length,
+  );
+}
+
+/** Only what can be heard, around 0 dB, and never more than `most`. */
+function limit(decibels, most = 12, share = 1) {
+  const bin = (hertz) => Math.round((hertz * FRAME) / RATE);
+  const [low, high] = [bin(70), bin(14_000)];
+  let sum = 0;
+  let weights = 0;
+  for (let i = low; i <= high; i += 1) {
+    sum += decibels[i] / i; // Every octave counts the same.
+    weights += 1 / i;
+  }
+  return decibels.map((_, i) => {
+    const value = decibels[clamp(i, low, high)] - sum / weights;
+    return most * Math.tanh((value * share) / most);
+  });
+}
+
+/** The shortest filter with this tone. It does not delay the hit. */
+function minimumPhase(decibels) {
+  const re = new Float64Array(FRAME);
+  const im = new Float64Array(FRAME);
+  for (let i = 0; i < FRAME; i += 1) {
+    re[i] = (decibels[Math.min(i, FRAME - i)] * Math.LN10) / 20;
+  }
+  fourier(re, im);
+  for (let i = 0; i < FRAME; i += 1) {
+    const folded = i === 0 || i === FRAME / 2 ? 1 : i < FRAME / 2 ? 2 : 0;
+    re[i] *= folded / FRAME;
+    im[i] = 0;
+  }
+  fourier(re, im);
+  // Back again: the inverse is the same with the imaginary part turned around.
+  for (let i = 0; i < FRAME; i += 1) {
+    const size = Math.exp(re[i]) / FRAME;
+    [re[i], im[i]] = [size * Math.cos(im[i]), -size * Math.sin(im[i])];
+  }
+  fourier(re, im);
+  return Float32Array.from(re.subarray(0, TAPS), (each, i) => {
+    const end = Math.max(0, (2 * i) / TAPS - 1);
+    return each * Math.cos((end * Math.PI) / 2) ** 2;
+  });
+}
+
+function convolve(samples, taps, length) {
+  const result = new Float32Array(length);
+  for (let i = 0; i < length; i += 1) {
+    let sum = 0;
+    const last = Math.min(i, taps.length - 1);
+    for (let k = Math.max(0, i - samples.length + 1); k <= last; k += 1) {
+      sum += taps[k] * samples[i - k];
+    }
+    result[i] = sum;
+  }
+  return result;
+}
+
+/** The fast Fourier transform, in place. The length is a power of two. */
+function fourier(re, im) {
+  const { length } = re;
+  for (let i = 1, j = 0; i < length; i += 1) {
+    let bit = length >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      [re[i], re[j]] = [re[j], re[i]];
+      [im[i], im[j]] = [im[j], im[i]];
+    }
+  }
+  for (let size = 2; size <= length; size *= 2) {
+    const angle = (-2 * Math.PI) / size;
+    for (let start = 0; start < length; start += size) {
+      for (let k = 0; k < size / 2; k += 1) {
+        const [cos, sin] = [Math.cos(angle * k), Math.sin(angle * k)];
+        const [a, b] = [start + k, start + k + size / 2];
+        const x = re[b] * cos - im[b] * sin;
+        const y = re[b] * sin + im[b] * cos;
+        [re[b], im[b]] = [re[a] - x, im[a] - y];
+        re[a] += x;
+        im[a] += y;
+      }
+    }
+  }
 }

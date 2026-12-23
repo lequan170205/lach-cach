@@ -1,21 +1,45 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import clips from './clips.json';
-import { clipOf, recordedSlugs, recordingOf, sizeOf } from './recording';
+import {
+  boardRecording,
+  clipOf,
+  recordedBoards,
+  recordedSwitches,
+  sizeOf,
+  switchRecording,
+  urlOf,
+} from './recording';
 
-const red = recordingOf('cherry-mx-red')!;
+const red = switchRecording('cherry-mx-red')!;
+
+const fileOf = (id: string) =>
+  `${import.meta.dirname}/../../../public/sounds/${id}.flac`;
 
 describe('recordings', () => {
   it('have an author, clips and a file for every switch', () => {
-    expect(Object.keys(clips).sort()).toEqual(recordedSlugs.toSorted());
-    for (const slug of recordedSlugs) {
-      const file = `${import.meta.dirname}/../../../public/sounds/${slug}.flac`;
-      expect(existsSync(file), slug).toBe(true);
+    expect(Object.keys(clips.switches).sort()).toEqual(
+      recordedSwitches.toSorted(),
+    );
+    for (const slug of recordedSwitches) {
+      expect(existsSync(fileOf(slug)), slug).toBe(true);
+    }
+  });
+
+  it('have an author, clips and a file for every keyboard', () => {
+    expect(Object.keys(clips.boards).sort()).toEqual(recordedBoards.toSorted());
+    for (const id of recordedBoards) {
+      expect(existsSync(fileOf(id)), id).toBe(true);
+      expect(boardRecording(id).filter).toHaveLength(3);
     }
   });
 
   it('do not exist for a switch nobody recorded', () => {
-    expect(recordingOf('a-new-switch')).toBeNull();
+    expect(switchRecording('a-new-switch')).toBeNull();
+  });
+
+  it('get a new address when they are cut again', () => {
+    expect(urlOf(red)).toBe(`/sounds/cherry-mx-red.flac?v=${clips.version}`);
   });
 });
 
@@ -34,7 +58,7 @@ describe('clipOf', () => {
   });
 
   it('falls back to a letter where no wide key was recorded', () => {
-    const reaper = recordingOf('leobog-reaper')!;
+    const reaper = switchRecording('leobog-reaper')!;
     expect(reaper.clips.press.wide).toBeUndefined();
     expect(clipOf(reaper, 'press', 'wide', 0)).toEqual(
       reaper.clips.press.letter![0],

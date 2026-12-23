@@ -24,10 +24,10 @@ The API does not check these rules on an order. A box of 5-pin switches on its o
 
 **The server draws the preview picture.** A link sent in a chat shows that exact keyboard. The picture reuses the components of the page and becomes a PNG at `/builder/image`. The renderer does not know `color-mix()` from CSS, so the shades are computed in JavaScript (`art/colour.ts`) with the same OKLab formula.
 
-**The keys play recordings of the chosen switch** (ADR 0013).
+**The keys play recordings of a keyboard like the chosen kit, with the chosen switches** (ADR 0013).
 
 ## Trade-offs
 
 - The browser loads all parts on sale at once. That is fine for a few hundred products. More would need filtering by kit in the API.
 - An old link can name a part that is no longer sold. The page says how many are missing and keeps the rest.
-- The recordings do not change with the kit. Only recording every switch in every kit could show that difference.
+- The sound of a combination is mixed from two recordings. Only recording every switch in every kit would be exact.

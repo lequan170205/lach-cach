@@ -1,27 +1,39 @@
 'use client';
 
-import type { Appearance } from '@shop/contracts';
+import type { Appearance, ProductSpecs } from '@shop/contracts';
+import { useState } from 'react';
 import { BuildArt } from '@/features/catalog/art/build-art';
 import { matOf } from '@/features/catalog/art/mat';
-import { recordingOf } from '../recording';
+import { setupOf } from '../setup';
 import { useKeySound } from '../use-key-sound';
 import { Heard } from './heard';
 
-const LAYOUT = '65';
-/** Plain aluminium, so that only the switches have a colour. */
-const testBoard = { base: '#d5d9df', detail: '#8d95a1', accent: '#aeb5bf' };
-
-/** A keyboard full of one switch and without keycaps, to type on. */
-export function TypingTest({
-  slug,
-  appearance,
-}: {
+interface Look {
   slug: string;
+  name: string;
   appearance: Appearance;
+}
+
+export interface Pair {
+  kit: Look & { specs: Extract<ProductSpecs, { kind: 'keyboard-kit' }> };
+  switches: Look;
+}
+
+/** A kit with switches in it and without keycaps, to type on. */
+export function TypingTest({
+  pairs,
+  choice,
+}: {
+  pairs: [Pair, ...Pair[]];
+  /** Which part of the pair the visitor can change. */
+  choice: { part: keyof Pair; label: string };
 }) {
-  const recording = recordingOf(slug);
-  const { isOn, keyProps, buttonProps } = useKeySound(recording, LAYOUT);
-  if (!recording) return null;
+  const [index, setIndex] = useState(0);
+  const { kit, switches } = pairs[index]!;
+  const { layout } = kit.specs;
+  const setup = setupOf(kit, switches.slug);
+  const { isOn, keyProps, buttonProps } = useKeySound(setup, layout);
+  if (!setup) return null;
 
   return (
     <section className="mt-20 lg:mt-28">
@@ -37,14 +49,39 @@ export function TypingTest({
           {isOn ? 'Turn the sound off' : 'Turn the sound on'}
         </button>
       </div>
+      <fieldset className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3">
+        <legend className="float-left text-sm font-medium">
+          {choice.label}
+        </legend>
+        <div className="flex flex-wrap gap-2.5">
+          {pairs.map(({ [choice.part]: { slug, name } }, each) => (
+            <button
+              key={slug}
+              type="button"
+              aria-pressed={each === index}
+              onClick={(event) => {
+                setIndex(each);
+                // Or the space bar would press this button again.
+                if (event.detail > 0) event.currentTarget.blur();
+              }}
+              className="keycap min-h-11 cursor-pointer px-3.5 text-sm font-medium"
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      </fieldset>
       <div
         className="mt-6 rounded-2xl px-4 py-6 sm:px-10 sm:py-10"
-        style={{ background: matOf(appearance) }}
+        style={{
+          background: matOf(pairs[0][otherPart(choice.part)].appearance),
+        }}
       >
         <BuildArt
-          layout={LAYOUT}
-          kit={testBoard}
-          switches={{ id: slug, appearance }}
+          key={layout}
+          layout={layout}
+          kit={kit.appearance}
+          switches={{ id: switches.slug, appearance: switches.appearance }}
           keycaps={null}
           keyProps={({ code }) => keyProps(code)}
           className="mx-auto w-full max-w-4xl touch-manipulation overflow-visible select-none"
@@ -54,9 +91,11 @@ export function TypingTest({
         {isOn
           ? 'Now type on your keyboard, or tap the switches. '
           : 'Turn the sound on, then type on your keyboard or tap the switches. '}
-        <Heard recording={recording} /> The case, the keycaps and the desk
-        change the sound, so yours will be a little different.
+        <Heard setup={setup} /> The recordings are with PBT keycaps, and the
+        desk changes the sound too, so yours will be a little different.
       </p>
     </section>
   );
 }
+
+const otherPart = (part: keyof Pair) => (part === 'kit' ? 'switches' : 'kit');

@@ -1,4 +1,4 @@
-import type { ProductDetail, ProductSpecs } from '@shop/contracts';
+import type { ProductDetail, ProductKind, ProductSpecs } from '@shop/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -14,6 +14,7 @@ import {
 import { VariantPicker } from '@/features/catalog/components/variant-picker';
 import { kindLabels, specRows } from '@/features/catalog/labels';
 import { TypingTest } from '@/features/sound/components/typing-test';
+import { pairsWith } from '@/features/sound/pairs';
 import { shopTerms } from '@/shared/shop-terms';
 import { SITE_URL } from '@/shared/site-url';
 
@@ -141,12 +142,7 @@ async function Product({ params }: { params: Props['params'] }) {
           </dl>
         </section>
       </div>
-      {kind === 'switch' && product.variants[0] && (
-        <TypingTest
-          slug={product.slug}
-          appearance={product.variants[0].appearance}
-        />
-      )}
+      <Listen slug={product.slug} kind={kind} />
       <GoesWith specs={product.specs} />
       <script
         type="application/ld+json"
@@ -154,6 +150,18 @@ async function Product({ params }: { params: Props['params'] }) {
       />
     </article>
   );
+}
+
+const choices = {
+  'keyboard-kit': { part: 'switches', label: 'Switches' },
+  switch: { part: 'kit', label: 'In this kit' },
+} as const;
+
+async function Listen({ slug, kind }: { slug: string; kind: ProductKind }) {
+  if (kind === 'keycap-set') return null;
+  const [first, ...others] = pairsWith(slug, await listParts());
+  if (!first) return null;
+  return <TypingTest pairs={[first, ...others]} choice={choices[kind]} />;
 }
 
 const goesWithLabels = {

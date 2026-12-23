@@ -14,6 +14,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { NotFoundError } from '../../../shared/domain/domain-error.js';
+import { NeedsNoApiKey } from '../../../shared/presentation/api-key-guard.js';
 import { GetPaymentInstructions } from '../application/get-payment-instructions.js';
 import { ReceiveTransfer } from '../application/receive-transfer.js';
 import { BankSignatureGuard } from './bank-signature.guard.js';
@@ -41,6 +42,7 @@ export class PaymentController {
    * them again. Any failure on our side is a 5xx, which makes it retry.
    */
   @Post('bank-transfers')
+  @NeedsNoApiKey()
   @UseGuards(BankSignatureGuard)
   @HttpCode(204)
   async report(

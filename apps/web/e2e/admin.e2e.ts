@@ -2,12 +2,12 @@ import { DEMO_EMAILS, type StaffRole } from '@shop/contracts';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import {
   addToCart,
-  API_URL,
   checkOut,
   db,
   expectNoSidewaysScroll,
   setStock,
   stockOf,
+  transfer,
 } from './support';
 
 const SKU = 'NHIPDO-35';
@@ -137,11 +137,8 @@ test('only an admin refunds, and it is on record', async ({
   const code = await placeOrder(buyer, 'QR');
   const content = await buyer.getByText(/^LC[0-9A-Z]{8}$/).innerText();
   // Pays twice by mistake.
-  for (let transfer = 0; transfer < 2; transfer++) {
-    const response = await request.post(`${API_URL}/sandbox-bank/transfers`, {
-      data: { amountVnd: 205_000, content },
-    });
-    expect(response.ok()).toBe(true);
+  for (let paid = 0; paid < 2; paid++) {
+    await transfer(request, { amountVnd: 205_000, content });
   }
 
   const staff = await newPerson(browser, 'staff');

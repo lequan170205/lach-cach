@@ -7,6 +7,9 @@ const API_URL = (process.env.API_URL ?? 'http://localhost:4000').replace(
   /\/$/,
   '',
 );
+const API_KEY = process.env.API_KEY;
+/** The API may sit behind a connection that hangs instead of failing. */
+const TIMEOUT_MS = 10_000;
 
 /** A 4xx answer. `code` is set when a business rule caused it. */
 export class ApiError extends Error {
@@ -32,7 +35,9 @@ export async function api<Schema extends z.ZodType>(
 ): Promise<z.infer<Schema>> {
   const response = await fetch(`${API_URL}${path}`, {
     method,
+    signal: AbortSignal.timeout(TIMEOUT_MS),
     headers: {
+      ...(API_KEY ? { 'X-Api-Key': API_KEY } : {}),
       ...(body ? { 'Content-Type': 'application/json' } : {}),
       ...headers,
     },

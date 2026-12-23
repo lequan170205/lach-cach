@@ -6,8 +6,8 @@ const INTERVAL_MS = 5_000;
 
 /**
  * Expires overdue orders on the way to answering a request, at most once every
- * few seconds. Whoever looks at an order or its stock sees the truth, and no
- * timer has to run: some hosts pause the process between requests.
+ * few seconds. Whoever looks at an order or its stock sees the truth, and
+ * nothing has to run while nobody looks.
  *
  * Safe to run on several instances at once: each order is locked by one.
  */

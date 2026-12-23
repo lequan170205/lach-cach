@@ -8,6 +8,7 @@ import { IdentityModule } from './modules/identity/identity.module.js';
 import { InventoryModule } from './modules/inventory/inventory.module.js';
 import { OrderingModule } from './modules/ordering/ordering.module.js';
 import { PaymentModule } from './modules/payment/payment.module.js';
+import { ApiKeyGuard } from './shared/presentation/api-key-guard.js';
 import { DomainErrorFilter } from './shared/presentation/domain-error.filter.js';
 import { StaffGuard } from './shared/presentation/staff-guard.js';
 
@@ -25,6 +26,7 @@ import { StaffGuard } from './shared/presentation/staff-guard.js';
   providers: [
     { provide: APP_PIPE, useClass: StandardSchemaValidationPipe },
     { provide: APP_FILTER, useClass: DomainErrorFilter },
+    { provide: APP_GUARD, useClass: ApiKeyGuard },
     { provide: APP_GUARD, useClass: StaffGuard },
   ],
 })

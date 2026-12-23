@@ -1,0 +1,58 @@
+# The backend on a server of your own, for a web server elsewhere.
+# Reads its secrets from .env next to this file. See "Đưa lên mạng" in README.md.
+name: lach-cach-server
+
+x-defaults: &defaults
+  restart: unless-stopped
+  # Unlike the default, it deletes old log files.
+  logging:
+    driver: local
+
+services:
+  postgres:
+    <<: *defaults
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: shop
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -U shop
+      interval: 10s
+      start_period: 30s
+      start_interval: 1s
+
+  release:
+    build: &build
+      context: .
+      target: api
+    image: lach-cach-api
+    command: ['npm', 'run', 'release']
+    environment: &environment
+      DATABASE_URL: postgres://shop:${POSTGRES_PASSWORD:?}@postgres:5432/shop
+      API_KEY: ${API_KEY:?}
+      BANK_WEBHOOK_SECRET: ${BANK_WEBHOOK_SECRET:?}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?}
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *defaults
+    build: *build
+    image: lach-cach-api
+    environment: *environment
+    init: true
+    # For the tunnel, which runs on this machine and is the only way in.
+    ports:
+      - '127.0.0.1:${API_PORT:-4000}:4000'
+    depends_on:
+      release:
+        condition: service_completed_successfully
+
+volumes:
+  postgres-data:

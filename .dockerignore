@@ -10,6 +10,6 @@
 .github
 .vercel
 docs
-compose.yaml
+compose*.yaml
 Dockerfile
 README.md

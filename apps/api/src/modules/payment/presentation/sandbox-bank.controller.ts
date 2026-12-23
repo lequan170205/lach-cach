@@ -46,9 +46,7 @@ export class SandboxBankController {
       content,
       occurredAt: new Date().toISOString(),
     };
-    const url =
-      loadEnv().BANK_WEBHOOK_URL ??
-      `http://127.0.0.1:${request.socket.localPort}/bank-transfers`;
+    const url = `http://127.0.0.1:${request.socket.localPort}/bank-transfers`;
     await Promise.all(
       Array.from({ length: reports }, () => report(url, transfer)),
     );

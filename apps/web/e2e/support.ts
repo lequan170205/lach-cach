@@ -1,7 +1,8 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type Page } from '@playwright/test';
 import pg from 'pg';
+import { API_KEY } from './api-key';
 
-export const API_URL = `http://localhost:${process.env.E2E_API_PORT ?? 4100}`;
+const API_URL = `http://localhost:${process.env.E2E_API_PORT ?? 4100}`;
 
 /** Shared by all test files, so none of them may close it. */
 export const db = new pg.Pool({
@@ -22,6 +23,18 @@ export const stockOf = async (sku: string): Promise<number> => {
   );
   return rows[0]!.available;
 };
+
+/** Pays from outside the shop's pages, as a banking app would. */
+export async function transfer(
+  request: APIRequestContext,
+  payment: { amountVnd: number; content: string },
+) {
+  const response = await request.post(`${API_URL}/sandbox-bank/transfers`, {
+    headers: { 'X-Api-Key': API_KEY },
+    data: payment,
+  });
+  expect(response.ok()).toBe(true);
+}
 
 export async function addToCart(page: Page, slug: string) {
   await page.goto(`/san-pham/${slug}`);

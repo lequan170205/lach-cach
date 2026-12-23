@@ -119,21 +119,34 @@ Cách đăng nhập, phân quyền và ghi nhật ký nằm ở [ADR 0007](docs/
 
 ## Đưa lên mạng
 
-Bản demo chạy trên Vercel, database ở Neon. [`vercel.json`](vercel.json) khai báo hai service trong một project: web nhận khách, API nằm trong mạng riêng và chỉ mở đúng đường dẫn `/bank-transfers` cho ngân hàng. Mỗi lần deploy production tự chạy migration và thêm dữ liệu mẫu còn thiếu.
+Web chạy trên Vercel. API và database chạy bằng Docker trên một máy của bạn, nối với Vercel qua một đường hầm như Cloudflare Tunnel hoặc Tailscale Funnel. Lý do nằm ở [ADR 0010](docs/adr/0010-deployment.md).
 
-1. Tạo database ở Neon, vùng Singapore.
-2. Import repo này vào Vercel, giữ thư mục gốc.
-3. Thêm các biến sau cho môi trường Production, rồi deploy:
+**1. Backend.** Trên máy chủ, tạo các khóa bí mật rồi chạy. Chỉ tạo khóa một lần, vì database giữ mật khẩu của lần đầu:
 
-| Biến                  | Giá trị                                          |
-| --------------------- | ------------------------------------------------ |
-| `DATABASE_URL`        | Chuỗi kết nối **pooled** của Neon                |
-| `BANK_WEBHOOK_SECRET` | Kết quả của `openssl rand -hex 32`               |
-| `BANK_WEBHOOK_URL`    | `https://<tên miền>/bank-transfers`              |
-| `DEMO_PASSWORD`       | Mật khẩu tùy chọn, để bật nút vào thẳng quản trị |
-| `SITE_URL`            | Chỉ cần khi dùng tên miền riêng                  |
+```bash
+for name in API_KEY BANK_WEBHOOK_SECRET POSTGRES_PASSWORD DEMO_PASSWORD; do
+  echo "$name=$(openssl rand -hex 32)"
+done > .env
+docker compose -f compose.server.yaml up -d --build --wait
+```
 
-Ở nơi khác thì dùng hai image từ [`Dockerfile`](Dockerfile). `compose.yaml` cho thấy chúng cần biến gì và chạy theo thứ tự nào. Lý do của các lựa chọn nằm ở [ADR 0010](docs/adr/0010-deployment.md).
+**2. Đường hầm.** Trỏ một địa chỉ HTTPS cố định về `http://localhost:4000`. Mở `/health` ở địa chỉ đó phải thấy `{"status":"ok"}`, còn `/products` phải trả về 403.
+
+**3. Web.** Import repo vào Vercel, chọn thư mục gốc là `apps/web`, thêm các biến sau rồi deploy:
+
+| Biến            | Giá trị                                                       |
+| --------------- | ------------------------------------------------------------- |
+| `API_URL`       | Địa chỉ của đường hầm                                         |
+| `API_KEY`       | Giống trong `.env` của backend                                |
+| `DEMO_PASSWORD` | Giống trong `.env` của backend, để bật nút vào thẳng quản trị |
+| `SITE_URL`      | Chỉ cần khi dùng tên miền riêng                               |
+
+Khi có bản mới, cập nhật backend trước:
+
+```bash
+git pull
+docker compose -f compose.server.yaml up -d --build --wait
+```
 
 ## Tiến độ
 

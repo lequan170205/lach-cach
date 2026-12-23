@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { API_KEY } from './e2e/api-key';
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 if (!databaseUrl || !new URL(databaseUrl).pathname.endsWith('_test')) {
@@ -35,6 +36,7 @@ export default defineConfig({
       env: {
         DATABASE_URL: databaseUrl,
         PORT: String(API_PORT),
+        API_KEY,
         BANK_WEBHOOK_SECRET: 'e2e-tests-only-secret-000000000000',
         DEMO_PASSWORD,
       },
@@ -42,7 +44,7 @@ export default defineConfig({
     },
     {
       command: `pnpm start -p ${WEB_PORT}`,
-      env: { API_URL: `http://localhost:${API_PORT}`, DEMO_PASSWORD },
+      env: { API_URL: `http://localhost:${API_PORT}`, API_KEY, DEMO_PASSWORD },
       url: `http://localhost:${WEB_PORT}`,
     },
   ],

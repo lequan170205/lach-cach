@@ -1,4 +1,3 @@
-import { attachDatabasePool } from '@vercel/functions/db-connections';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import * as schema from './schema.js';
@@ -15,8 +14,5 @@ export function createDatabase(url: string): Database {
   pool.on('error', (error) => {
     console.warn(`Lost an idle database connection: ${error.message}`);
   });
-  // Vercel pauses the process between requests, which would leave connections
-  // behind to go stale. This closes them first. It does nothing elsewhere.
-  attachDatabasePool(pool);
   return drizzle(pool, { schema });
 }

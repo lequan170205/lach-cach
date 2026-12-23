@@ -1,12 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   addToCart,
-  API_URL,
   checkOut,
   db,
   expectNoSidewaysScroll,
   setStock,
   stockOf,
+  transfer,
 } from './support';
 
 const headline = (page: Page, text: RegExp) =>
@@ -52,8 +52,9 @@ test('shows a payment made on another device without a reload', async ({
   request,
 }) => {
   const reference = page.getByText(/^LC[0-9A-Z]{8}$/);
-  await request.post(`${API_URL}/sandbox-bank/transfers`, {
-    data: { amountVnd: 205_000, content: await reference.innerText() },
+  await transfer(request, {
+    amountVnd: 205_000,
+    content: await reference.innerText(),
   });
 
   await expect(headline(page, /^Đã thanh toán đơn/)).toBeVisible({
@@ -88,9 +89,7 @@ test('explains the refund when the money comes after the goods are gone', async 
   await expect(headline(page, /đã hết hạn$/)).toBeVisible({ timeout: 15_000 });
   await setStock('NHIPDO-35', 0);
 
-  await request.post(`${API_URL}/sandbox-bank/transfers`, {
-    data: { amountVnd: 205_000, content: reference },
-  });
+  await transfer(request, { amountVnd: 205_000, content: reference });
 
   await expect(page.getByText(/hàng đã có người khác mua/)).toBeVisible({
     timeout: 8_000,

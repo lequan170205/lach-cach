@@ -5,13 +5,13 @@ const envSchema = z
   .object({
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
     PORT: z.coerce.number().int().positive().default(4000),
+    /**
+     * Shared with the web server. Set it wherever anyone else can reach the API;
+     * without it, every request is accepted.
+     */
+    API_KEY: z.string().min(32).optional(),
     /** Shared with the bank. Proves that a payment report is genuine. */
     BANK_WEBHOOK_SECRET: z.string().min(32),
-    /**
-     * Where the simulated bank sends its reports. By default straight to this
-     * process, which only works where it can reach its own port.
-     */
-    BANK_WEBHOOK_URL: z.url({ protocol: /^https?$/ }).optional(),
     /**
      * Makes `db:seed` add accounts and orders to try the admin pages with.
      * Never set it for a shop with real customers.

@@ -1,0 +1,97 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Suspense } from 'react';
+import { listProducts } from '@/features/catalog/api';
+import {
+  ProductCard,
+  productGrid,
+  ProductGridSkeleton,
+} from '@/features/catalog/components/product-card';
+import { ProductFilters } from '@/features/catalog/components/product-filters';
+import { listHref, parseSearchParams } from '@/features/catalog/search-params';
+import type { RawSearchParams } from '@/shared/search-params';
+
+export const metadata: Metadata = {
+  title: 'Sản phẩm',
+  description: 'Lọc kit, switch và keycap theo loại, thương hiệu và giá.',
+  // Every filter combination is the same list to a search engine.
+  alternates: { canonical: '/san-pham' },
+};
+
+export default function ProductsPage({ searchParams }: PageProps<'/san-pham'>) {
+  return (
+    <>
+      <h1 className="pt-8 text-4xl font-extrabold tracking-tight">Sản phẩm</h1>
+      <Suspense
+        fallback={
+          <div className="mt-8 lg:pl-[21rem]">
+            <ProductGridSkeleton count={6} />
+          </div>
+        }
+      >
+        <ProductResults searchParams={searchParams} />
+      </Suspense>
+    </>
+  );
+}
+
+async function ProductResults({
+  searchParams,
+}: {
+  searchParams: Promise<RawSearchParams>;
+}) {
+  const query = parseSearchParams(await searchParams);
+  const { items, total, brands } = await listProducts(query);
+  const lastPage = Math.max(1, Math.ceil(total / query.pageSize));
+
+  return (
+    <div className="mt-8 grid gap-10 lg:grid-cols-[18rem_1fr] lg:gap-12">
+      <aside aria-label="Bộ lọc">
+        <ProductFilters query={query} brands={brands} />
+      </aside>
+      <div>
+        <p className="mb-5 text-sm text-muted" role="status">
+          {total} sản phẩm
+          {query.q && ` khớp với “${query.q}”`}
+        </p>
+        {items.length === 0 ? (
+          <div className="rounded-xl bg-tile p-8">
+            <p className="text-lg font-semibold">Không có sản phẩm nào khớp</p>
+            <p className="mt-1 text-muted">
+              Bỏ bớt một bộ lọc hoặc thử từ khóa ngắn hơn.
+            </p>
+            <Link
+              href="/san-pham"
+              className="mt-4 inline-block font-medium underline underline-offset-4"
+            >
+              Xóa mọi bộ lọc
+            </Link>
+          </div>
+        ) : (
+          <div className={productGrid}>
+            {items.map((product) => (
+              <ProductCard key={product.slug} product={product} />
+            ))}
+          </div>
+        )}
+        {lastPage > 1 && (
+          <nav aria-label="Phân trang" className="mt-14 flex flex-wrap gap-3">
+            {Array.from({ length: lastPage }, (_, index) => index + 1).map(
+              (page) => (
+                <Link
+                  key={page}
+                  href={listHref(query, { page })}
+                  aria-label={`Trang ${page}`}
+                  aria-current={page === query.page ? 'true' : undefined}
+                  className="keycap grid size-11 place-items-center font-medium"
+                >
+                  {page}
+                </Link>
+              ),
+            )}
+          </nav>
+        )}
+      </div>
+    </div>
+  );
+}

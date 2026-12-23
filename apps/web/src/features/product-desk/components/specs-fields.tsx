@@ -1,0 +1,201 @@
+import { LAYOUTS, type Layout, type ProductSpecs } from '@shop/contracts';
+import {
+  caseMaterialLabels,
+  feelLabels,
+  layoutLabels,
+  mountLabels,
+  profileLabels,
+} from '@/features/catalog/labels';
+import { control } from '@/shared/form-styles';
+import { SelectField } from './select-field';
+
+type Change = (specs: ProductSpecs) => void;
+
+const entries = <Key extends string>(labels: Record<Key, string>) =>
+  Object.entries(labels) as [Key, string][];
+
+const pins = [
+  [3, '3 chân'],
+  [5, '5 chân'],
+] as const;
+
+export function SpecsFields({
+  specs,
+  onChange,
+}: {
+  specs: ProductSpecs;
+  onChange: Change;
+}) {
+  switch (specs.kind) {
+    case 'keyboard-kit':
+      return (
+        <div className="mt-3 grid gap-4 sm:grid-cols-2">
+          <SelectField
+            id="layout"
+            label="Layout"
+            value={specs.layout}
+            options={LAYOUTS.map((layout) => [layout, layoutLabels[layout]])}
+            onChange={(layout) => onChange({ ...specs, layout })}
+          />
+          <SelectField
+            id="mount"
+            label="Kiểu treo"
+            value={specs.mount}
+            options={entries(mountLabels)}
+            onChange={(mount) => onChange({ ...specs, mount })}
+          />
+          <SelectField
+            id="caseMaterial"
+            label="Chất liệu case"
+            value={specs.caseMaterial}
+            options={entries(caseMaterialLabels)}
+            onChange={(caseMaterial) => onChange({ ...specs, caseMaterial })}
+          />
+          <SelectField
+            id="switchPins"
+            label="Switch lắp được"
+            value={specs.switchPins}
+            options={[
+              [3, 'Chỉ loại 3 chân'],
+              [5, 'Loại 3 chân và 5 chân'],
+            ]}
+            onChange={(switchPins) => onChange({ ...specs, switchPins })}
+          />
+          <label className="flex items-center gap-2.5">
+            <input
+              type="checkbox"
+              checked={specs.wireless}
+              onChange={(event) =>
+                onChange({ ...specs, wireless: event.target.checked })
+              }
+              className="size-4 accent-ink"
+            />
+            Có kết nối không dây
+          </label>
+        </div>
+      );
+    case 'switch':
+      return (
+        <div className="mt-3 grid gap-4 sm:grid-cols-2">
+          <SelectField
+            id="feel"
+            label="Cảm giác"
+            value={specs.feel}
+            options={entries(feelLabels)}
+            onChange={(feel) => onChange({ ...specs, feel })}
+          />
+          <SelectField
+            id="pins"
+            label="Số chân"
+            value={specs.pins}
+            options={pins}
+            onChange={(count) => onChange({ ...specs, pins: count })}
+          />
+          <NumberField
+            id="actuationGrams"
+            label="Lực nhấn (g)"
+            value={specs.actuationGrams}
+            onChange={(actuationGrams) =>
+              onChange({ ...specs, actuationGrams })
+            }
+          />
+          <NumberField
+            id="travelMm"
+            label="Hành trình (mm)"
+            step={0.1}
+            value={specs.travelMm}
+            onChange={(travelMm) => onChange({ ...specs, travelMm })}
+          />
+          <label className="flex items-center gap-2.5 self-end pb-2.5">
+            <input
+              type="checkbox"
+              checked={specs.silent}
+              onChange={(event) =>
+                onChange({ ...specs, silent: event.target.checked })
+              }
+              className="size-4 accent-ink"
+            />
+            Có đệm giảm âm
+          </label>
+        </div>
+      );
+    case 'keycap-set': {
+      const toggle = (layout: Layout, supported: boolean) =>
+        onChange({
+          ...specs,
+          layouts: LAYOUTS.filter((each) =>
+            each === layout ? supported : specs.layouts.includes(each),
+          ),
+        });
+      return (
+        <div className="mt-3 grid gap-4 sm:grid-cols-2">
+          <SelectField
+            id="profile"
+            label="Profile"
+            value={specs.profile}
+            options={entries(profileLabels)}
+            onChange={(profile) => onChange({ ...specs, profile })}
+          />
+          <SelectField
+            id="material"
+            label="Chất liệu"
+            value={specs.material}
+            options={[
+              ['pbt', 'Nhựa PBT'],
+              ['abs', 'Nhựa ABS'],
+            ]}
+            onChange={(material) => onChange({ ...specs, material })}
+          />
+          <fieldset className="sm:col-span-2">
+            <legend className="text-sm font-medium">Layout hỗ trợ</legend>
+            <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
+              {LAYOUTS.map((layout) => (
+                <label key={layout} className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={specs.layouts.includes(layout)}
+                    onChange={(event) => toggle(layout, event.target.checked)}
+                    className="size-4 accent-ink"
+                  />
+                  {layoutLabels[layout]}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+      );
+    }
+  }
+}
+
+function NumberField({
+  id,
+  label,
+  value,
+  step = 1,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: number;
+  step?: number;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <div>
+      <label htmlFor={id} className="text-sm font-medium">
+        {label}
+      </label>
+      <input
+        id={id}
+        type="number"
+        min={step}
+        step={step}
+        // An emptied field is NaN, which the server action turns down.
+        value={Number.isNaN(value) ? '' : value}
+        onChange={(event) => onChange(event.target.valueAsNumber)}
+        className={control}
+      />
+    </div>
+  );
+}

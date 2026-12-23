@@ -1,0 +1,115 @@
+'use client';
+
+import type { Part, Stock } from '@shop/contracts';
+import { useSearchParams } from 'next/navigation';
+import type { ReactNode } from 'react';
+import { formatVnd } from '@/shared/format';
+import {
+  billOf,
+  builderHref,
+  missingFrom,
+  readPicks,
+  settle,
+  surprise,
+  toOptions,
+  type Picks,
+} from '../build';
+import { BillCard } from './bill-card';
+import { Board } from './board';
+import { PartPicker, sections } from './part-picker';
+
+/** Keeps nothing of its own: the address of the page is the whole state. */
+export function Builder({ parts, stock }: { parts: Part[]; stock: Stock }) {
+  const params = useSearchParams();
+  const picks = readPicks((name) => params.get(name));
+  const options = toOptions(parts);
+  const build = settle(options, picks);
+  const bill = billOf(build, stock);
+  const { kit } = build;
+  const [firstMissing] = missingFrom(build);
+  const next = firstMissing && sections[firstMissing];
+
+  // Replaces the address, so Back leaves the page instead of undoing one
+  // colour after the other.
+  const pick = (picked: Picks) =>
+    window.history.replaceState(null, '', builderHref(picked));
+
+  const helpMe = (label: string) => (
+    <button
+      type="button"
+      onClick={() => {
+        const picked = surprise(options, stock);
+        if (picked) pick(picked);
+      }}
+      className="keycap min-h-11 cursor-pointer px-4 text-sm font-medium"
+    >
+      {label}
+    </button>
+  );
+
+  return (
+    <>
+      {build.gone > 0 && (
+        <p role="status" className="mt-6 rounded-xl bg-tile p-4">
+          {build.gone} linh kiện trong link này không còn bán. Chọn món khác
+          thay vào nhé.
+        </p>
+      )}
+      {/* On a phone everything is one column and the board stays on top. */}
+      <div className="mt-4 flex flex-col gap-y-4 lg:mt-8 lg:grid lg:grid-cols-[1.35fr_1fr] lg:items-start lg:gap-x-14">
+        <div className="contents lg:sticky lg:top-3 lg:block">
+          <Board
+            build={build}
+            empty={<EmptyDesk action={helpMe('Ráp giúp tôi một bộ')} />}
+            actions={kit && helpMe('Ráp giúp tôi bộ khác')}
+          />
+          <BillCard build={build} bill={bill} />
+        </div>
+        <div className="order-3 grid gap-12 pt-4 lg:pt-0">
+          <PartPicker
+            kind="keyboard-kit"
+            options={options['keyboard-kit']}
+            chosen={kit}
+            {...{ kit, picks, stock, onPick: pick }}
+          />
+          <PartPicker
+            kind="switch"
+            options={options.switch}
+            chosen={build.switches}
+            {...{ kit, picks, stock, onPick: pick }}
+          />
+          <PartPicker
+            kind="keycap-set"
+            options={options['keycap-set']}
+            chosen={build.keycaps}
+            {...{ kit, picks, stock, onPick: pick }}
+          />
+          {/* Sticks to the bottom until the bill itself comes into view, then
+              slides under the board. */}
+          {bill && (
+            <div className="sticky bottom-3 z-10 flex items-center justify-between gap-4 rounded-xl bg-ink py-2.5 pr-2.5 pl-4 text-tile shadow-lg lg:hidden">
+              <p className="font-semibold tabular-nums">
+                {formatVnd(bill.totalVnd)}
+              </p>
+              <a
+                href={next ? `#${next.id}` : '#bo-phim'}
+                className="flex min-h-11 items-center rounded-lg bg-tile px-4 text-sm font-semibold text-ink"
+              >
+                {next ? `Chọn ${next.heading.toLowerCase()}` : 'Xem cả bộ'}
+              </a>
+            </div>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+function EmptyDesk({ action }: { action: ReactNode }) {
+  return (
+    <div className="flex size-full flex-col items-center justify-center gap-4 rounded-2xl border-2 border-dashed border-line p-4 text-center">
+      <p className="font-medium">Chọn một kit để bắt đầu</p>
+      {action}
+    </div>
+  );
+}

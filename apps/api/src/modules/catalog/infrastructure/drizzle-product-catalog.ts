@@ -1,0 +1,196 @@
+import type {
+  ListProductsQuery,
+  Part,
+  ProductDetail,
+  ProductList,
+} from '@shop/contracts';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  lte,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
+import type { DbSession } from '../../../database/db-session.js';
+import {
+  ProductCatalog,
+  type SellableVariant,
+} from '../application/product-catalog.js';
+import type { Appearance } from '../domain/product.js';
+import { products, productVariants } from './catalog.schema.js';
+import { matchesText } from './matches-text.js';
+
+const variantColumns = {
+  sku: productVariants.sku,
+  name: productVariants.name,
+  priceVnd: productVariants.priceVnd,
+  packSize: productVariants.packSize,
+  appearance: productVariants.appearance,
+};
+
+export class DrizzleProductCatalog extends ProductCatalog {
+  constructor(private readonly session: DbSession) {
+    super();
+  }
+
+  async list(query: ListProductsQuery): Promise<ProductList> {
+    const pricing = this.pricing();
+    const brand = query.brand ? eq(products.brand, query.brand) : undefined;
+    const filters = and(
+      eq(products.status, 'published'),
+      query.kind ? eq(products.kind, query.kind) : undefined,
+      query.q ? matchesText(query.q) : undefined,
+      // Filters on the "from" price, which is the price shown on the card.
+      query.minPrice !== undefined
+        ? gte(pricing.minPrice, query.minPrice)
+        : undefined,
+      query.maxPrice !== undefined
+        ? lte(pricing.minPrice, query.maxPrice)
+        : undefined,
+    );
+
+    const orderBy: Record<ListProductsQuery['sort'], SQL> = {
+      newest: desc(products.createdAt),
+      'price-asc': asc(pricing.minPrice),
+      'price-desc': desc(pricing.minPrice),
+    };
+
+    const [rows, [totals], brands] = await Promise.all([
+      this.session.executor
+        .select({
+          slug: products.slug,
+          name: products.name,
+          brand: products.brand,
+          specs: products.specs,
+          minPrice: pricing.minPrice,
+          maxPrice: pricing.maxPrice,
+          appearances: pricing.appearances,
+        })
+        .from(products)
+        .innerJoin(pricing, eq(pricing.productId, products.id))
+        .where(and(filters, brand))
+        // The slug breaks ties, so a product never shows up on two pages.
+        .orderBy(orderBy[query.sort], asc(products.slug))
+        .limit(query.pageSize)
+        .offset((query.page - 1) * query.pageSize),
+      this.session.executor
+        .select({ total: count() })
+        .from(products)
+        .innerJoin(pricing, eq(pricing.productId, products.id))
+        .where(and(filters, brand)),
+      this.session.executor
+        .select({ name: products.brand, count: count() })
+        .from(products)
+        .innerJoin(pricing, eq(pricing.productId, products.id))
+        .where(filters)
+        .groupBy(products.brand)
+        .orderBy(asc(products.brand)),
+    ]);
+
+    return {
+      items: rows.map(({ minPrice, maxPrice, ...item }) => ({
+        ...item,
+        priceFromVnd: minPrice,
+        hasPriceRange: minPrice !== maxPrice,
+      })),
+      total: totals?.total ?? 0,
+      page: query.page,
+      pageSize: query.pageSize,
+      brands,
+    };
+  }
+
+  async findBySlug(slug: string): Promise<ProductDetail | null> {
+    const rows = await this.session.executor
+      .select({
+        product: {
+          slug: products.slug,
+          name: products.name,
+          brand: products.brand,
+          description: products.description,
+          specs: products.specs,
+        },
+        variant: variantColumns,
+      })
+      .from(products)
+      .innerJoin(productVariants, eq(productVariants.productId, products.id))
+      .where(and(eq(products.slug, slug), eq(products.status, 'published')))
+      .orderBy(asc(productVariants.position));
+
+    const [first] = rows;
+    if (!first) return null;
+    return { ...first.product, variants: rows.map((row) => row.variant) };
+  }
+
+  async listParts(): Promise<Part[]> {
+    const rows = await this.session.executor
+      .select({
+        product: {
+          slug: products.slug,
+          name: products.name,
+          brand: products.brand,
+          specs: products.specs,
+        },
+        variant: variantColumns,
+      })
+      .from(products)
+      .innerJoin(productVariants, eq(productVariants.productId, products.id))
+      .where(eq(products.status, 'published'))
+      .orderBy(
+        desc(products.createdAt),
+        asc(products.slug),
+        asc(productVariants.position),
+      );
+
+    const bySlug = Map.groupBy(rows, ({ product }) => product.slug);
+    return [...bySlug.values()].map((group) => ({
+      ...group[0]!.product,
+      variants: group.map(({ variant }) => variant),
+    }));
+  }
+
+  async findVariants(skus: string[]): Promise<Map<string, SellableVariant>> {
+    const rows = await this.session.executor
+      .select({
+        sku: productVariants.sku,
+        productSlug: products.slug,
+        productName: products.name,
+        variantName: productVariants.name,
+        priceVnd: productVariants.priceVnd,
+        specs: products.specs,
+        appearance: productVariants.appearance,
+      })
+      .from(productVariants)
+      .innerJoin(products, eq(products.id, productVariants.productId))
+      .where(
+        and(
+          inArray(productVariants.sku, skus),
+          eq(products.status, 'published'),
+        ),
+      );
+    return new Map(rows.map((row) => [row.sku, row]));
+  }
+
+  /** One row per product: its price range and colours, in display order. */
+  private pricing() {
+    return this.session.executor
+      .select({
+        productId: productVariants.productId,
+        minPrice: sql<number>`min(${productVariants.priceVnd})`.as('min_price'),
+        maxPrice: sql<number>`max(${productVariants.priceVnd})`.as('max_price'),
+        appearances: sql<
+          Appearance[]
+        >`jsonb_agg(${productVariants.appearance} order by ${productVariants.position})`.as(
+          'appearances',
+        ),
+      })
+      .from(productVariants)
+      .groupBy(productVariants.productId)
+      .as('pricing');
+  }
+}

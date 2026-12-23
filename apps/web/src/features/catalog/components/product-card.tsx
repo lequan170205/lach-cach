@@ -1,0 +1,65 @@
+import type { ProductSummary } from '@shop/contracts';
+import Link from 'next/link';
+import { formatVnd } from '@/shared/format';
+import { ProductArt } from '../art/product-art';
+import { specHeadline } from '../labels';
+
+export function ProductCard({ product }: { product: ProductSummary }) {
+  const [appearance] = product.appearances;
+  // Variants can differ in pack size only, which needs no extra swatch.
+  const swatches = [...new Set(product.appearances.map(({ base }) => base))];
+
+  return (
+    <article className="group relative">
+      <div className="aspect-[4/3] overflow-hidden rounded-xl bg-tile transition-colors group-hover:bg-white">
+        {appearance && (
+          <ProductArt specs={product.specs} appearance={appearance} />
+        )}
+      </div>
+      <div className="mt-3 flex items-start justify-between gap-4">
+        <h3 className="text-lg leading-snug font-semibold">
+          <Link
+            href={`/san-pham/${product.slug}`}
+            className="after:absolute after:inset-0"
+          >
+            {product.name}
+          </Link>
+        </h3>
+        {swatches.length > 1 && (
+          <p className="mt-1.5 flex shrink-0 gap-1">
+            <span className="sr-only">{swatches.length} màu</span>
+            {swatches.map((colour) => (
+              <span
+                key={colour}
+                className="size-3.5 rounded-[4px] ring-1 ring-ink/20"
+                style={{ background: colour }}
+              />
+            ))}
+          </p>
+        )}
+      </div>
+      <p className="text-sm text-muted">{specHeadline(product.specs)}</p>
+      <p className="mt-1 font-medium tabular-nums">
+        {product.hasPriceRange && 'Từ '}
+        {formatVnd(product.priceFromVnd)}
+      </p>
+    </article>
+  );
+}
+
+export const productGrid =
+  'grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3';
+
+export function ProductGridSkeleton({ count }: { count: number }) {
+  return (
+    <div className={productGrid} aria-hidden="true">
+      {Array.from({ length: count }, (_, index) => (
+        <div key={index}>
+          <div className="aspect-[4/3] animate-pulse rounded-xl bg-tile motion-reduce:animate-none" />
+          <div className="mt-4 h-5 w-1/2 rounded bg-tile" />
+          <div className="mt-2 h-4 w-1/3 rounded bg-tile" />
+        </div>
+      ))}
+    </div>
+  );
+}

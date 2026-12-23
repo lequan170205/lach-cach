@@ -1,0 +1,101 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-desk: #e4e9ef;
+  --color-tile: #f3f6f9;
+  --color-line: #c5ceda;
+  --color-ink: #17233a;
+  --color-muted: #4f5d75;
+  --color-esc: #cf3820;
+  /* Charts only. Red would look like an alarm there. */
+  --color-chart: #2f62a8;
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-desk);
+  color: var(--color-ink);
+}
+
+h1,
+h2 {
+  font-stretch: 118%;
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-esc);
+  outline-offset: 3px;
+}
+
+/* Buttons behave like the thing we sell: a lip underneath, and travel on press. */
+@utility keycap {
+  border-radius: 7px;
+  background: var(--color-tile);
+  box-shadow:
+    0 0 0 1px var(--color-line),
+    0 4px 0 0 var(--color-line);
+  transition:
+    transform 80ms,
+    box-shadow 80ms;
+
+  &:active,
+  &[aria-current='true'],
+  &[aria-pressed='true'] {
+    transform: translateY(3px);
+    box-shadow:
+      0 0 0 1px var(--color-ink),
+      0 1px 0 0 var(--color-ink);
+  }
+
+  &[aria-current='true'],
+  &[aria-pressed='true'] {
+    background: var(--color-ink);
+    color: var(--color-tile);
+  }
+}
+
+@utility keycap-primary {
+  background: var(--color-esc);
+  color: white;
+  box-shadow: 0 4px 0 0 color-mix(in oklab, var(--color-esc), black 32%);
+
+  &:active {
+    box-shadow: 0 1px 0 0 color-mix(in oklab, var(--color-esc), black 32%);
+  }
+}
+
+.key {
+  transition: transform 90ms ease-out;
+}
+
+.key[data-pressed='true'] {
+  transform: translateY(4px);
+}
+
+/* Parts of a build land on the board, one after the other. */
+.drop-in {
+  animation: drop-in 240ms cubic-bezier(0.3, 0.8, 0.4, 1.15) backwards;
+}
+
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-40px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .key,
+  .keycap {
+    transition: none;
+  }
+
+  .drop-in {
+    animation: none;
+  }
+}

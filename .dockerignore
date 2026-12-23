@@ -1,0 +1,15 @@
+**/node_modules
+**/dist
+**/.next
+**/.env
+**/.env.*
+**/*.tsbuildinfo
+**/test-results
+**/playwright-report
+.git
+.github
+.vercel
+docs
+compose.yaml
+Dockerfile
+README.md

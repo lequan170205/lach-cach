@@ -1,0 +1,312 @@
+import {
+  cartQuoteSchema,
+  orderSchema,
+  type CartLine,
+  type Order,
+} from '@shop/contracts';
+import { count, eq, sql } from 'drizzle-orm';
+import request from 'supertest';
+import { stockItems } from '../src/modules/inventory/infrastructure/inventory.schema.js';
+import { orders } from '../src/modules/ordering/infrastructure/ordering.schema.js';
+import { startTestApp, type TestApp } from './test-app.js';
+
+const contact = {
+  recipient: 'Nguyễn An',
+  phone: '0912345678',
+  address: '12 Lê Lợi, Quận 1, TP.HCM',
+};
+
+describe('Ordering API', () => {
+  let app: TestApp['app'];
+  let db: TestApp['db'];
+
+  beforeAll(async () => {
+    ({ app, db } = await startTestApp());
+  });
+
+  beforeEach(async () => {
+    await db.delete(orders);
+  });
+
+  afterAll(() => app?.close());
+
+  const http = () => request(app.getHttpServer());
+
+  const setStock = (sku: string, available: number) =>
+    db.update(stockItems).set({ available }).where(eq(stockItems.sku, sku));
+
+  const stockOf = async (sku: string) => {
+    const [row] = await db
+      .select()
+      .from(stockItems)
+      .where(eq(stockItems.sku, sku));
+    return row?.available;
+  };
+
+  const orderCount = async () => {
+    const [row] = await db.select({ total: count() }).from(orders);
+    return row?.total;
+  };
+
+  const place = (
+    lines: CartLine[],
+    expectedTotalVnd: number,
+    {
+      key = crypto.randomUUID(),
+      ...overrides
+    }: { key?: string; contact?: object } = {},
+  ) =>
+    http()
+      .post('/orders')
+      .set('Idempotency-Key', key)
+      .send({
+        lines,
+        contact,
+        paymentMethod: 'cod',
+        expectedTotalVnd,
+        ...overrides,
+      });
+
+  const placed = async (...args: Parameters<typeof place>): Promise<Order> => {
+    const response = await place(...args).expect(201);
+    return orderSchema.parse(response.body);
+  };
+
+  describe('quoting a cart', () => {
+    const quote = async (lines: CartLine[]) => {
+      const response = await http()
+        .post('/cart/quote')
+        .send({ lines })
+        .expect(200);
+      return cartQuoteSchema.parse(response.body);
+    };
+
+    it('prices the cart and reports stock without taking any', async () => {
+      await setStock('NHIPDO-35', 5);
+
+      const result = await quote([
+        { sku: 'NHIPDO-35', quantity: 2 },
+        { sku: 'KHONG-CO', quantity: 1 },
+      ]);
+
+      expect(result).toMatchObject({
+        lines: [{ sku: 'NHIPDO-35', lineTotalVnd: 350_000, available: 5 }],
+        discontinued: ['KHONG-CO'],
+        subtotalVnd: 350_000,
+        shippingVnd: 30_000,
+        totalVnd: 380_000,
+      });
+      expect(await stockOf('NHIPDO-35')).toBe(5);
+    });
+
+    it.each([
+      { lines: [] },
+      { lines: [{ sku: 'NHIPDO-35', quantity: 0 }] },
+      { lines: [{ sku: 'NHIPDO-35', quantity: 11 }] },
+      {
+        lines: [
+          { sku: 'NHIPDO-35', quantity: 1 },
+          { sku: 'NHIPDO-35', quantity: 1 },
+        ],
+      },
+    ])('rejects %o', async (body) => {
+      await http().post('/cart/quote').send(body).expect(400);
+    });
+  });
+
+  describe('placing an order', () => {
+    it('stores the order and takes the stock', async () => {
+      await setStock('NHIPDO-35', 5);
+
+      const order = await placed([{ sku: 'NHIPDO-35', quantity: 2 }], 380_000, {
+        contact: { ...contact, phone: '+84 912 345 678' },
+      });
+
+      expect(order).toMatchObject({
+        status: 'placed',
+        totalVnd: 380_000,
+        contact: { phone: '0912345678', note: '' },
+      });
+      expect(order.code).toMatch(/^LC-[0-9A-Z]{8}$/);
+      expect(await stockOf('NHIPDO-35')).toBe(3);
+
+      const stored = await http().get(`/orders/${order.id}`).expect(200);
+      expect(stored.body).toEqual(order);
+    });
+
+    it('keeps the price paid when the product price changes later', async () => {
+      await setStock('NHIPDO-35', 5);
+      const order = await placed([{ sku: 'NHIPDO-35', quantity: 1 }], 205_000);
+
+      await db.execute(
+        sql`update product_variants set price_vnd = 999000 where sku = 'NHIPDO-35'`,
+      );
+      const stored = await http().get(`/orders/${order.id}`).expect(200);
+      await db.execute(
+        sql`update product_variants set price_vnd = 175000 where sku = 'NHIPDO-35'`,
+      );
+
+      expect(stored.body.totalVnd).toBe(205_000);
+    });
+
+    it('refuses a total the buyer did not see', async () => {
+      const response = await place(
+        [{ sku: 'NHIPDO-35', quantity: 1 }],
+        1_000,
+      ).expect(409);
+
+      expect(response.body).toMatchObject({
+        code: 'TOTAL_CHANGED',
+        details: { totalVnd: 205_000 },
+      });
+    });
+
+    it('takes nothing when one of the lines is short', async () => {
+      await setStock('NHIPDO-35', 5);
+      await setStock('NHIPXANH-35', 1);
+
+      const response = await place(
+        [
+          { sku: 'NHIPDO-35', quantity: 2 },
+          { sku: 'NHIPXANH-35', quantity: 2 },
+        ],
+        730_000,
+      ).expect(409);
+
+      expect(response.body).toMatchObject({
+        code: 'OUT_OF_STOCK',
+        details: { items: [{ sku: 'NHIPXANH-35', available: 1 }] },
+      });
+      expect(await stockOf('NHIPDO-35')).toBe(5);
+      expect(await orderCount()).toBe(0);
+    });
+
+    it.each([
+      ['a bad phone number', { contact: { ...contact, phone: '12345' } }],
+      ['a missing address', { contact: { ...contact, address: '' } }],
+      ['a key that is not a UUID', { key: 'abc' }],
+    ])('rejects %s', async (_case, overrides) => {
+      await place(
+        [{ sku: 'NHIPDO-35', quantity: 1 }],
+        205_000,
+        overrides,
+      ).expect(400);
+    });
+  });
+
+  describe('under concurrency', () => {
+    const statuses = (responses: request.Response[]) =>
+      responses.reduce<Record<number, number>>((tally, { status }) => {
+        tally[status] = (tally[status] ?? 0) + 1;
+        return tally;
+      }, {});
+
+    it('sells the last unit once to 100 simultaneous buyers', async () => {
+      await setStock('BUUDIEN-OEM', 1);
+
+      const responses = await Promise.all(
+        Array.from({ length: 100 }, () =>
+          place([{ sku: 'BUUDIEN-OEM', quantity: 1 }], 750_000),
+        ),
+      );
+
+      expect(statuses(responses)).toEqual({ 201: 1, 409: 99 });
+      expect(await stockOf('BUUDIEN-OEM')).toBe(0);
+      expect(await orderCount()).toBe(1);
+    });
+
+    it('creates one order when the same request arrives 20 times', async () => {
+      await setStock('NHIPDO-35', 25);
+      const key = crypto.randomUUID();
+
+      const responses = await Promise.all(
+        Array.from({ length: 20 }, () =>
+          place([{ sku: 'NHIPDO-35', quantity: 1 }], 205_000, { key }),
+        ),
+      );
+
+      expect(statuses(responses)).toEqual({ 201: 20 });
+      expect(new Set(responses.map(({ body }) => body.id)).size).toBe(1);
+      expect(await stockOf('NHIPDO-35')).toBe(24);
+    });
+
+    it('does not deadlock on carts listing the same SKUs in opposite order', async () => {
+      await setStock('NHIPDO-35', 100);
+      await setStock('NHIPXANH-35', 100);
+      const lines = [
+        { sku: 'NHIPDO-35', quantity: 1 },
+        { sku: 'NHIPXANH-35', quantity: 1 },
+      ];
+
+      const responses = await Promise.all(
+        Array.from({ length: 60 }, (_, i) =>
+          place(i % 2 ? lines : lines.toReversed(), 380_000),
+        ),
+      );
+
+      expect(statuses(responses)).toEqual({ 201: 60 });
+      expect(await stockOf('NHIPDO-35')).toBe(40);
+      expect(await stockOf('NHIPXANH-35')).toBe(40);
+    });
+
+    it('returns the stock once when an order is cancelled 10 times', async () => {
+      await setStock('NHIPDO-35', 5);
+      const order = await placed([{ sku: 'NHIPDO-35', quantity: 3 }], 555_000);
+
+      const responses = await Promise.all(
+        Array.from({ length: 10 }, () =>
+          http().post(`/orders/${order.id}/cancel`),
+        ),
+      );
+
+      expect(statuses(responses)).toEqual({ 200: 1, 409: 9 });
+      expect(await stockOf('NHIPDO-35')).toBe(5);
+    });
+  });
+
+  describe('retrying', () => {
+    it('returns the same order even after the stock ran out', async () => {
+      await setStock('BUUDIEN-OEM', 1);
+      const key = crypto.randomUUID();
+      const lines = [{ sku: 'BUUDIEN-OEM', quantity: 1 }];
+
+      const first = await placed(lines, 750_000, { key });
+      const second = await placed(lines, 750_000, { key });
+
+      expect(second.id).toBe(first.id);
+    });
+
+    it('refuses a key that belongs to a different order', async () => {
+      await setStock('NHIPDO-35', 5);
+      const key = crypto.randomUUID();
+      const lines = [{ sku: 'NHIPDO-35', quantity: 1 }];
+      const order = await placed(lines, 205_000, { key });
+
+      const response = await place(lines, 205_000, {
+        key,
+        contact: { ...contact, address: '1 Hàng Bài, Hoàn Kiếm, Hà Nội' },
+      }).expect(409);
+
+      expect(response.body).toMatchObject({
+        code: 'IDEMPOTENCY_KEY_REUSED',
+        details: { orderId: order.id },
+      });
+    });
+  });
+
+  it('answers 404 for an order that does not exist', async () => {
+    const id = crypto.randomUUID();
+    await http().get(`/orders/${id}`).expect(404);
+    await http().post(`/orders/${id}/cancel`).expect(404);
+  });
+
+  it('reports stock by SKU, and 0 for an unknown one', async () => {
+    await setStock('NHIPDO-35', 5);
+    const response = await http()
+      .get('/stock')
+      .query({ skus: 'NHIPDO-35,KHONG-CO' })
+      .expect(200);
+
+    expect(response.body).toEqual({ 'NHIPDO-35': 5, 'KHONG-CO': 0 });
+  });
+});

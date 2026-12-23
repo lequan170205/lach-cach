@@ -1,0 +1,228 @@
+import type { ProductKind, Stock } from '@shop/contracts';
+import type { MouseEvent } from 'react';
+import { ProductArt } from '@/features/catalog/art/product-art';
+import { layoutLabels, specHeadline } from '@/features/catalog/labels';
+import { formatVnd } from '@/shared/format';
+import {
+  builderHref,
+  misfitOf,
+  purchaseOf,
+  switchesNeeded,
+  type AnyOption,
+  type Misfit,
+  type Option,
+  type Picks,
+} from '../build';
+import { misfitText, nameOf } from '../describe';
+
+export const sections = {
+  'keyboard-kit': { id: 'kit', heading: 'Kit' },
+  switch: { id: 'switch', heading: 'Switch' },
+  'keycap-set': { id: 'keycap', heading: 'Keycap' },
+} as const satisfies Record<ProductKind, { id: string; heading: string }>;
+
+export function PartPicker({
+  kind,
+  options,
+  kit,
+  chosen,
+  picks,
+  stock,
+  onPick,
+}: {
+  kind: ProductKind;
+  options: AnyOption[];
+  kit: Option<'keyboard-kit'> | null;
+  chosen: AnyOption | null;
+  picks: Picks;
+  stock: Stock;
+  onPick: (picks: Picks) => void;
+}) {
+  const { id, heading } = sections[kind];
+  const products = [...Map.groupBy(options, ({ slug }) => slug).values()].map(
+    (variants) => ({ variants, misfit: misfitWith(kit, variants[0]!) }),
+  );
+  // What fits comes first, or a phone would show nothing but locked parts.
+  products.sort(
+    (a, b) => Number(a.misfit !== null) - Number(b.misfit !== null),
+  );
+
+  return (
+    // Below the sticky board on a phone.
+    <section
+      id={id}
+      aria-labelledby={`${id}-heading`}
+      className="scroll-mt-44 sm:scroll-mt-72 lg:scroll-mt-6"
+    >
+      <h2 id={`${id}-heading`} className="text-xl font-bold">
+        {heading}
+      </h2>
+      <p className="mt-1 text-sm text-muted">{ruleFor(kind, kit)}</p>
+      <ul className="mt-4 grid gap-2.5">
+        {products.map(({ variants, misfit }) => (
+          <Product
+            key={variants[0]!.slug}
+            variants={variants}
+            misfit={misfit}
+            kit={kit}
+            chosen={chosen}
+            stock={stock}
+            linkTo={(option) => {
+              const next = { ...picks, [kind]: option.id };
+              return {
+                // Works as a plain link until the scripts have loaded.
+                href: builderHref(next),
+                onClick: (event: MouseEvent) => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+                  event.preventDefault();
+                  onPick(next);
+                },
+              };
+            }}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Product({
+  variants,
+  misfit,
+  kit,
+  chosen,
+  stock,
+  linkTo,
+}: {
+  variants: AnyOption[];
+  misfit: Misfit | null;
+  kit: Option<'keyboard-kit'> | null;
+  chosen: AnyOption | null;
+  stock: Stock;
+  linkTo: (option: AnyOption) => {
+    href: string;
+    onClick: (event: MouseEvent) => void;
+  };
+}) {
+  const picked = variants.find(({ id }) => id === chosen?.id);
+  const shown =
+    picked ??
+    variants.find((option) => offerOf(option, kit, stock).isAvailable) ??
+    variants[0]!;
+  const { specs } = shown;
+  const offer = offerOf(shown, kit, stock);
+
+  return (
+    <li
+      className={`relative flex gap-4 rounded-xl p-2.5 pr-4 ring-1 ${
+        picked
+          ? 'bg-tile ring-2 ring-ink'
+          : misfit
+            ? 'ring-line'
+            : 'bg-tile/60 ring-line hover:bg-tile hover:ring-muted'
+      }`}
+    >
+      <div
+        className={`aspect-[4/3] w-24 shrink-0 self-start overflow-hidden rounded-lg bg-desk sm:w-28 ${
+          misfit ? 'opacity-45 grayscale' : ''
+        }`}
+      >
+        <ProductArt specs={specs} appearance={shown.appearance} />
+      </div>
+      <div className="min-w-0 flex-1 py-0.5">
+        <h3 className={`font-semibold ${misfit ? 'text-muted' : ''}`}>
+          {misfit ? (
+            shown.productName
+          ) : (
+            <a
+              {...linkTo(shown)}
+              aria-current={picked ? 'true' : undefined}
+              // The whole card can be clicked.
+              className="after:absolute after:inset-0 after:rounded-xl"
+            >
+              {shown.productName}
+            </a>
+          )}
+        </h3>
+        <p className="text-sm text-muted">{specHeadline(specs)}</p>
+        {misfit ? (
+          <p className="mt-1.5 text-sm font-medium">
+            {misfitText(misfit, kit!.specs)}
+          </p>
+        ) : (
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <p className="text-sm tabular-nums">
+              <span className="font-semibold">{formatVnd(offer.priceVnd)}</span>
+              {offer.unit}
+              {!offer.isAvailable && (
+                <span className="ml-2 font-medium text-esc">Hết hàng</span>
+              )}
+            </p>
+            {variants.length > 1 && (
+              <ul className="relative z-10 flex gap-2">
+                {variants.map((option) => (
+                  <li key={option.id}>
+                    <a
+                      {...linkTo(option)}
+                      aria-label={nameOf(option)}
+                      aria-current={option === picked ? 'true' : undefined}
+                      title={option.variantName ?? undefined}
+                      className="block size-7 rounded-lg ring-1 ring-ink/25 ring-offset-2 ring-offset-tile aria-[current=true]:ring-2 aria-[current=true]:ring-ink"
+                      style={{ background: option.appearance.base }}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
+    </li>
+  );
+}
+
+/** Specs are the same for all variants of a product. */
+const misfitWith = (
+  kit: Option<'keyboard-kit'> | null,
+  { specs }: AnyOption,
+): Misfit | null =>
+  kit && specs.kind !== 'keyboard-kit' ? misfitOf(kit.specs, specs) : null;
+
+/** What it costs, once the kit is known for all the switches it takes. */
+function offerOf(
+  option: AnyOption,
+  kit: Option<'keyboard-kit'> | null,
+  stock: Stock,
+): { priceVnd: number; unit: string; isAvailable: boolean } {
+  const isSwitch = option.specs.kind === 'switch';
+  if (isSwitch && kit) {
+    const { totalVnd, isAvailable } = purchaseOf(option, kit, stock);
+    const needed = switchesNeeded(kit.specs.layout);
+    return { priceVnd: totalVnd, unit: ` cho ${needed} phím`, isAvailable };
+  }
+  const box = option.boxes[0]!;
+  return {
+    priceVnd: box.priceVnd,
+    unit: isSwitch ? ` mỗi hộp ${box.packSize} chiếc` : '',
+    isAvailable: option.boxes.some(({ sku }) => (stock[sku] ?? 0) > 0),
+  };
+}
+
+function ruleFor(
+  kind: ProductKind,
+  kit: Option<'keyboard-kit'> | null,
+): string {
+  switch (kind) {
+    case 'keyboard-kit':
+      return 'Phần thân bàn phím. Kit quyết định số phím và loại switch cắm được.';
+    case 'switch':
+      if (!kit) return 'Bộ phận bên dưới mỗi phím, tạo cảm giác và tiếng gõ.';
+      return kit.specs.switchPins === 5
+        ? `Kit này cần ${switchesNeeded(kit.specs.layout)} chiếc, cắm được loại 3 chân và 5 chân.`
+        : `Kit này cần ${switchesNeeded(kit.specs.layout)} chiếc, chỉ cắm được loại 3 chân.`;
+    case 'keycap-set':
+      return kit
+        ? `Cần bộ có đủ phím cho layout ${layoutLabels[kit.specs.layout]}.`
+        : 'Phần nắp in chữ mà ngón tay chạm vào.';
+  }
+}

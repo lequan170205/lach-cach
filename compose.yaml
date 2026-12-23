@@ -1,0 +1,66 @@
+# `docker compose up` runs the whole shop with sample data.
+# `docker compose up -d --wait postgres` runs only the database, for development.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: shop
+      POSTGRES_DB: shop
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -U shop
+      interval: 2s
+      retries: 15
+
+  release:
+    build: &api-build
+      context: .
+      target: api
+    image: lach-cach-api
+    command: ['npm', 'run', 'release']
+    environment: &api-environment
+      DATABASE_URL: postgres://shop:shop@postgres:5432/shop
+      BANK_WEBHOOK_SECRET: ${BANK_WEBHOOK_SECRET:-local-development-only-secret-0000}
+      DEMO_PASSWORD: &demo-password ${DEMO_PASSWORD:-ban-phim-demo}
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Not published: only the web server talks to it.
+  api:
+    build: *api-build
+    image: lach-cach-api
+    environment: *api-environment
+    init: true
+    restart: unless-stopped
+    depends_on:
+      release:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: .
+      target: web
+      args:
+        SITE_URL: &site-url ${SITE_URL:-http://localhost:3000}
+    image: lach-cach-web
+    environment:
+      API_URL: http://api:4000
+      SITE_URL: *site-url
+      DEMO_PASSWORD: *demo-password
+    init: true
+    restart: unless-stopped
+    ports:
+      - '3000:3000'
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  postgres-data:

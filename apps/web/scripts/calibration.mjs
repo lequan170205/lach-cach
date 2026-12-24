@@ -35,7 +35,13 @@ export function centred(spectrum) {
 export const distance = (a, b) =>
   Math.sqrt(mean(USED.map((i) => (centred(a)[i] - centred(b)[i]) ** 2)));
 
-/** One spectrum for each person who recorded a model, however often. */
+/** How long a recording rings, so that twice as long is always one step. */
+const steps = (rings) => rings.map((ms) => Math.log2(Math.max(1, ms)));
+
+/**
+ * One spectrum for each person who recorded a model, however often, and how
+ * long it rings: in steps, each of them twice as long as the one before.
+ */
 export function byRecorder(recordings) {
   const groups = Map.groupBy(
     recordings,
@@ -47,14 +53,24 @@ export function byRecorder(recordings) {
       group.map(({ spectrum }) => centred(spectrum)),
       mean,
     ),
+    rings: byThird(
+      group.map(({ rings }) => steps(rings)),
+      mean,
+    ),
   }));
 }
+
+/** The recordings in which it can be heard how long every range rings. */
+export const thatRing = (recordings) =>
+  recordings.filter(({ rings }) => !rings.includes(null));
 
 /**
  * How much of what differs between recordings is the place where they were
  * made, and how much is the keyboard, for every third of an octave.
+ *
+ * @param of 'spectrum', or 'rings' for how long every range rings
  */
-export function sourcesOfDifference(recordings) {
+export function sourcesOfDifference(recordings, of = 'spectrum') {
   const all = byRecorder(recordings);
   const models = [
     ...Map.groupBy(
@@ -65,14 +81,14 @@ export function sourcesOfDifference(recordings) {
   const place = byThird(
     models.map((group) =>
       byThird(
-        group.map(({ spectrum }) => spectrum),
+        group.map((each) => each[of]),
         variance,
       ),
     ),
     mean,
   );
   const everything = byThird(
-    all.map(({ spectrum }) => spectrum),
+    all.map((each) => each[of]),
     variance,
   );
   const keyboard = everything.map((each, i) =>
@@ -82,10 +98,10 @@ export function sourcesOfDifference(recordings) {
 }
 
 /** The average of keyboards that have foam in them, or that have none. */
-export const usual = (recordings, foam) =>
+export const usual = (recordings, foam, of = 'spectrum') =>
   byThird(
     byRecorder(recordings.filter((each) => each.foam === foam)).map(
-      ({ spectrum }) => spectrum,
+      (each) => each[of],
     ),
     mean,
   );
@@ -96,12 +112,19 @@ export const usual = (recordings, foam) =>
  *
  * @param spectra of this model, one for each person who recorded it
  */
-export function mostLikely(spectra, average, { place, keyboard }) {
-  const own = byThird(spectra.map(centred), mean);
+export const mostLikely = (spectra, average, sources) =>
+  likely(spectra.map(centred), average, sources);
+
+/** The same for how long it rings, in the steps of `byRecorder`. */
+export const mostLikelyRings = (rings, average, sources) =>
+  likely(rings, average, sources);
+
+function likely(recordings, average, { place, keyboard }) {
+  const own = byThird(recordings, mean);
   return own.map((each, i) => {
     const kept =
-      (spectra.length * keyboard[i]) /
-      (spectra.length * keyboard[i] + place[i]);
+      (recordings.length * keyboard[i]) /
+      (recordings.length * keyboard[i] + place[i]);
     return average[i] + kept * (each - average[i]);
   });
 }

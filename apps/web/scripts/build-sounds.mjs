@@ -25,7 +25,9 @@ import {
   byRecorder,
   centred,
   mostLikely,
+  mostLikelyRings,
   sourcesOfDifference,
+  thatRing,
   usual,
 } from './calibration.mjs';
 
@@ -192,6 +194,8 @@ const mixes = {
   'kailh-box-jade': { board: -3, switch: 0, bottom: 0 },
 };
 const silent = new Set(['kailh-box-silent-pink', 'cherry-mx-silent-red']);
+/** The click and the end of the way are two sounds, so they only seem to ring. */
+const clicky = new Set(['cherry-mx-blue', 'kailh-box-navy', 'kailh-box-jade']);
 
 /**
  * Nobody recorded the long keys of these. The first has them in another
@@ -215,7 +219,9 @@ for (const [name, { repository, commit }] of Object.entries(sources)) {
   git('checkout', '--quiet', 'FETCH_HEAD');
 }
 
-const recorded = mapValues(switches, (read) => read());
+const recorded = mapValues(switches, (read, slug) =>
+  clicky.has(slug) ? read() : calmed(read()),
+);
 const complete = mapValues(boards, (read, name) => calibrated(read(), name));
 const heard = {
   ...mapValues(recorded, ({ press }) => spectrum(press.letter)),
@@ -355,7 +361,149 @@ function calibrated(sides, name) {
     average(foam.map((each) => usual(recordings, each))),
     sourcesOfDifference(recordings),
   );
-  return filterAll(sides, inBins(minus(likely, own)));
+  const heardLong = thatRing(recordings);
+  const rings = mostLikelyRings(
+    [
+      ringsOf(sides.press.letter).map(Math.log2),
+      ...byRecorder(
+        heardLong.filter((each) => each.model === name && each.by !== by),
+      ).map((each) => each.rings),
+    ],
+    average(foam.map((each) => usual(heardLong, each, 'rings'))),
+    sourcesOfDifference(heardLong, 'rings'),
+  );
+  const wanted = rings.map((steps) => 2 ** steps);
+  // Damping one range also makes it quieter, so the second time is for the rest.
+  return [1, 2].reduce((before) => {
+    const damped = ringingFor(before, wanted);
+    const now = spectrumInThirds(damped.press.letter);
+    return filterAll(damped, inBins(minus(likely, now)));
+  }, sides);
+}
+
+/**
+ * What rings in the recording of a switch is the keyboard that it was in. It
+ * is heard together with another one here, so it never makes that ring longer.
+ */
+function calmed(sides) {
+  const all = thatRing(measured.recordings);
+  const own = ringsOf(sides.press.letter);
+  const rings = mostLikelyRings(
+    [own.map(Math.log2)],
+    usual(all, 'yes', 'rings'),
+    sourcesOfDifference(all, 'rings'),
+  );
+  return ringingFor(
+    sides,
+    own.map((ms, i) => Math.min(ms, 2 ** rings[i])),
+    0,
+  );
+}
+
+/** Milliseconds until each range is 15 dB quieter, for a usual clip. */
+function ringsOf(clips) {
+  const all = clips.map((clip) =>
+    inRanges(clip).map((range) => timeToFade(range)),
+  );
+  return measured.ranges.map((_, i) => median(all.map((each) => each[i])));
+}
+
+/** Counted from the loudest moment, as in the measurements. */
+function timeToFade(samples) {
+  const span = seconds(0.003);
+  const heard = new Float64Array(samples.length);
+  let sum = 0;
+  let loudest = 0;
+  for (let i = 0; i < samples.length + span / 2; i += 1) {
+    sum += (samples[i] ?? 0) ** 2 - (samples[i - span] ?? 0) ** 2;
+    const middle = i - Math.floor(span / 2);
+    if (middle < 0 || middle >= samples.length) continue;
+    heard[middle] = sum;
+    if (sum > heard[loudest]) loudest = middle;
+  }
+  const last = heard.findLastIndex((each) => each > heard[loudest] / 10 ** 1.5);
+  return Math.max(1, ((last - loudest) / RATE) * 1000);
+}
+
+/**
+ * A clip as four, one for each range of pitches that was measured. Together
+ * they are exactly the clip again.
+ */
+function inRanges(clip) {
+  const middles = measured.ranges.map(([from, to]) => Math.sqrt(from * to));
+  const size = 2 ** Math.ceil(Math.log2(clip.length * 2));
+  const re = new Float64Array(size);
+  const im = new Float64Array(size);
+  re.set(clip);
+  fourier(re, im);
+  return middles.map((_, range) => {
+    const share = (hertz) => {
+      const next = middles.findIndex((middle) => middle > hertz);
+      if (next <= 0) return Number(range === (next === 0 ? 0 : 3));
+      const [low, high] = [middles[next - 1], middles[next]];
+      const over = Math.log(hertz / low) / Math.log(high / low);
+      if (range === next) return Math.sin((over * Math.PI) / 2) ** 2;
+      return range === next - 1 ? Math.cos((over * Math.PI) / 2) ** 2 : 0;
+    };
+    const [real, imaginary] = [re, im].map((part) =>
+      part.map(
+        (each, i) => each * share((Math.min(i, size - i) * RATE) / size || 1),
+      ),
+    );
+    // Backwards is the same with the imaginary part turned around.
+    imaginary.forEach((each, i) => (imaginary[i] = -each));
+    fourier(real, imaginary);
+    return Float32Array.from(clip, (_, i) => real[i] / size);
+  });
+}
+
+/**
+ * Makes every range of a keyboard fade as fast as it should. More or less
+ * damping is so many decibels in every millisecond after the hit, for all of
+ * its keys alike.
+ *
+ * @param gentlest below 0, a range may also fade slower than it did
+ */
+function ringingFor(sides, wanted, gentlest = -0.5) {
+  const letters = sides.press.letter.map((clip) => ({
+    ranges: inRanges(clip),
+    hit: hitOf(clip),
+  }));
+  const faster = wanted.map((ms, i) => {
+    const isOver = (decibels) =>
+      median(
+        letters.map(({ ranges, hit }) =>
+          timeToFade(fading(ranges[i], hit, decibels)),
+        ),
+      ) <= ms;
+    if (isOver(gentlest)) return gentlest;
+    // The more damping, the sooner it is over: halve the range where it is.
+    let [least, most] = [gentlest, 3];
+    for (let step = 0; step < 14; step += 1) {
+      const middle = (least + most) / 2;
+      if (isOver(middle)) most = middle;
+      else least = middle;
+    }
+    // Rather a little too short than ringing until a second, later sound.
+    return most;
+  });
+  return eachClip(sides, (clip) => {
+    const hit = hitOf(clip);
+    const ranges = inRanges(clip).map((range, i) =>
+      fading(range, hit, faster[i]),
+    );
+    return trim(
+      clip.map((_, i) => ranges.reduce((sum, range) => sum + range[i], 0)),
+    );
+  });
+}
+
+/** Never much louder than it was, because that would be noise. */
+function fading(samples, hit, decibels) {
+  return samples.map((each, i) => {
+    const ms = Math.max(0, ((i - hit) / RATE) * 1000);
+    return each * 10 ** (Math.min(6, -decibels * ms) / 20);
+  });
 }
 
 /** The same for what sets a switch apart from others. */

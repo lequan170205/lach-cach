@@ -83,12 +83,12 @@ const mounts: Record<Mount, Tone> = {
   top: add(around(2500, 2), around(200, -1.5), ping(3)),
   sandwich: add(around(3600, 2), around(230, 1.2), ping(2.5)),
   // The bottom of a case is heavier than its top, and rings less.
-  bottom: add(around(1500, 1.6), around(4600, 0.5), ping(1.5)),
-  'isolated-top': add(around(2500, 1.1), ping(0.5)),
+  bottom: add(around(1500, 1.8), around(4200, 1), ping(2)),
+  'isolated-top': add(around(2900, 1.6), around(220, -0.4), ping(0.5)),
   gasket: silence,
-  'pcb-gasket': add(around(420, 2), around(5000, -1.8), ping(-2)),
+  'pcb-gasket': add(around(420, 1.8), around(5200, -1.2), ping(-1.5)),
   'leaf-spring': add(around(230, 1.5), around(2800, -1.2), ping(-1)),
-  'o-ring': add(around(170, 2.8), around(4200, -2.2), ping(-3)),
+  'o-ring': add(around(170, 3.4), around(3800, -2.8), ping(-4)),
   // Coils sing a little themselves.
   spring: add(around(190, 2.4), around(1400, -1.5), ping(2)),
 };

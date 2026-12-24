@@ -9,6 +9,7 @@ import {
   specHeadline,
 } from '@/features/catalog/labels';
 import { shapeOf } from '@/features/model/kits';
+import { SoundFailed } from '@/features/sound/components/sound-failed';
 import { useListen } from '@/features/sound/use-listen';
 import { formatVnd } from '@/shared/format';
 import {
@@ -246,6 +247,7 @@ function Product({
             </a>
           )}
         </h3>
+        {listen.failed === shown.slug && <SoundFailed className="mb-1" />}
         <p className="text-sm text-muted">{specHeadline(specs)}</p>
         {specs.kind === 'keyboard-kit' && (
           <>

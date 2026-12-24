@@ -10,6 +10,7 @@ import { LiveKeyboard } from '@/features/model/components/live-keyboard';
 import { setupOf } from '../setup';
 import { useKeySound } from '../use-key-sound';
 import { Heard } from './heard';
+import { SoundFailed } from './sound-failed';
 
 interface Look {
   slug: string;
@@ -37,10 +38,8 @@ export function TypingTest({
   const { kit, switches, keycaps } = pairs[index]!;
   const layout = layoutOf(kit.slug, kit.specs.layout);
   const setup = setupOf({ kit, switches, keycaps: keycaps?.specs });
-  const { isOn, pressed, setKey, keyProps, buttonProps } = useKeySound(
-    setup,
-    layout,
-  );
+  const { isOn, hasFailed, pressed, setKey, keyProps, buttonProps } =
+    useKeySound(setup, layout);
 
   return (
     <section className="mt-20 lg:mt-28">
@@ -56,6 +55,7 @@ export function TypingTest({
           {isOn ? 'Turn the sound off' : 'Turn the sound on'}
         </button>
       </div>
+      {hasFailed && <SoundFailed className="mt-3" />}
       <fieldset className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3">
         <legend className="float-left text-sm font-medium">
           {choice.label}

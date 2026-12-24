@@ -5,6 +5,7 @@ import { MountDrawing } from '@/features/mounts/components/mount-drawing';
 import { aboutMounts, mountHref } from '@/features/mounts/mounts';
 import { Heard } from '@/features/sound/components/heard';
 import { stock, writeTuning, type Tuning } from '@/features/sound/tuning';
+import { SoundFailed } from '@/features/sound/components/sound-failed';
 import { useListen } from '@/features/sound/use-listen';
 import type { Build, Picks } from '../build';
 import {
@@ -77,6 +78,7 @@ export function SoundStep({
             ? 'Every part changes it, and so does what is inside. Choose something and hear the difference.'
             : 'Choose switches as well, and you can hear all of this.'}
         </p>
+        {listen.failed && <SoundFailed className="mt-2" />}
         <dl className="mt-4 grid gap-3">
           <Scale from="Deep" to="Bright" value={character.bright / 24 + 0.5} />
           <Scale

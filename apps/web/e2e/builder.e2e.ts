@@ -216,6 +216,57 @@ test('plays a switch without choosing it', async ({ page }) => {
   await expect(page).toHaveURL('/builder?kit=Q1MAX-BLACK');
 });
 
+test('says so when the sound cannot be loaded', async ({ page }) => {
+  const played = await recordSounds(page);
+  await page.route('**/sounds/**', (route) => route.abort());
+  await page.goto('/builder?kit=Q1MAX-BLACK');
+  const message = page.getByText('The sound could not be loaded.');
+  const listen = page.getByRole('button', { name: 'Listen to Cherry MX Blue' });
+  await listen.click();
+  await expect(message).toBeVisible();
+  await expect(listen).toHaveAttribute('aria-pressed', 'false');
+
+  await page.goto('/mounts');
+  await page.getByRole('button', { name: 'Listen to the Tray mount' }).click();
+  await expect(message).toBeVisible();
+
+  await page.goto('/products/cherry-mx-red');
+  await page.getByRole('button', { name: 'Turn the sound on' }).click();
+  await expect(message).toBeVisible();
+  const button = page.getByRole('button', { name: 'Turn the sound on' });
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+
+  // It works again as soon as the connection does.
+  await page.unroute('**/sounds/**');
+  await button.click();
+  await expect(message).toBeHidden();
+  await expect.poll(async () => (await played()).length).toBeGreaterThan(10);
+});
+
+test('does not repeat the same space bar', async ({ page }) => {
+  await page.addInitScript(() => {
+    const starts: number[] = [];
+    Object.assign(window, { starts });
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (when, from = 0, length) {
+      starts.push(from);
+      return start.call(this, when, from, length);
+    };
+  });
+  const starts = () =>
+    page.evaluate(() => (window as unknown as { starts: number[] }).starts);
+  await page.goto('/products/aula-f75');
+  await page.getByRole('button', { name: 'Turn the sound on' }).click();
+  // The name of the shop is typed first: ten keys, down and up.
+  await expect.poll(async () => (await starts()).length).toBe(40);
+
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Space');
+  await expect.poll(async () => (await starts()).length).toBe(52);
+  // Down and up, each with the keyboard first and then the switch.
+  const presses = (await starts()).slice(40).filter((_, i) => i % 4 === 0);
+  expect(new Set(presses).size).toBe(3);
+});
+
 test('changes what is inside the keyboard, and hears it', async ({ page }) => {
   const played = await recordSounds(page);
   await page.goto(COMPLETE);

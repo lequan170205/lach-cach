@@ -10,6 +10,7 @@ import { SwitchArt } from '@/features/catalog/art/switch-art';
 import { specHeadline } from '@/features/catalog/labels';
 import { KeySound, loadSetup } from '../key-sound';
 import type { Setup } from '../setup';
+import { SoundFailed } from './sound-failed';
 
 export interface HeardSwitch {
   slug: string;
@@ -27,6 +28,7 @@ export function SwitchBar({ switches }: { switches: HeardSwitch[] }) {
   const sound = useRef<KeySound | null>(null);
   const takes = useRef(0);
   const [down, setDown] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
 
   const press = ({ slug, setup }: HeardSwitch) => {
     if (down === slug) return;
@@ -35,6 +37,10 @@ export function SwitchBar({ switches }: { switches: HeardSwitch[] }) {
     takes.current += 1;
     sound.current.press(setup, keyOf(takes.current));
     setDown(slug);
+    loadSetup(setup).then(
+      () => setFailed(null),
+      () => setFailed(slug),
+    );
   };
   const release = ({ slug, setup }: HeardSwitch) => {
     if (down !== slug) return;
@@ -84,6 +90,7 @@ export function SwitchBar({ switches }: { switches: HeardSwitch[] }) {
             <p className="relative px-2 text-sm text-ink/80">
               {specHeadline(specs)}
             </p>
+            {failed === slug && <SoundFailed className="relative mt-2 px-2" />}
           </li>
         );
       })}

@@ -25,7 +25,11 @@ The shop started with invented products and a sound that was computed from their
 
 **A script cuts them, and the result is committed.** `apps/web/scripts/build-sounds.mjs` fetches the recordings at a fixed commit, cuts single presses and releases at the moment the sound begins, brings all of them to the same level and computes the filters. Each keyboard and each switch becomes one FLAC file of 26 to 150 KB with a list of where each clip starts and when its key lands. The browser only has to play them, with the filters in its own convolver. A new cut changes the address of the files, because browsers keep them for a week. MP3 would be smaller, but adds a short silence at the start that browsers treat differently, and a key would seem to lag.
 
-**A key sounds twice, and always the same.** Going down and coming up are separate clips, so holding a key sounds right. Each key keeps its own clip and its place between left and right, while the space bar and wide keys have theirs. Only the strength varies a little, as it does with fingers. A file is loaded when the pointer reaches the button.
+**A key sounds twice, and each key like itself.** Going down and coming up are separate clips, so holding a key sounds right. Each key keeps its own clip and its place between left and right. Its strength and pitch vary a little, as they do with fingers. The space bar takes turns between its clips, because it is pressed so often that one clip would sound like a machine. A file is loaded when the pointer reaches the button, and the page says so if that fails.
+
+**Missing long keys are borrowed.** The author of the WhiteFox recording does not say which key is which, and none is a space bar for certain. So it uses the one of the Rainy 75, which is aluminium too, filtered with the difference between the two keyboards. Three switches borrow their long keys the same way: the MX Blue from another recording of it, the MX Clear from the MX Brown, and the Gateron Pro Black from the Ink Black. Each stays as loud next to a letter as it was recorded.
+
+**No build wins by being louder.** Of two sounds, people tend to prefer the louder one. The script therefore stores how loud each recording and filter is in every third of an octave, weighted the way people hear. From that the page computes how loud a build would be, and takes away four fifths of the difference to the usual one.
 
 **The old products are archived, not deleted.** Old orders point to them, and cancelling such an order still puts its items back (migration 0009).
 
@@ -36,5 +40,5 @@ The shop started with invented products and a sound that was computed from their
 - Nobody recorded all these switches in all these kits. The mix comes close, but it is not a recording of that very keyboard. In the browser its spectrum and its fading lie in the range of the real keyboards it was compared with. That says nothing about whether two people would call them the same.
 - The AULA F75 sounds warmer in reality than the plastic keyboard that stands in for it.
 - A larger kit is played a little lower, by at most 4 %. This is an estimate.
-- How loud a switch is cannot be heard. The silent one is played 9 dB lower, which is an estimate.
+- How loud a switch or a kit is can hardly be heard, on purpose. Silent switches are played 9 dB lower, which is an estimate.
 - The prices do not follow the market. They are changed by hand in the admin area.

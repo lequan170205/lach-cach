@@ -6,6 +6,7 @@ import { caseSize } from '@/features/catalog/art/keyboard-art';
 import { LiveKeyboard, tool } from '@/features/model/components/live-keyboard';
 import { keyboardLayouts, layoutOf } from '@/features/model/layouts';
 import { Heard } from '@/features/sound/components/heard';
+import { SoundFailed } from '@/features/sound/components/sound-failed';
 import { useKeySound } from '@/features/sound/use-key-sound';
 import { TypeLine } from '@/features/typing/components/type-line';
 import { modelOf, type Build } from '../build';
@@ -29,10 +30,8 @@ export function Board({
   const { kit, switches, keycaps } = build;
   const setup = soundOf(build);
   const layout = kit && layoutOf(kit.slug, kit.specs.layout);
-  const { isOn, pressed, setKey, keyProps, buttonProps } = useKeySound(
-    setup,
-    layout,
-  );
+  const { isOn, hasFailed, pressed, setKey, keyProps, buttonProps } =
+    useKeySound(setup, layout);
   const [isApart, setIsApart] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
 
@@ -109,6 +108,7 @@ export function Board({
           </div>
         </div>
       </LiveKeyboard>
+      {hasFailed && <SoundFailed className="mt-3 text-center" />}
       {isOn && setup && (
         <p
           className="mx-auto mt-3 max-w-[70ch] text-center text-sm text-ink/80 max-lg:hidden"

@@ -3,6 +3,7 @@
 import { typingView } from '@/features/model/camera';
 import { LiveKeyboard } from '@/features/model/components/live-keyboard';
 import type { WholeBuild } from '@/features/model/scene';
+import { SoundFailed } from '@/features/sound/components/sound-failed';
 import { setupOf } from '@/features/sound/setup';
 import { useKeySound } from '@/features/sound/use-key-sound';
 import { TypeLine } from '@/features/typing/components/type-line';
@@ -20,10 +21,11 @@ export function TypingKeyboard({
   keycaps,
 }: WholeBuild & { picture: Picture | null }) {
   const build = { kit, switches, keycaps };
-  const { isOn, pressed, setKey, keyProps, buttonProps } = useKeySound(
-    setupOf({ kit, switches, keycaps: keycaps.specs }),
-    layoutOf(kit.slug, kit.specs.layout),
-  );
+  const { isOn, hasFailed, pressed, setKey, keyProps, buttonProps } =
+    useKeySound(
+      setupOf({ kit, switches, keycaps: keycaps.specs }),
+      layoutOf(kit.slug, kit.specs.layout),
+    );
 
   return (
     <div>
@@ -50,6 +52,7 @@ export function TypingKeyboard({
       <div className="mt-4 flex flex-col items-center gap-x-8 gap-y-4 rounded-2xl bg-desk/45 px-5 py-4 sm:flex-row lg:mt-5 lg:px-7">
         <div className="w-full flex-1">
           <TypeLine setKey={setKey} />
+          {hasFailed && <SoundFailed className="mt-2" />}
         </div>
         <button
           type="button"

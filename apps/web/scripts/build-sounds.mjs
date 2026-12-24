@@ -94,6 +94,7 @@ const boards = {
   'ikki68-aurora': () =>
     typing('709460', {
       letter: [
+        [4127, 4301, 4431],
         [4781, 4957, 5087],
         [5405, 5550, 5680],
         [6169, 6308, 6438],
@@ -103,16 +104,16 @@ const boards = {
         [8502, 8655, 8785],
         [9060, 9172, 9302],
         [9644, 9785, 9915],
-        [11624, 11772, 11902],
       ],
       // Its way up has the same thud as its way down, only quieter.
       space: [
         [36977, 37074, 37180],
         [19299, 19394, 19530],
-        [29083, 29171, 29265],
+        [26180, 26270, 26340],
         [26879, 26961, 27036],
       ],
     }),
+  // None of its keys is a space bar for certain, so one is borrowed below.
   whitefox: () => patter('whitefox', [1, 4, 7, 10, 13, 16, 19, 22, 25, 28]),
   'leobog-hi75': () =>
     onDesk(
@@ -163,6 +164,16 @@ const mixes = {
 };
 const silent = new Set(['kailh-box-silent-pink']);
 
+/**
+ * Nobody recorded the long keys of these three. The first has them in another
+ * series, the others are closest to a switch of the same maker.
+ */
+const longKeysOf = {
+  'cherry-mx-blue': 'cherrymx-blue-pbt',
+  'cherry-mx-clear': 'cherry-mx-brown',
+  'gateron-pro-black': 'gateron-ink-black-v2',
+};
+
 for (const [name, { repository, commit }] of Object.entries(sources)) {
   const folder = join(downloads, name);
   if (existsSync(folder)) continue;
@@ -180,17 +191,29 @@ const heard = {
   ...mapValues(complete, ({ press }) => spectrum(press.letter)),
 };
 const room = roomOfSwitches();
+/** The switches as if all of them had been recorded in the same room. */
+const neutral = mapValues(recorded, (sides, slug) =>
+  filterAll(sides, minus(room.neutral, room[slug].from)),
+);
+for (const [slug, from] of Object.entries(longKeysOf)) {
+  const lender = neutral[from] ?? packInNeutralRoom(from);
+  borrow(neutral[slug], lender, ['wide', 'space']);
+}
+// A real space bar in an aluminium case, with the tone of the other keyboard.
+borrow(
+  complete.whitefox,
+  filterAll(complete['rainy-75'], minus(heard.whitefox, heard['rainy-75'])),
+  ['space'],
+);
 
 mkdirSync(join(web, 'public/sounds'), { recursive: true });
 const contents = createHash('sha256');
 const lists = {
-  switches: mapValues(recorded, (sides, slug) => {
-    const { from, character } = room[slug];
-    // First as if all switches had been recorded in the same room.
-    const neutral = filterAll(sides, minus(room.neutral, from));
+  switches: mapValues(neutral, (sides, slug) => {
+    const { character } = room[slug];
     const { board, switch: own, bottom } = mixes[slug] ?? MIX;
     const quieter = silent.has(slug) ? SILENT_DB : 0;
-    return save(slug, level(neutral), {
+    return save(slug, level(sides), {
       filter: character && filterFor(character, Object.values(complete)),
       mix: { board: board + quieter, switch: own + quieter, bottom },
     });
@@ -269,6 +292,15 @@ function roomOfSwitches() {
   };
 }
 
+/** Mechvibes recorded three switches with PBT keycaps in the same place. */
+function packInNeutralRoom(pack) {
+  const place = average(
+    ['cherrymx-black-pbt', 'cherrymx-brown-pbt'].map(packSpectrum),
+  );
+  const cherry = average([heard['cherry-mx-black'], heard['cherry-mx-brown']]);
+  return filterAll(readPack(pack), minus(cherry, place));
+}
+
 /** The keyboards above have PBT keycaps. Three switches were recorded in both. */
 function absKeycaps() {
   return average(
@@ -282,11 +314,15 @@ function absKeycaps() {
 }
 
 function packSpectrum(pack) {
+  return spectrum(readPack(pack).press.letter);
+}
+
+function readPack(pack) {
   const folder = join(downloads, 'mechvibes/soundpacks/keyboard', pack);
   const { audio_file: file } = JSON.parse(
     readFileSync(join(folder, 'config.json'), 'utf8'),
   );
-  return spectrum(mechvibes(pack, file).press.letter);
+  return mechvibes(pack, file);
 }
 
 /** Someone typing on a keyboard, with the times of the keys that stand alone. */
@@ -463,7 +499,7 @@ function trim(samples, fade = 0.015) {
  * the way up is, and a little of the difference from key to key.
  */
 function level({ press, release }) {
-  const middle = (group) => median(Object.values(group).flat().map(loudness));
+  const middle = (group) => median(group.letter.map(loudness));
   const pressDb = middle(press);
   const upDb = clamp(middle(release) - pressDb, -12, -3);
   const adjust = (group, normal, wanted) =>
@@ -508,6 +544,7 @@ function hitOf(clip) {
  * and when its key lands, in seconds.
  */
 function save(name, sides, { mix, ...filters }) {
+  const spectra = { letters: thirdsOf(sides.press.letter, true) };
   const all = [];
   let position = GAP;
   const place = (clip) => {
@@ -524,6 +561,7 @@ function save(name, sides, { mix, ...filters }) {
   );
   for (const [kind, taps] of Object.entries(filters)) {
     if (!taps) continue;
+    spectra[kind] = thirdsOf([taps]);
     const peak = peakOf(taps) / PEAK;
     list[kind] = [...place(taps.map((each) => each / peak)), round(peak)];
   }
@@ -531,7 +569,7 @@ function save(name, sides, { mix, ...filters }) {
   for (const [start, clip] of all) file.set(clip, start);
   contents.update(name).update(file);
   encode(file, join(web, `public/sounds/${name}.flac`));
-  return mix ? { ...list, mix } : list;
+  return { ...list, ...(mix && { mix }), spectra };
 }
 
 function decode(file, effects = []) {
@@ -586,6 +624,19 @@ function seconds(value) {
   return Math.round(value * RATE);
 }
 
+/** Takes over long keys. They stay as loud as they were next to a letter. */
+function borrow(sides, lender, sizes) {
+  const usual = (group) => median(group.letter.map(loudness));
+  for (const side of ['press', 'release']) {
+    const gain = 10 ** ((usual(sides[side]) - usual(lender[side])) / 20);
+    for (const size of sizes) {
+      sides[side][size] = lender[side][size].map((clip) =>
+        clip.map((each) => each * gain),
+      );
+    }
+  }
+}
+
 function mapValues(object, change) {
   return Object.fromEntries(
     Object.entries(object).map(([key, value]) => [key, change(value, key)]),
@@ -636,6 +687,49 @@ function spectrum(clips) {
     const to = Math.min(bins, Math.ceil(i * 2 ** (1 / 6)) + 1);
     return 10 * Math.log10((total[to] - total[from]) / (to - from) + 1e-12);
   });
+}
+
+/**
+ * How loud these clips, or what a filter does, are in each third of an octave,
+ * in decibels. The page adds them up to play all keyboards equally loud.
+ *
+ * @param isHeard as loud as people hear each pitch (A-weighted)
+ */
+function thirdsOf(clips, isHeard = false) {
+  const power = new Float64Array(FRAME / 2);
+  for (const clip of clips) {
+    const re = new Float64Array(FRAME);
+    const im = new Float64Array(FRAME);
+    re.set(clip.subarray(0, FRAME));
+    fourier(re, im);
+    power.forEach((_, i) => (power[i] += re[i] ** 2 + im[i] ** 2));
+  }
+  return Array.from({ length: 25 }, (_, third) => {
+    const hertz = 50 * 2 ** (third / 3);
+    const from = Math.round((hertz * 2 ** (-1 / 6) * FRAME) / RATE);
+    const to = Math.max(
+      from + 1,
+      Math.round((hertz * 2 ** (1 / 6) * FRAME) / RATE),
+    );
+    const bins = power.subarray(from, to);
+    const sum = bins.reduce((all, each) => all + each, 0) / clips.length;
+    // A filter has one number for each pitch, however wide the band is.
+    const level = isHeard ? sum : sum / bins.length;
+    const decibels =
+      10 * Math.log10(level + 1e-9) + (isHeard ? aWeight(hertz) : 0);
+    return Math.round(decibels * 10) / 10;
+  });
+}
+
+/** The standard curve of IEC 61672: people hear low notes as less loud. */
+function aWeight(hertz) {
+  const f = hertz ** 2;
+  const part =
+    (12_194 ** 2 * f ** 2) /
+    ((f + 20.6 ** 2) *
+      Math.sqrt((f + 107.7 ** 2) * (f + 737.9 ** 2)) *
+      (f + 12_194 ** 2));
+  return 20 * Math.log10(part) + 2;
 }
 
 function minus(a, b) {

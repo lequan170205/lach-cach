@@ -15,6 +15,8 @@ const RATE = 44_100;
 const TOO_LATE_MS = 1000;
 /** No one hits a key twice in the same way: decibels up or down. */
 const UNEVEN_DB = 1.5;
+/** Nor does it land at quite the same place: a little higher or lower. */
+const UNEVEN_PITCH = 0.006;
 /** Where nobody recorded a large key, a letter played lower takes its place. */
 const lower: Record<KeySize, number> = { letter: 1, wide: 0.94, space: 0.88 };
 /** Without grease, the wire of a long key ticks right after the key lands. */
@@ -152,7 +154,9 @@ export class KeySound {
     const mixer = this.mixerOf(setup);
     const now = this.audio.currentTime + delay;
     const uneven = (Math.random() * 2 - 1) * UNEVEN_DB;
-    const strike = { movement, key, pitch: pitches[key.row]!, uneven };
+    const pitch =
+      pitches[key.row]! * (1 + (Math.random() * 2 - 1) * UNEVEN_PITCH);
+    const strike = { movement, key, pitch, uneven };
 
     const { mix } = switches;
     // The keyboard and the switch are one key, so both are heard to land at the
@@ -211,11 +215,11 @@ export class KeySound {
    * switch. Keycaps, plate, foam and the rest change both.
    */
   private mixerOf(setup: Setup): Mixer {
-    const { id, board, switches, isComplete, hasAbsKeycaps, tone } = setup;
+    const { id, board, switches, isComplete, hasAbsKeycaps } = setup;
     const known = this.mixers.get(id);
     if (known) return known;
 
-    const own = this.toned(tone);
+    const own = this.toned(setup.tone, setup.gain);
     const out = hasAbsKeycaps ? this.filter(board, board.abs, own) : own;
     const mixer: Mixer = {
       board:
@@ -235,8 +239,8 @@ export class KeySound {
   }
 
   /** One filter for each band that is not flat, one after the other. */
-  private toned(tone: Tone): AudioNode {
-    const first = new GainNode(this.audio, { gain: quieterFor(tone) });
+  private toned(tone: Tone, louder: number): AudioNode {
+    const first = new GainNode(this.audio, { gain: 10 ** (louder / 20) });
     const last = tone.reduce<AudioNode>((from, gain, i) => {
       if (gain === 0) return from;
       const { type, hz, q } = bands[i]!;
@@ -284,13 +288,6 @@ function timeToLand(recording: Recording, strike: Strike): number {
   const { hit, speed } = clipFor(recording, strike);
   return hit / speed;
 }
-
-/** So that a build with more of everything is fuller, and not only louder. */
-const quieterFor = (tone: Tone): number => {
-  const wide = tone.slice(1, 6);
-  const mean = wide.reduce((sum, db) => sum + db, 0) / wide.length;
-  return 10 ** ((-mean * 0.6) / 20);
-};
 
 function samplesOf(file: AudioBuffer, [start, length]: Filter) {
   const first = Math.round(start * RATE);

@@ -1,6 +1,12 @@
 'use client';
 
-import { useEffect, useEffectEvent, useState, type MouseEvent } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type MouseEvent,
+} from 'react';
 import { rowOf, type KeyboardLayout } from '@/features/model/layouts';
 import { usePressedKeys } from '@/features/catalog/components/use-pressed-keys';
 import { KeySound, loadSetup } from './key-sound';
@@ -23,18 +29,23 @@ export function useKeySound(
   layout: KeyboardLayout | null,
 ) {
   const [sound, setSound] = useState<KeySound | null>(null);
+  const [hasFailed, setHasFailed] = useState(false);
+  const spaces = useRef(0);
 
   const { pressed, setKey, keyProps } = usePressedKeys((code, isDown) => {
     if (!sound || !setup || !layout) return;
     const { keys, width } = layout;
-    // Every key keeps its own sound, as on a real keyboard.
-    const take = keys.findIndex((each) => each.code === code);
-    if (take < 0) return;
-    const pressed = keys[take]!;
+    const index = keys.findIndex((each) => each.code === code);
+    if (index < 0) return;
+    const pressed = keys[index]!;
+    const size = sizeOf(pressed);
+    if (size === 'space' && isDown) spaces.current += 1;
     const middle = pressed.x + pressed.width / 2;
     const key = {
-      size: sizeOf(pressed),
-      take,
+      size,
+      // Every key keeps its own sound, as on a real keyboard. The space bar was
+      // recorded more than once, and is pressed too often to be always the same.
+      take: size === 'space' ? spaces.current : index,
       row: rowOf(layout, pressed.y),
       side: (middle / width) * 2 - 1,
     };
@@ -57,7 +68,11 @@ export function useKeySound(
       ]);
     };
     // A key that waits for its files too long stays silent.
-    load().then(start, start);
+    load().then(start, () => {
+      if (isOver) return;
+      setHasFailed(true);
+      setSound(null);
+    });
     return () => {
       isOver = true;
       timers.forEach(clearTimeout);
@@ -86,6 +101,8 @@ export function useKeySound(
 
   return {
     isOn: sound !== null && setup !== null,
+    /** The files could not be loaded, so the sound went off again. */
+    hasFailed,
     pressed,
     setKey,
     keyProps,
@@ -96,6 +113,7 @@ export function useKeySound(
         if (setup) loadSetup(setup).catch(() => {});
       },
       onClick: (event: MouseEvent<HTMLButtonElement>) => {
+        setHasFailed(false);
         setSound(sound ? null : new KeySound());
         // Or the space bar would press this button again. People who use the
         // keyboard to get here (detail 0) keep their place.

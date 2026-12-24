@@ -20,6 +20,9 @@ interface Author {
   year?: number;
 }
 
+/** In decibels for each third of an octave from 50 Hz up. */
+type Spectrum = readonly number[];
+
 export interface Recording {
   /** The name of the file. */
   id: string;
@@ -27,6 +30,13 @@ export interface Recording {
   of: string;
   author: Author;
   clips: Clips;
+  spectra: {
+    /** Of its letters, as loud as people hear each pitch. */
+    letters: Spectrum;
+    /** What its filters do. */
+    filter?: Spectrum;
+    abs?: Spectrum;
+  };
 }
 
 /** Of a switch. The id is its address in the shop. */
@@ -105,7 +115,7 @@ const boardSources = {
 
 export type BoardId = keyof typeof boardSources;
 
-type Entry = Clips & { filter?: Filter };
+type Entry = Clips & Pick<Recording, 'spectra'> & { filter?: Filter };
 const lists = all as unknown as {
   version: string;
   switches: Record<string, Entry & Pick<SwitchRecording, 'mix'>>;
@@ -118,14 +128,14 @@ export const recordedBoards = Object.keys(boardSources) as BoardId[];
 /** Of one of the `recordedSwitches`. */
 export function switchRecording(slug: string): SwitchRecording {
   const [of, author] = switchSources[slug]!;
-  const { mix, filter = null, ...clips } = lists.switches[slug]!;
-  return { id: slug, of, author, clips, filter, mix };
+  const { mix, spectra, filter = null, ...clips } = lists.switches[slug]!;
+  return { id: slug, of, author, clips, spectra, filter, mix };
 }
 
 export function boardRecording(id: BoardId): BoardRecording {
   const [of, author] = boardSources[id];
-  const { filter, abs, ...clips } = lists.boards[id];
-  return { id, of, author, clips, filter, abs };
+  const { filter, abs, spectra, ...clips } = lists.boards[id];
+  return { id, of, author, clips, spectra, filter, abs };
 }
 
 /** Browsers keep the files for days, so a new cut needs a new address. */

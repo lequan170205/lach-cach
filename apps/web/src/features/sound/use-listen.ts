@@ -13,16 +13,21 @@ const rows = [3, 2, 3, 4, 2, 3];
 /** Plays a few keys of any combination, without choosing it. */
 export function useListen() {
   const sound = useRef<KeySound | null>(null);
+  /** The last click. Files of an earlier one may still be on their way. */
+  const latest = useRef(0);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [playing, setPlaying] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
 
   const stop = () => {
+    latest.current += 1;
     timers.current.forEach(clearTimeout);
     timers.current = [];
     setPlaying(null);
   };
   useEffect(
     () => () => {
+      latest.current += 1;
       timers.current.forEach(clearTimeout);
       sound.current?.close();
       // The page comes back as it was, but closed sound stays closed.
@@ -38,8 +43,11 @@ export function useListen() {
     // Browsers allow sound only after the visitor has done something.
     const player = (sound.current ??= new KeySound());
     setPlaying(name);
+    setFailed(null);
+    const click = latest.current;
     loadSetup(setup).then(
       () => {
+        if (click !== latest.current) return;
         timers.current = burst.flatMap((start, i) => {
           const isLast = i === burst.length - 1;
           const key = {
@@ -55,9 +63,19 @@ export function useListen() {
         });
         timers.current.push(setTimeout(stop, burst.at(-1)! + 350));
       },
-      () => stop(),
+      () => {
+        if (click !== latest.current) return;
+        stop();
+        setFailed(name);
+      },
     );
   };
 
-  return { playing, play, stop };
+  return {
+    playing,
+    /** Whose files could not be loaded. */
+    failed,
+    play,
+    stop,
+  };
 }

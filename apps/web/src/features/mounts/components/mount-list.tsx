@@ -3,6 +3,7 @@
 import { MOUNTS, type Mount } from '@shop/contracts';
 import type { ReactNode } from 'react';
 import { mountLabels } from '@/features/catalog/labels';
+import { SoundFailed } from '@/features/sound/components/sound-failed';
 import { setupOf } from '@/features/sound/setup';
 import { stock } from '@/features/sound/tuning';
 import { useListen } from '@/features/sound/use-listen';
@@ -77,6 +78,7 @@ export function MountList({ kits }: { kits: Record<Mount, ReactNode> }) {
                   Listen
                 </button>
               </div>
+              {listen.failed === mount && <SoundFailed className="mt-2" />}
               <p className="mt-2 max-w-[60ch]">{how}</p>
               <dl className="mt-4 border-t border-line">
                 {[

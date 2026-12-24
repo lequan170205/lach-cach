@@ -1,5 +1,6 @@
 import type { Layout, ProductSpecs } from '@shop/contracts';
 import { firmMounts } from '@/features/mounts/mounts';
+import { gainFor } from './loudness';
 import {
   boardRecording,
   recordedSwitches,
@@ -51,6 +52,8 @@ export interface Setup {
   tone: Tone;
   /** How much higher than in the recording, by row: 1 is the same. */
   pitches: number[];
+  /** In decibels, so that no build seems better only because it is louder. */
+  gain: number;
   /** Long keys rattle after they land. */
   hasDryStabilisers: boolean;
 }
@@ -218,17 +221,21 @@ export function setupOf({
     (pitch, i) => Math.round((size * pitch * 1000) / recordedRows[i]!) / 1000,
   );
 
+  const mix = {
+    board: boardRecording(boardId),
+    switches: switchRecording(switchId),
+    isComplete: areSwitchesThemselves && recorded.switches === switchId,
+    ...{ hasAbsKeycaps, tone },
+  };
+
   return {
+    ...mix,
     id: [
       ...[boardId, switchId, hasAbsKeycaps, hasDryStabilisers],
       ...[tone, rowPitches],
     ].join(' '),
-    board: boardRecording(boardId),
-    isKitItself,
-    switches: switchRecording(switchId),
-    areSwitchesThemselves,
-    isComplete: areSwitchesThemselves && recorded.switches === switchId,
-    ...{ hasAbsKeycaps, tone, hasDryStabilisers },
+    ...{ isKitItself, areSwitchesThemselves, hasDryStabilisers },
+    gain: gainFor(mix, switches.specs.silent),
     pitches: rowPitches,
   };
 }

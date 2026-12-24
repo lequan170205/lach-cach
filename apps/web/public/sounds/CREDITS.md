@@ -27,6 +27,7 @@ The files were changed: cut, set to the same level, and filtered as if all of th
 
 Good to know:
 
+- Some recordings have no long keys. The space bar in `whitefox` is the one of the Rainy 75 by Techrul. The long keys in `cherry-mx-blue` are from Mechvibes by Hai Nguyen (CC BY 4.0), those in `cherry-mx-clear` and `gateron-pro-black` from the MX Brown and the Ink Black by Thomas Lai (MIT). All were filtered to fit.
 - The recordings by Thomas Lai are from 2020. The Holy Panda, the Cherry MX and the Gateron Ink switches on sale today may be a later version of what he recorded.
 - The original files say nothing about how loud the switches are compared with each other. All are set to the same level, and the silent switch 9 dB lower, which is an estimate.
 

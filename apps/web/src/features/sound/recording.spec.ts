@@ -34,6 +34,14 @@ describe('recordings', () => {
     }
   });
 
+  it('have a space bar for every keyboard', () => {
+    for (const id of recordedBoards) {
+      const { press, release } = boardRecording(id).clips;
+      expect(press.space?.length, id).toBeGreaterThan(1);
+      expect(release.space?.length, id).toBeGreaterThan(1);
+    }
+  });
+
   it('get a new address when they are cut again', () => {
     expect(urlOf(red)).toBe(`/sounds/cherry-mx-red.flac?v=${clips.version}`);
   });

@@ -66,6 +66,7 @@ const shopPages = [
   { href: '/products?kind=keycap-set', label: 'Keycaps' },
   { href: '/builder', label: 'Keyboard Builder' },
   { href: '/find', label: 'Find your keyboard' },
+  { href: '/mounts', label: 'How keyboards are mounted' },
   { href: '/cart', label: 'Cart' },
 ];
 

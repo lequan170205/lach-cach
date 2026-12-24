@@ -5,6 +5,7 @@ import type {
   Stock,
 } from '@shop/contracts';
 import { describe, expect, it } from 'vitest';
+import { options as real } from './catalogue.fixture';
 import {
   billOf,
   builderHref,
@@ -151,6 +152,22 @@ describe('settle', () => {
   it('recognises a switch by any of its boxes', () => {
     const build = settle(options, picks(undefined, 'FIVE-70'));
     expect(build.switches?.id).toBe('FIVE-35');
+  });
+
+  it('allows only the mounts that the kit has parts for', () => {
+    const mountIn = (kit: string, sound: string) =>
+      settle(real, { 'keyboard-kit': kit, tuning: sound }).tuning.mount;
+    expect(mountIn('NEO65-NAVY', 'o-ring')).toBe('o-ring');
+    expect(mountIn('NEO65-NAVY', 'tray')).toBeUndefined();
+    // As it comes, so there is nothing to change.
+    expect(mountIn('NEO65-NAVY', 'pcb-gasket')).toBeUndefined();
+  });
+
+  it('keeps the plate that is one piece with the case', () => {
+    const plateIn = (kit: string) =>
+      settle(real, { 'keyboard-kit': kit, tuning: 'brass' }).tuning.plate;
+    expect(plateIn('NEO65-NAVY')).toBe('brass');
+    expect(plateIn('CTRL2-BLACK')).toBeUndefined();
   });
 
   it('counts picks that are no longer sold', () => {

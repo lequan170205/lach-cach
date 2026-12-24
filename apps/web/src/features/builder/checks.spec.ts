@@ -43,6 +43,15 @@ describe('checksOf', () => {
     expect(stateFor('F75-BLUE')).toBe('look');
   });
 
+  it('says so when the kit has to be mounted another way', () => {
+    const kit = { 'keyboard-kit': 'NEO65-NAVY' };
+    expect(checksFor(kit).mount).toBeUndefined();
+    expect(checksFor({ ...kit, tuning: 'o-ring' }).mount).toMatchObject({
+      state: 'look',
+      title: 'You chose the O-ring mount',
+    });
+  });
+
   it('says nothing about lights that nobody has confirmed', () => {
     const lightsOn = (kit: string) =>
       checksFor({ 'keyboard-kit': kit, 'keycap-set': 'GMK-OLIVIA' }).lights;

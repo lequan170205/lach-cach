@@ -8,7 +8,7 @@ import {
 import Form from 'next/form';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { kindLabels } from '../labels';
+import { kindLabels, mountLabels } from '../labels';
 import { listHref } from '../search-params';
 
 const sortLabels: Record<ProductSort, string> = {
@@ -31,6 +31,7 @@ const priceRanges = [
 interface Props {
   query: ListProductsQuery;
   brands: ProductList['brands'];
+  mounts: ProductList['mounts'];
 }
 
 /** The first choice anybody makes, so it is the one that looks like buttons. */
@@ -41,7 +42,11 @@ export function KindTabs({ query }: Pick<Props, 'query'>) {
         {[undefined, ...PART_KINDS].map((kind) => (
           <li key={kind ?? 'all'}>
             <Link
-              href={listHref(query, { kind, brand: undefined })}
+              href={listHref(query, {
+                kind,
+                brand: undefined,
+                mount: undefined,
+              })}
               scroll={false}
               aria-current={query.kind === kind ? 'true' : undefined}
               className="keycap flex min-h-12 items-center justify-center px-2 text-sm font-semibold sm:px-4 sm:text-base"
@@ -55,7 +60,7 @@ export function KindTabs({ query }: Pick<Props, 'query'>) {
   );
 }
 
-export function ProductFilters({ query, brands }: Props) {
+export function ProductFilters({ query, brands, mounts }: Props) {
   return (
     <>
       {/* From `sm` on, the search is in the header. */}
@@ -86,14 +91,14 @@ export function ProductFilters({ query, brands }: Props) {
           <span className="hidden group-open:inline">Hide filters</span>
         </summary>
         <div className="mt-2 grid gap-x-10 gap-y-6 sm:grid-cols-3">
-          <FilterGroups query={query} brands={brands} />
+          <FilterGroups {...{ query, brands, mounts }} />
           <FilterGroup title="Sort">
             <SortLinks query={query} />
           </FilterGroup>
         </div>
       </details>
       <div className="hidden space-y-9 lg:block">
-        <FilterGroups query={query} brands={brands} />
+        <FilterGroups {...{ query, brands, mounts }} />
       </div>
     </>
   );
@@ -111,7 +116,7 @@ export function SortLinks({ query }: Pick<Props, 'query'>) {
   ));
 }
 
-function FilterGroups({ query, brands }: Props) {
+function FilterGroups({ query, brands, mounts }: Props) {
   return (
     <>
       {brands.length > 0 && (
@@ -133,6 +138,35 @@ function FilterGroups({ query, brands }: Props) {
               </FilterLink>
             );
           })}
+        </FilterGroup>
+      )}
+
+      {/* Everything has a brand, but only kits have a mount. */}
+      {query.kind === 'keyboard-kit' && mounts.length > 0 && (
+        <FilterGroup title="Mount">
+          {mounts.map(({ mount, count }) => {
+            const active = query.mount === mount;
+            return (
+              <FilterLink
+                key={mount}
+                href={listHref(query, { mount: active ? undefined : mount })}
+                active={active}
+              >
+                {mountLabels[mount]}{' '}
+                <span className="font-normal text-muted tabular-nums">
+                  {count}
+                </span>
+              </FilterLink>
+            );
+          })}
+          <li>
+            <Link
+              href="/mounts"
+              className="inline-block py-1.5 text-sm text-muted underline underline-offset-4 max-lg:py-2"
+            >
+              What is a mount?
+            </Link>
+          </li>
         </FilterGroup>
       )}
 

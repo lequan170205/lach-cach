@@ -7,6 +7,7 @@ import {
   heardToneOfKeycaps,
   lubedTone,
   minus,
+  mountIn,
   plateIn,
   tonesOfKit,
   toneOfBoard,
@@ -18,15 +19,22 @@ import { stock, type Tuning } from '@/features/sound/tuning';
 import { voiceOf } from '@/features/sound/voices';
 import {
   caseMaterialLabels,
+  inText,
   keycapMaterialLabels,
   layoutLabels,
   mountLabels,
+  mountsOf,
   plateLabels,
   profileLabels,
   switchPlasticLabels,
 } from '@/features/catalog/labels';
-import { PLATES } from '@shop/contracts';
-import type { AnyOption, Build, SpecsOf } from './build';
+import { PLATES, type Mount } from '@shop/contracts';
+import {
+  hasFixedPlate,
+  type AnyOption,
+  type Build,
+  type SpecsOf,
+} from './build';
 
 /** The service that also greases every switch. */
 export const LUBED_BY_US = 'ASSEMBLY-LUBED';
@@ -108,11 +116,9 @@ export interface Detail {
   title: string;
   about: string;
   choices: Choice[];
+  /** To draw it. */
+  mount?: Mount;
 }
-
-/** "Brass" becomes "brass", and "FR4" stays as it is. */
-const inText = (label: string) =>
-  label === label.toUpperCase() ? label : label.toLowerCase();
 
 /** Everything about this kit that somebody could do differently. */
 export function detailsOf(build: Build): Detail[] {
@@ -137,17 +143,38 @@ export function detailsOf(build: Build): Detail[] {
     };
   };
   const own = plateIn({ specs, tuning: stock });
+  const mounts = mountsOf(specs);
 
   return [
+    {
+      id: 'mount',
+      title: 'Mount',
+      about: `How the plate is held in the case. ${
+        mounts.length > 1
+          ? `The box has all parts for ${mounts.length === 2 ? 'both' : 'these'}.`
+          : 'This kit is made for one way only.'
+      }`,
+      mount: mountIn({ specs, tuning }),
+      choices: mounts.map((mount) =>
+        choice(mountLabels[mount], {
+          mount: mount === specs.mount ? undefined : mount,
+        }),
+      ),
+    },
     {
       id: 'plate',
       title: 'Plate',
       about: `Holds the switches. ${
-        specs.plate
-          ? `This kit comes with ${inText(plateLabels[own])}.`
-          : `The maker does not name it, so we take ${inText(plateLabels[own])}.`
+        hasFixedPlate(specs)
+          ? 'Here it is one piece with the case, so nobody can swap it.'
+          : specs.plate
+            ? `This kit comes with ${inText(plateLabels[own])}.`
+            : `The maker does not name it, so we take ${inText(plateLabels[own])}.`
       }`,
-      choices: [own, ...PLATES.filter((plate) => plate !== own)].map((plate) =>
+      choices: [
+        own,
+        ...PLATES.filter((plate) => plate !== own && !hasFixedPlate(specs)),
+      ].map((plate) =>
         choice(plateLabels[plate], {
           plate: plate === own ? undefined : plate,
         }),
@@ -214,11 +241,12 @@ const comparedWithUsual = (tone: Tone) =>
   tone.every((db) => Math.abs(db) < 0.05) ? 'as usual' : describe(tone);
 
 /** What the chosen parts bring along, and what each of them does. */
-export function tracesOf({ kit, switches, keycaps }: Build) {
+export function tracesOf({ kit, switches, keycaps, tuning }: Build) {
   const traces: { title: string; what: string; effect: string }[] = [];
   if (kit) {
     const { specs } = kit;
-    const tones = tonesOfKit(specs);
+    const mount = mountIn({ specs, tuning });
+    const tones = tonesOfKit({ ...specs, mount });
     traces.push(
       {
         title: 'Case',
@@ -227,7 +255,7 @@ export function tracesOf({ kit, switches, keycaps }: Build) {
       },
       {
         title: 'Mount',
-        what: mountLabels[specs.mount],
+        what: mountLabels[mount],
         effect: comparedWithUsual(tones.mount),
       },
       {

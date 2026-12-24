@@ -30,12 +30,18 @@ The builder says how heavy a keyboard gets, how large its battery is, on which s
 | AULA F99 Pro    |              | 8000 mAh     |       |                                    | epomaker.com                                                                 |
 | Athena 75       | 2200 g built |              |       | included                           | kbdfans.com                                                                  |
 | Class60 V2      | 2450 g built |              |       |                                    | kbdfans.com                                                                  |
+| Bakeneko65 CNC  | 942 g bare   |              |       | included                           | cannonkeys.com                                                               |
+| CTRL V2         | 964 g bare   |              |       |                                    | techpowerup.com                                                              |
+| SPR67           |              |              |       |                                    | akkogear.eu, which names no weight                                           |
+| WIND X80        |              |              |       |                                    | windstudio.store, which names no weight                                      |
 
 Collected in December 2026. The AULA F87 Pro and F99 Pro and the Rainy 75 are mostly sold with switches and keycaps. The weights found for the two AULA boards are for those, and do not say so clearly, so they are left out.
 
 ## Shapes
 
 The width, depth, front height and angle of a kit in [`kits.ts`](../apps/web/src/features/model/kits.ts) are the maker's. Where the keys are was read from photos. Two details are not certain: shops say that the Lucky65 V2 has 66 keys, but not which ones are on the right, and the front height of the AULA boards, the Athena 75 and the Rainy 75 is estimated from the height of the back and the angle.
+
+Of the Bakeneko65 only the size of the older, cast version is published. The front height and the angle of the CTRL V2 are read from photos.
 
 ## What the light has to do with it
 

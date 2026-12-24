@@ -12,6 +12,7 @@ import {
   ProductFilters,
   SortLinks,
 } from '@/features/catalog/components/product-filters';
+import { inText, mountLabels } from '@/features/catalog/labels';
 import { listHref, parseSearchParams } from '@/features/catalog/search-params';
 import { formatCount } from '@/shared/format';
 import type { RawSearchParams } from '@/shared/search-params';
@@ -48,7 +49,7 @@ async function ProductResults({
   searchParams: Promise<RawSearchParams>;
 }) {
   const query = parseSearchParams(await searchParams);
-  const { items, total, brands } = await listProducts(query);
+  const { items, total, brands, mounts } = await listProducts(query);
   const lastPage = Math.max(1, Math.ceil(total / query.pageSize));
 
   return (
@@ -57,12 +58,14 @@ async function ProductResults({
         <KindTabs query={query} />
       </div>
       <aside aria-label="Filters">
-        <ProductFilters query={query} brands={brands} />
+        <ProductFilters {...{ query, brands, mounts }} />
       </aside>
       <div>
         <div className="mb-6 flex items-baseline justify-between gap-6 lg:border-t-2 lg:border-ink lg:pt-1.5">
           <p className="py-1.5" role="status">
             {formatCount(total, 'product')}
+            {/* Links from other pages choose one, and it can be folded away. */}
+            {query.mount && `, ${inText(mountLabels[query.mount])}`}
             {query.q && ` matching “${query.q}”`}
           </p>
           <ul aria-label="Sort" className="hidden gap-x-6 text-sm lg:flex">

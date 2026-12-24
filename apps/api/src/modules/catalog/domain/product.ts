@@ -144,6 +144,12 @@ function checkProps({ slug, name, specs }: ProductProps): void {
       'A keycap set must support at least one layout',
     );
   }
+  if (specs.kind === 'keyboard-kit' && specs.otherMounts) {
+    const mounts = [specs.mount, ...specs.otherMounts];
+    if (new Set(mounts).size < mounts.length) {
+      throw new DomainError('DUPLICATE_MOUNT', 'A mount is named twice');
+    }
+  }
 }
 
 function checkVariants(variants: Variant[], kind: ProductKind): void {

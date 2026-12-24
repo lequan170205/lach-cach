@@ -40,12 +40,24 @@ describe('setupOf', () => {
     [{ caseMaterial: 'aluminium', mount: 'leaf-spring' }, 'rainy-75'],
     [{ caseMaterial: 'aluminium', mount: 'tray' }, 'whitefox'],
     [{ caseMaterial: 'aluminium', mount: 'top' }, 'whitefox'],
+    [{ caseMaterial: 'aluminium', mount: 'isolated-top' }, 'rainy-75'],
+    [{ caseMaterial: 'aluminium', mount: 'spring' }, 'rainy-75'],
+    [{ caseMaterial: 'aluminium', mount: 'integrated-plate' }, 'whitefox'],
     [{ caseMaterial: 'abs', mount: 'gasket' }, 'ikki68-aurora'],
     [{ caseMaterial: 'polycarbonate', mount: 'tray' }, 'ikki68-aurora'],
   ] as const)('plays %o in a keyboard built like it', (specs, board) => {
     const setup = setupOf({ kit: kit(specs), switches: red });
     expect(setup.board.id).toBe(board);
     expect(setup.isKitItself).toBe(false);
+  });
+
+  it('keeps the recording when only the mount changes', () => {
+    const neo75 = kit({ mount: 'gasket', otherMounts: ['top'] });
+    const [own, other] = [undefined, 'top' as const].map((mount) =>
+      setupOf({ kit: neo75, switches: red, tuning: { ...stock, mount } }),
+    );
+    expect(other!.board.id).toBe(own!.board.id);
+    expect(other!.tone).not.toEqual(own!.tone);
   });
 
   it('plays a recorded kit with its own switches exactly as recorded', () => {

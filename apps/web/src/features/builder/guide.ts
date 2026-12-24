@@ -2,6 +2,8 @@ import { formatCount } from '@/shared/format';
 import { switchesNeeded, type Build } from './build';
 import { longKeysOf } from './checks';
 import { factsOf } from './kit-facts';
+import { inText, mountLabels } from '@/features/catalog/labels';
+import { aboutMounts } from '@/features/mounts/mounts';
 
 export interface Step {
   title: string;
@@ -28,6 +30,7 @@ export function stepsFor(build: Build): Step[] {
   const { stabilisers } = factsOf(kit.slug);
   const switchName = switches?.productName ?? 'your switches';
   const pins = switches?.specs.pins;
+  const { mount } = build.tuning;
 
   return [
     {
@@ -37,10 +40,26 @@ export function stepsFor(build: Build): Step[] {
       actions: [
         `Lay out the ${kit.productName}, ${needed} switches and the keycaps.`,
         'Connect the kit to a computer with its cable.',
-        'Start the key test in step 4 and touch the two contacts of a few sockets with metal tweezers. Each one should count as a key.',
+        `Start the key test in step ${mount ? 5 : 4} and touch the two contacts of a few sockets with metal tweezers. Each one should count as a key.`,
       ],
       mind: 'If a socket does not react, stop here and write to us. It is easier to replace a kit that has nothing in it.',
     },
+    ...(mount
+      ? [
+          {
+            title: `Change to the ${inText(mountLabels[mount])}`,
+            shows: 'kit' as const,
+            minutes: 20,
+            actions: [
+              'Unplug the cable and open the case as the manual shows. Lift the plate out together with the circuit board.',
+              `Take off what holds it now, which is the ${inText(mountLabels[kit.specs.mount])}, and find the parts for the other mount in the box.`,
+              `This is how it should look: ${lowerFirst(aboutMounts[mount].how)}`,
+              'Before you close the case, press on the plate in all four corners. It should sit level and touch the case only where it is held.',
+            ],
+            mind: 'Do not pull on the thin cable between the board and the USB socket.',
+          },
+        ]
+      : []),
     {
       title: 'Look at the stabilisers',
       shows: 'kit',
@@ -109,6 +128,9 @@ export function stepsFor(build: Build): Step[] {
   ];
 }
 
+const lowerFirst = (text: string) =>
+  text.charAt(0).toLowerCase() + text.slice(1);
+
 /** Things to have on the table. */
 export const toolsFor = (build: Build): string[] => [
   'A keycap puller and a switch puller',
@@ -117,6 +139,7 @@ export const toolsFor = (build: Build): string[] => [
   ...(factsOf(build.kit?.slug ?? '').stabilisers === 'included'
     ? []
     : ['A small screwdriver, for stabilisers that are screwed in']),
+  ...(build.tuning.mount ? ['The screwdriver that came with the kit'] : []),
 ];
 
 export const minutesFor = (steps: Step[]): number =>

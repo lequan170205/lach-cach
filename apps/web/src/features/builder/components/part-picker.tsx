@@ -3,7 +3,11 @@
 import type { PartKind, Stock } from '@shop/contracts';
 import { useState } from 'react';
 import { ProductTile } from '@/features/catalog/art/product-art';
-import { layoutLabels, specHeadline } from '@/features/catalog/labels';
+import {
+  layoutLabels,
+  mountLabels,
+  specHeadline,
+} from '@/features/catalog/labels';
 import { shapeOf } from '@/features/model/kits';
 import { useListen } from '@/features/sound/use-listen';
 import { formatVnd } from '@/shared/format';
@@ -244,9 +248,15 @@ function Product({
         </h3>
         <p className="text-sm text-muted">{specHeadline(specs)}</p>
         {specs.kind === 'keyboard-kit' && (
-          <p className="text-sm text-muted tabular-nums">
-            {sizeOf(shown.slug, specs)}
-          </p>
+          <>
+            <p className="text-sm text-muted">
+              {mountLabels[specs.mount]}
+              {specs.otherMounts?.length ? ', and others' : ''}
+            </p>
+            <p className="text-sm text-muted tabular-nums">
+              {sizeOf(shown.slug, specs)}
+            </p>
+          </>
         )}
         {misfit ? (
           <p className="mt-1.5 text-sm font-medium">

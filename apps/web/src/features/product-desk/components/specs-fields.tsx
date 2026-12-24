@@ -1,4 +1,10 @@
-import { LAYOUTS, type Layout, type ProductSpecs } from '@shop/contracts';
+import {
+  LAYOUTS,
+  MOUNTS,
+  type Layout,
+  type Mount,
+  type ProductSpecs,
+} from '@shop/contracts';
 import {
   caseMaterialLabels,
   feelLabels,
@@ -34,7 +40,16 @@ export function SpecsFields({
   onChange: Change;
 }) {
   switch (specs.kind) {
-    case 'keyboard-kit':
+    case 'keyboard-kit': {
+      const { mount: own, otherMounts = [] } = specs;
+      const withMounts = (mount: Mount, others: Mount[]) => {
+        const left = others.filter((each) => each !== mount);
+        onChange({
+          ...specs,
+          mount,
+          otherMounts: left.length > 0 ? left : undefined,
+        });
+      };
       return (
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           <SelectField
@@ -49,7 +64,7 @@ export function SpecsFields({
             label="Mount"
             value={specs.mount}
             options={entries(mountLabels)}
-            onChange={(mount) => onChange({ ...specs, mount })}
+            onChange={(mount) => withMounts(mount, otherMounts)}
           />
           <SelectField
             id="caseMaterial"
@@ -88,8 +103,34 @@ export function SpecsFields({
             />
             Has wireless
           </label>
+          <fieldset className="sm:col-span-2">
+            <legend className="text-sm font-medium">
+              Can also be mounted as
+            </legend>
+            <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
+              {MOUNTS.filter((mount) => mount !== own).map((mount) => (
+                <label key={mount} className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={otherMounts.includes(mount)}
+                    onChange={(event) =>
+                      withMounts(
+                        own,
+                        event.target.checked
+                          ? [...otherMounts, mount]
+                          : otherMounts.filter((each) => each !== mount),
+                      )
+                    }
+                    className="size-4 accent-ink"
+                  />
+                  {mountLabels[mount]}
+                </label>
+              ))}
+            </div>
+          </fieldset>
         </div>
       );
+    }
     case 'switch':
       return (
         <div className="mt-3 grid gap-4 sm:grid-cols-2">

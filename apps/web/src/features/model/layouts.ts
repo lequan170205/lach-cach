@@ -256,6 +256,17 @@ const neoBlock: Key[] = [
   ...narrowSpaceRow(5.25),
   ...arrows(14.25, 4.5),
 ];
+/** With a piece of the case between the last row and the arrow keys. */
+const withBlocker: KeyboardLayout = {
+  width: 16,
+  height: 5,
+  keys: [
+    ...letterRows(0, escape, 1.75),
+    ...column(15, 0, [del, pageUp, pageDown, end]),
+    ...wideSpaceRow(4),
+    ...arrows(14, 3),
+  ],
+};
 /** Esc and the function keys closer together, and a knob after them. */
 const withKnob: KeyboardLayout = {
   ...layoutTkl,
@@ -418,15 +429,22 @@ export const kitLayouts: Record<string, KeyboardLayout & { is: Layout }> = {
     ],
     knob: { x: 20, y: 0.5 },
   },
-  'qwertykeys-neo65': {
-    is: '65',
-    width: 16,
-    height: 5,
+  'qwertykeys-neo65': { is: '65', ...withBlocker },
+  'cannonkeys-bakeneko65-cnc': { is: '65', ...withBlocker },
+  'akko-spr67': { is: '65', ...withBlocker },
+  'wind-x80': {
+    is: 'tkl',
+    ...layoutTkl,
     keys: [
-      ...letterRows(0, escape, 1.75),
-      ...column(15, 0, [del, pageUp, pageDown, end]),
-      ...wideSpaceRow(4),
-      ...arrows(14, 3),
+      ...functionRow([1.25, 5.5, 9.75]),
+      ...row(14, 0, [['F13', 'F13']]),
+      ...systemKeys,
+      // Its right Shift is cut in two.
+      ...letterRows(1.25, backquote, 1.75),
+      ...row(14, 4.25, [['Fn', 'Fn']]),
+      ...navigation(1.25),
+      ...row(0, 5.25, fullSpaceRow),
+      ...arrows(16.25, 4.25),
     ],
   },
   'qwertykeys-qk65-v2': {

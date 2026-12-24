@@ -1,4 +1,5 @@
 import type { Layout, ProductSpecs } from '@shop/contracts';
+import { firmMounts } from '@/features/mounts/mounts';
 import {
   boardRecording,
   recordedSwitches,
@@ -145,13 +146,15 @@ const pitches: Record<Layout, number> = {
 const isRecorded = (slug: string): slug is BoardId =>
   Object.hasOwn(recordedBoards, slug);
 
-/** The kit itself, or else the recorded keyboard that is built most like it. */
+/**
+ * The kit itself, or else the recorded keyboard that is built most like it. It stays
+ * the same when somebody mounts the kit another way, so that they hear only
+ * what that changes.
+ */
 function closestBoard({ slug, specs }: Parts['kit']): BoardId {
   if (isRecorded(slug)) return slug;
   if (specs.caseMaterial !== 'aluminium') return 'ikki68-aurora';
-  return specs.mount === 'gasket' || specs.mount === 'leaf-spring'
-    ? 'rainy-75'
-    : 'whitefox';
+  return firmMounts.includes(specs.mount) ? 'whitefox' : 'rainy-75';
 }
 
 /** How little two switches have in common. */

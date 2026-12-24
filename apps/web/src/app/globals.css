@@ -167,6 +167,32 @@ p {
   }
 }
 
+/* Goes down as often as `use-listen.ts` presses a key. */
+@keyframes mount-typing {
+  0%,
+  10%,
+  23%,
+  38%,
+  52%,
+  64%,
+  81%,
+  100% {
+    transform: none;
+  }
+  5%,
+  17%,
+  30%,
+  46%,
+  58%,
+  73%,
+  88% {
+    transform: translateY(var(--give));
+  }
+}
+.mount-typing {
+  animation: mount-typing 0.95s linear;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .key,
   .keycap {
@@ -174,7 +200,8 @@ p {
   }
 
   .drop-in,
-  .explode {
+  .explode,
+  .mount-typing {
     animation: none;
   }
 }

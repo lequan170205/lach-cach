@@ -1,4 +1,4 @@
-import { PLATES, type Plate } from '@shop/contracts';
+import { MOUNTS, PLATES, type Mount, type Plate } from '@shop/contracts';
 
 /**
  * What can be different about a keyboard with the same parts. The shop sells
@@ -7,6 +7,8 @@ import { PLATES, type Plate } from '@shop/contracts';
 export interface Tuning {
   /** Another one than in the box of the kit. */
   plate?: Plate | undefined;
+  /** Another one that the kit has everything for. */
+  mount?: Mount | undefined;
   foam: 'all' | 'case' | 'none';
   /** Strips of tape on the back of the circuit board. */
   tape: boolean;
@@ -37,11 +39,15 @@ const words = {
 const isPlate = (word: string): word is Plate =>
   (PLATES as readonly string[]).includes(word);
 
+const isMount = (word: string): word is Mount =>
+  (MOUNTS as readonly string[]).includes(word);
+
 /** Ignores what it does not know: the address may be from anywhere. */
 export function readTuning(text: string | null | undefined): Tuning {
   const tuning = { ...stock };
   for (const word of (text ?? '').split('.').slice(0, 12)) {
     if (isPlate(word)) tuning.plate = word;
+    else if (isMount(word)) tuning.mount = word;
     else if (Object.hasOwn(words, word)) {
       Object.assign(tuning, words[word as keyof typeof words]);
     }
@@ -58,5 +64,8 @@ export function writeTuning(tuning: Tuning): string | undefined {
       ),
     )
     .map(([word]) => word);
-  return [tuning.plate, ...written].filter(Boolean).join('.') || undefined;
+  return (
+    [tuning.plate, tuning.mount, ...written].filter(Boolean).join('.') ||
+    undefined
+  );
 }

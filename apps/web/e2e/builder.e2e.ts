@@ -194,16 +194,16 @@ test('narrows the kits down', async ({ page }) => {
   const kits = page
     .getByRole('region', { name: 'Kit', exact: true })
     .getByRole('heading', { level: 3 });
-  await expect(kits).toHaveCount(26);
+  await expect(kits).toHaveCount(30);
 
   await page.getByRole('button', { name: 'TKL' }).click();
-  await expect(kits).toHaveCount(5);
+  await expect(kits).toHaveCount(7);
   await page.getByRole('button', { name: 'With a knob' }).click();
   await expect(kits).toHaveText(['Keychron V3 Max', 'Keychron Q3 Max']);
   await page.getByRole('button', { name: '60%' }).click();
   await page.getByRole('button', { name: 'TKL' }).click();
   await page.getByRole('button', { name: 'Clear the filters' }).click();
-  await expect(kits).toHaveCount(26);
+  await expect(kits).toHaveCount(30);
 });
 
 test('plays a switch without choosing it', async ({ page }) => {
@@ -241,6 +241,40 @@ test('changes what is inside the keyboard, and hears it', async ({ page }) => {
   await step(page, 'Sound').click();
   await page.getByRole('link', { name: 'As it comes' }).click();
   await expect(page).not.toHaveURL(/sound=/);
+});
+
+test('mounts the kit another way', async ({ page }) => {
+  const played = await recordSounds(page);
+  await page.goto('/builder?kit=NEO65-NAVY&switch=MXRED-45&step=sound');
+  const mount = page.getByRole('region', { name: 'Mount', exact: true });
+  await mount.getByRole('link', { name: 'O-ring mount' }).click();
+  await expect.poll(async () => (await played()).length).toBeGreaterThan(10);
+  await expect(page).toHaveURL(/sound=o-ring/);
+  await expect(
+    mount.getByRole('img', { name: /^O-ring mount, cut through/ }),
+  ).toBeVisible();
+
+  // It is part of what has to be done.
+  await step(page, 'Finish').click();
+  await expect(page.getByText('You chose the O-ring mount')).toBeVisible();
+  await page.getByRole('link', { name: 'See the building guide' }).click();
+  await expect(
+    page.getByRole('heading', { name: '2. Change to the O-ring mount' }),
+  ).toBeVisible();
+});
+
+test('explains and plays every mount', async ({ page }) => {
+  const played = await recordSounds(page);
+  await page.goto('/mounts');
+  const listen = page.getByRole('button', { name: /^Listen to the/ });
+  await expect(listen).toHaveCount(11);
+  await page.getByRole('button', { name: 'Listen to the Tray mount' }).click();
+  await expect.poll(async () => (await played()).length).toBe(28);
+
+  const gasket = page.locator('#gasket');
+  await gasket.getByRole('link', { name: /more$/ }).click();
+  await expect(page).toHaveURL('/products?kind=keyboard-kit&mount=gasket');
+  await expect(page.getByText('20 products, gasket mount')).toBeVisible();
 });
 
 test('plays keycaps and kits without choosing them', async ({ page }) => {

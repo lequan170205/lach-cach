@@ -4,7 +4,7 @@ import { listParts } from '@/features/catalog/api';
 import { SITE_URL } from '@/shared/site-url';
 
 const pages = [
-  ...['', '/products', '/builder', '/find'],
+  ...['', '/products', '/builder', '/find', '/mounts'],
   ...['/assembly', '/shipping', '/returns', '/warranty', '/contact'],
 ];
 

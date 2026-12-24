@@ -1,8 +1,10 @@
-import type {
-  ListProductsQuery,
-  Part,
-  ProductDetail,
-  ProductList,
+import {
+  MOUNTS,
+  type ListProductsQuery,
+  type Mount,
+  type Part,
+  type ProductDetail,
+  type ProductList,
 } from '@shop/contracts';
 import {
   and,
@@ -34,6 +36,9 @@ const variantColumns = {
   appearance: productVariants.appearance,
 };
 
+/** Every way to put a kit together, as a list in the database. */
+const mountsOfProduct = sql`jsonb_build_array(${products.specs} -> 'mount') || coalesce(${products.specs} -> 'otherMounts', '[]')`;
+
 export class DrizzleProductCatalog extends ProductCatalog {
   constructor(private readonly session: DbSession) {
     super();
@@ -42,6 +47,9 @@ export class DrizzleProductCatalog extends ProductCatalog {
   async list(query: ListProductsQuery): Promise<ProductList> {
     const pricing = this.pricing();
     const brand = query.brand ? eq(products.brand, query.brand) : undefined;
+    const mount = query.mount
+      ? sql`${mountsOfProduct} @> ${JSON.stringify([query.mount])}::jsonb`
+      : undefined;
     const filters = and(
       eq(products.status, 'published'),
       // Work is offered where a keyboard is put together, not on the shelves.
@@ -62,7 +70,7 @@ export class DrizzleProductCatalog extends ProductCatalog {
       'price-desc': desc(pricing.minPrice),
     };
 
-    const [rows, [totals], brands] = await Promise.all([
+    const [rows, [totals], brands, mounts] = await Promise.all([
       this.session.executor
         .select({
           slug: products.slug,
@@ -76,7 +84,7 @@ export class DrizzleProductCatalog extends ProductCatalog {
         })
         .from(products)
         .innerJoin(pricing, eq(pricing.productId, products.id))
-        .where(and(filters, brand))
+        .where(and(filters, brand, mount))
         // The slug breaks ties, so a product never shows up on two pages.
         .orderBy(orderBy[query.sort], asc(products.slug))
         .limit(query.pageSize)
@@ -85,14 +93,24 @@ export class DrizzleProductCatalog extends ProductCatalog {
         .select({ total: count() })
         .from(products)
         .innerJoin(pricing, eq(pricing.productId, products.id))
-        .where(and(filters, brand)),
+        .where(and(filters, brand, mount)),
       this.session.executor
         .select({ name: products.brand, count: count() })
         .from(products)
         .innerJoin(pricing, eq(pricing.productId, products.id))
-        .where(filters)
+        .where(and(filters, mount))
         .groupBy(products.brand)
         .orderBy(sql`lower(${products.brand})`),
+      this.session.executor
+        .select({ mount: sql<Mount>`mount.name`, count: count() })
+        .from(products)
+        .innerJoin(pricing, eq(pricing.productId, products.id))
+        .innerJoin(
+          sql`jsonb_array_elements_text(${mountsOfProduct}) as mount(name)`,
+          sql`true`,
+        )
+        .where(and(filters, brand, eq(products.kind, 'keyboard-kit')))
+        .groupBy(sql`mount.name`),
     ]);
 
     return {
@@ -105,6 +123,9 @@ export class DrizzleProductCatalog extends ProductCatalog {
       page: query.page,
       pageSize: query.pageSize,
       brands,
+      mounts: MOUNTS.flatMap((each) =>
+        mounts.filter(({ mount: name }) => name === each),
+      ),
     };
   }
 

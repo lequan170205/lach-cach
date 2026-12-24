@@ -1,5 +1,8 @@
 'use client';
 
+import Link from 'next/link';
+import { MountDrawing } from '@/features/mounts/components/mount-drawing';
+import { aboutMounts, mountHref } from '@/features/mounts/mounts';
 import { Heard } from '@/features/sound/components/heard';
 import { stock, writeTuning, type Tuning } from '@/features/sound/tuning';
 import { useListen } from '@/features/sound/use-listen';
@@ -98,12 +101,16 @@ export function SoundStep({
           )}
         </div>
         <p className="mt-1 text-sm text-muted">
-          For listening only. We do not sell loose plates, foam or tape. Lubing
-          is a service, in the next step.
+          For listening only, apart from the mount. We do not sell loose plates,
+          foam or tape. Lubing is a service, in the next step.
         </p>
         <div className="mt-4 space-y-6">
           {detailsOf(build).map((detail) => (
-            <DetailChoices key={detail.id} {...{ detail, linkWith }} />
+            <DetailChoices
+              key={detail.id}
+              {...{ detail, linkWith }}
+              isTyping={listen.playing !== null}
+            />
           ))}
         </div>
       </section>
@@ -166,10 +173,12 @@ function Scale({
 }
 
 function DetailChoices({
-  detail: { title, about, choices },
+  detail: { title, about, choices, mount },
   linkWith,
+  isTyping,
 }: {
   detail: Detail;
+  isTyping: boolean;
   linkWith: (tuning: Tuning) => ReturnType<LinkTo>;
 }) {
   const chosen = choices.find(({ isChosen }) => isChosen);
@@ -177,6 +186,23 @@ function DetailChoices({
     <section aria-label={title}>
       <h3 className="font-semibold">{title}</h3>
       <p className="text-sm text-muted">{about}</p>
+      {mount && (
+        <div className="mt-3 rounded-xl bg-tile px-4 py-4 ring-1 ring-line">
+          <MountDrawing
+            {...{ mount, isTyping }}
+            className="mx-auto w-full max-w-xs"
+          />
+          <p className="mt-3 text-sm">
+            {aboutMounts[mount].how}{' '}
+            <Link
+              href={mountHref(mount)}
+              className="font-medium underline underline-offset-4"
+            >
+              All eleven mounts
+            </Link>
+          </p>
+        </div>
+      )}
       <ul className="mt-2 flex flex-wrap gap-2">
         {choices.map(({ label, tuning, isChosen }) => (
           <li key={label}>

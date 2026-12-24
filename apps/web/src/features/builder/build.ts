@@ -8,6 +8,7 @@ import {
   type ProductVariant,
   type Stock,
 } from '@shop/contracts';
+import { mountsOf } from '@/features/catalog/labels';
 import { layoutOf } from '@/features/model/layouts';
 import { readTuning, writeTuning, type Tuning } from '@/features/sound/tuning';
 import { toQuery } from '@/shared/search-params';
@@ -163,6 +164,7 @@ export function settle(
   build.gone = wanted.filter(([, slot]) => !build[slot]).length;
 
   if (!kit) return build;
+  build.tuning = tuningFor(kit.specs, build.tuning);
   for (const slot of ['switches', 'keycaps'] as const) {
     const option = build[slot];
     const reason = option && misfitOf(kit.specs, option.specs);
@@ -175,6 +177,20 @@ export function settle(
     build.assembly = services.find(({ sku }) => sku === picks.assembly) ?? null;
   }
   return build;
+}
+
+export const hasFixedPlate = ({ mount }: SpecsOf<'keyboard-kit'>): boolean =>
+  mount === 'integrated-plate';
+
+/** Without what cannot be done to this kit. */
+function tuningFor(specs: SpecsOf<'keyboard-kit'>, tuning: Tuning): Tuning {
+  const { mount, plate } = tuning;
+  const [, ...others] = mountsOf(specs);
+  return {
+    ...tuning,
+    mount: others.find((each) => each === mount),
+    plate: hasFixedPlate(specs) ? undefined : plate,
+  };
 }
 
 /** Nobody can test a keyboard of which half is at the customer's home. */

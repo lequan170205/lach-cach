@@ -127,7 +127,7 @@ const kits: SeedProduct[] = [
     brand: 'Weikav',
     description:
       'An aluminium 65% kit for little more than a plastic one costs. FR4 plate, gasket mount, wireless, and a plain case without a knob.',
-    specs: kit('65', 'aluminium', 'fr4'),
+    specs: kit('65', 'aluminium', 'fr4', { mount: 'pcb-gasket' }),
     variants: [
       [
         'LUCKY65-SILVER',
@@ -178,7 +178,8 @@ const kits: SeedProduct[] = [
     description:
       'A classic 60% board with a brass weight in the bottom and a strip of light along the back. The plate is screwed to the top case, which gives it a firm, clear sound.',
     specs: kit('60', 'aluminium', 'aluminium', {
-      mount: 'top',
+      mount: 'isolated-top',
+      otherMounts: ['gasket'],
       wireless: false,
     }),
     variants: [
@@ -264,7 +265,10 @@ const kits: SeedProduct[] = [
     brand: 'Qwertykeys',
     description:
       'The smallest of the Neo family. A milled 60% case, gasket mount, and a choice of plates from its maker. It comes to us with the one in PP.',
-    specs: kit('60', 'aluminium', 'pp'),
+    specs: kit('60', 'aluminium', 'pp', {
+      mount: 'pcb-gasket',
+      otherMounts: ['o-ring'],
+    }),
     variants: [
       [
         'NEO60-TEAL',
@@ -295,6 +299,7 @@ const kits: SeedProduct[] = [
       'A 75% board with a small screen next to the function keys. Top mount, a steep nine degrees, and stabilisers that are already lubed.',
     specs: kit('75', 'aluminium', 'aluminium', {
       mount: 'top',
+      otherMounts: ['pcb-gasket'],
       wireless: false,
     }),
     variants: [
@@ -381,7 +386,7 @@ const kits: SeedProduct[] = [
     brand: 'Qwertykeys',
     description:
       'The Neo75 with a number pad beside it. A slim milled case with a narrow frame, gasket mount, and three ways to connect.',
-    specs: kit('96', 'aluminium', 'aluminium'),
+    specs: kit('96', 'aluminium', 'aluminium', { otherMounts: ['top'] }),
     variants: [
       [
         'NEO98-ROSE',
@@ -443,7 +448,7 @@ const kits: SeedProduct[] = [
     brand: 'Qwertykeys',
     description:
       'The 75% board of the Neo family, with the arrow keys set apart and no knob. Milled aluminium, gasket mount, and colours that are hard to choose from.',
-    specs: kit('75', 'aluminium', 'aluminium'),
+    specs: kit('75', 'aluminium', 'aluminium', { otherMounts: ['top'] }),
     variants: [
       [
         'NEO75-ORANGE',
@@ -468,6 +473,136 @@ const kits: SeedProduct[] = [
         'Black',
         4_030_000,
         colours('#27282c', '#3e4047', '#85898f'),
+      ],
+    ],
+  },
+  {
+    slug: 'cannonkeys-bakeneko65-cnc',
+    name: 'Bakeneko65 CNC',
+    brand: 'CannonKeys',
+    description:
+      'One silicone ring holds the whole keyboard in a case milled from a single block. No screws inside, a lot of bounce, and an open-source design by kkatano that made this mount famous.',
+    specs: kit('65', 'aluminium', 'fr4', { mount: 'o-ring', wireless: false }),
+    variants: [
+      [
+        'BAKE65-LILAC',
+        'Lilac',
+        5_660_000,
+        colours('#b3a6cf', '#26272b', '#8d80ad'),
+      ],
+      [
+        'BAKE65-NAVY',
+        'Navy',
+        5_660_000,
+        colours('#454a72', '#26272b', '#30345a'),
+      ],
+      [
+        'BAKE65-SILVER',
+        'Silver',
+        5_660_000,
+        colours('#c6c8cc', '#26272b', '#9a9da3'),
+      ],
+      [
+        'BAKE65-BLACK',
+        'Black',
+        5_660_000,
+        colours('#35363a', '#26272b', '#55565b'),
+      ],
+    ],
+  },
+  {
+    slug: 'drop-ctrl-v2',
+    name: 'CTRL V2',
+    brand: 'Drop',
+    description:
+      'The top of the case is the plate. The switches click straight into one solid piece of aluminium, so nothing gives and every key ends firmly. A tenkeyless classic, now with foam inside and sockets for 5-pin switches.',
+    specs: kit('tkl', 'aluminium', 'aluminium', {
+      mount: 'integrated-plate',
+      wireless: false,
+    }),
+    variants: [
+      [
+        'CTRL2-BLACK',
+        'Black',
+        4_350_000,
+        colours('#232427', '#232427', '#3a3b40'),
+      ],
+      [
+        'CTRL2-GREY',
+        'Space Gray',
+        4_350_000,
+        colours('#6d7076', '#6d7076', '#8d9096'),
+      ],
+    ],
+  },
+  {
+    slug: 'akko-spr67',
+    name: 'SPR67',
+    brand: 'Akko',
+    description:
+      'The plate stands on seven coil springs and nothing else, so every key bounces. Three sets of springs are in the box, from soft to firm, and so are an FR4 and a POM plate.',
+    specs: kit('65', 'aluminium', 'fr4', { mount: 'spring', wireless: false }),
+    variants: [
+      [
+        'SPR67-BLUE',
+        'Blue',
+        3_190_000,
+        colours('#8fc7f5', '#1b1c1f', '#b8995a'),
+      ],
+      [
+        'SPR67-LILAC',
+        'Lilac',
+        3_190_000,
+        colours('#d6bff0', '#1b1c1f', '#b8995a'),
+      ],
+      [
+        'SPR67-WHITE',
+        'White',
+        3_190_000,
+        colours('#eeeeec', '#1b1c1f', '#b8995a'),
+      ],
+      [
+        'SPR67-GREY',
+        'Space Gray',
+        3_190_000,
+        colours('#55575d', '#1b1c1f', '#b8995a'),
+      ],
+    ],
+  },
+  {
+    slug: 'wind-x80',
+    name: 'WIND X80',
+    brand: 'Wind Studio',
+    description:
+      'A heavy tenkeyless board with F13 and a split right Shift. It comes with gaskets, for the plate or for the circuit board, and we add the thick aluminium plate that turns it into a sandwich mount.',
+    specs: kit('tkl', 'aluminium', 'aluminium', {
+      otherMounts: ['pcb-gasket', 'sandwich'],
+      wireless: false,
+    }),
+    variants: [
+      [
+        'WINDX80-VIOLET',
+        'Violet',
+        9_720_000,
+        colours('#6b3f5c', '#8a8b90', '#4bbfc0'),
+      ],
+      [
+        'WINDX80-GOLD',
+        'Dark Gold',
+        9_720_000,
+        colours('#665c50', '#8a8b90', '#4bbfc0'),
+      ],
+      [
+        'WINDX80-SILVER',
+        'Silver',
+        9_720_000,
+        colours('#d3d4da', '#8a8b90', '#4bbfc0'),
+      ],
+      [
+        'WINDX80-BLACK',
+        'Black',
+        9_720_000,
+        colours('#2b2d33', '#8a8b90', '#4bbfc0'),
       ],
     ],
   },

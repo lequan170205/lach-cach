@@ -140,8 +140,31 @@ describe('Catalog API', () => {
     expect(names).toEqual(names.toSorted());
   });
 
+  it('finds kits by any mount they can have', async () => {
+    const page = await list({ mount: 'top', pageSize: 48 });
+    const mounts = page.items.map(({ specs }) =>
+      specs.kind === 'keyboard-kit'
+        ? [specs.mount, ...(specs.otherMounts ?? [])]
+        : [],
+    );
+    expect(mounts.length).toBeGreaterThan(3);
+    expect(mounts.every((each) => each.includes('top'))).toBe(true);
+    // Some come that way, and others can be changed to it.
+    expect(new Set(mounts.map(([own]) => own)).size).toBeGreaterThan(1);
+
+    // The other mounts stay on offer, with the numbers of all kits.
+    expect(page.mounts).toEqual((await list()).mounts);
+    expect(page.mounts.find(({ mount }) => mount === 'top')?.count).toBe(
+      mounts.length,
+    );
+    expect(page.brands.reduce((sum, { count }) => sum + count, 0)).toBe(
+      mounts.length,
+    );
+  });
+
   it.each([
     { sort: 'cheapest' },
+    { mount: 'glue' },
     { page: 0 },
     { pageSize: 1000 },
     { minPrice: 200, maxPrice: 100 },

@@ -169,6 +169,24 @@ const measures: Record<string, Measures> = {
     ...{ width: 294.8, depth: 109.3, front: 18.6, angle: 7 },
     ...{ corner: 2, edge: 0.6, rim: 7.5 },
   },
+  'cannonkeys-bakeneko65-cnc': {
+    ...{ width: 315, depth: 109.2, front: 18, angle: 6 },
+    ...{ corner: 3, edge: 0.9, rim: 7.5 },
+  },
+  'drop-ctrl-v2': {
+    // The keys stand on top of the case instead of in it.
+    ...{ width: 368.3, depth: 139.5, front: 14, angle: 4 },
+    ...{ corner: 5, edge: 0.4, rim: 0.6, seam: 4 },
+  },
+  'akko-spr67': {
+    ...{ width: 326, depth: 116.5, front: 19, angle: 7 },
+    ...{ corner: 5, edge: 1.2, rim: 8, seam: 11 },
+  },
+  'wind-x80': {
+    ...{ width: 364.6, depth: 140, front: 18, angle: 7 },
+    ...{ corner: 5, edge: 1, rim: 8.5, seam: 12 },
+    light: { x: 17.6, y: 3.55, width: 15, depth: 4 },
+  },
 };
 
 /** The shape of a kit, or a common one for its specs if nobody measured it. */

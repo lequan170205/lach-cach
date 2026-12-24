@@ -54,6 +54,8 @@ const facts: Record<string, KitFacts> = {
   'aula-f99-pro': { batteryMah: 8000 },
   'kbdfans-athena-75': { builtGrams: 2200, stabilisers: 'included' },
   'kbdfans-class60-v2': { builtGrams: 2450 },
+  'cannonkeys-bakeneko65-cnc': { bareGrams: 942, stabilisers: 'included' },
+  'drop-ctrl-v2': { bareGrams: 964 },
 };
 
 export const factsOf = (slug: string): KitFacts => facts[slug] ?? {};

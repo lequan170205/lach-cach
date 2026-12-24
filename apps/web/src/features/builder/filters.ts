@@ -1,5 +1,7 @@
 import type { PartKind } from '@shop/contracts';
+import { mountsOf } from '@/features/catalog/labels';
 import { layoutOf } from '@/features/model/layouts';
+import { firmMounts } from '@/features/mounts/mounts';
 import { toOklch } from '@/shared/colour';
 import type { AnyOption } from './build';
 
@@ -43,6 +45,22 @@ export const filters: Record<PartKind, Filter[]> = {
       group: 'size',
       matches: isKit(({ specs }) => specs.layout === layout),
     })),
+    {
+      id: 'soft',
+      label: 'Soft mount',
+      group: 'mount',
+      matches: isKit(({ specs }) =>
+        mountsOf(specs).some((mount) => !firmMounts.includes(mount)),
+      ),
+    },
+    {
+      id: 'firm',
+      label: 'Firm mount',
+      group: 'mount',
+      matches: isKit(({ specs }) =>
+        mountsOf(specs).some((mount) => firmMounts.includes(mount)),
+      ),
+    },
     {
       id: 'aluminium',
       label: 'Aluminium',

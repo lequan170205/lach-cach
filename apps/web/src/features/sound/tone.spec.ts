@@ -1,5 +1,6 @@
 import {
   KEYCAP_MATERIALS,
+  MOUNTS,
   KEYCAP_PROFILES,
   LAYOUTS,
   PLATES,
@@ -79,14 +80,11 @@ describe('every detail can be heard', () => {
     );
   });
 
-  it.each(everyPair(['gasket', 'leaf-spring', 'top', 'tray'] as const))(
-    'a case with a %s or a %s mount',
-    (one, other) => {
-      expect(
-        apart(board({}, { mount: one }), board({}, { mount: other })),
-      ).toBeGreaterThan(HEARD);
-    },
-  );
+  it.each(everyPair(MOUNTS))('a case with a %s or a %s mount', (one, other) => {
+    expect(
+      apart(board({}, { mount: one }), board({}, { mount: other })),
+    ).toBeGreaterThan(HEARD);
+  });
 
   it.each(everyPair(KEYCAP_PROFILES))('keycaps in %s or %s', (one, other) => {
     // With the same plastic, the next shape is only a small step. OSA is a

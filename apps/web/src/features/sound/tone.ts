@@ -1,4 +1,9 @@
-import type { Plate, ProductSpecs, SwitchPlastic } from '@shop/contracts';
+import type {
+  Mount,
+  Plate,
+  ProductSpecs,
+  SwitchPlastic,
+} from '@shop/contracts';
 import { heightsOf, profiles } from '@/features/model/profiles';
 import type { Tuning } from './tuning';
 
@@ -64,11 +69,28 @@ const plates: Record<Plate, Tone> = {
   pp: add(around(420, 3), around(5500, -6, 1.2), ping(-8)),
 };
 
-const mounts: Record<KitSpecs['mount'], Tone> = {
-  gasket: silence,
-  'leaf-spring': add(around(230, 1.5), around(2800, -1.2), ping(-1)),
-  top: add(around(2500, 2), around(200, -1.5), ping(3)),
+/**
+ * The more metal touches metal, the more of a key goes into the case, which is
+ * large and rings. Whatever is soft in between keeps the highs and the ringing
+ * back, and lets the plate swing, which is low.
+ */
+const mounts: Record<Mount, Tone> = {
+  'integrated-plate': add(
+    ...[around(3200, 3.5), around(180, -2.5), hollow(1), ping(6)],
+  ),
+  // Held in a few places only, so it sounds different from key to key.
   tray: add(around(1000, 2), around(3600, 2), hollow(2), ping(4)),
+  top: add(around(2500, 2), around(200, -1.5), ping(3)),
+  sandwich: add(around(3600, 2), around(230, 1.2), ping(2.5)),
+  // The bottom of a case is heavier than its top, and rings less.
+  bottom: add(around(1500, 1.6), around(4600, 0.5), ping(1.5)),
+  'isolated-top': add(around(2500, 1.1), ping(0.5)),
+  gasket: silence,
+  'pcb-gasket': add(around(420, 2), around(5000, -1.8), ping(-2)),
+  'leaf-spring': add(around(230, 1.5), around(2800, -1.2), ping(-1)),
+  'o-ring': add(around(170, 2.8), around(4200, -2.2), ping(-3)),
+  // Coils sing a little themselves.
+  spring: add(around(190, 2.4), around(1400, -1.5), ping(2)),
 };
 
 const cases: Record<KitSpecs['caseMaterial'], Tone> = {
@@ -108,11 +130,14 @@ const COMMON_PLATE: Plate = 'polycarbonate';
 export const plateIn = ({ specs, tuning }: Board): Plate =>
   tuning.plate ?? specs.plate ?? COMMON_PLATE;
 
+export const mountIn = ({ specs, tuning }: Board): Mount =>
+  tuning.mount ?? specs.mount;
+
 export const toneOfBoard = (board: Board): Tone => {
   const { specs, tuning } = board;
   return add(
     plates[plateIn(board)],
-    mounts[specs.mount],
+    mounts[mountIn(board)],
     cases[specs.caseMaterial],
     sizes[specs.layout],
     foams[tuning.foam],

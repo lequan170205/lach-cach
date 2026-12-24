@@ -1,11 +1,26 @@
 export type Layout = '60' | '65' | '75' | 'tkl' | '96';
 export type SwitchPlastic = 'pc' | 'nylon' | 'pom' | 'pok' | 'pe' | 'blend';
 export type SwitchPins = 3 | 5;
+export type Mount =
+  | 'integrated-plate'
+  | 'tray'
+  | 'top'
+  | 'sandwich'
+  | 'bottom'
+  | 'isolated-top'
+  | 'gasket'
+  | 'pcb-gasket'
+  | 'leaf-spring'
+  | 'o-ring'
+  | 'spring';
 
 export interface KeyboardKitSpecs {
   kind: 'keyboard-kit';
   layout: Layout;
-  mount: 'gasket' | 'leaf-spring' | 'top' | 'tray';
+  /** How the plate is held in the case when it comes. */
+  mount: Mount;
+  /** Other ways that everything is in the box for. */
+  otherMounts?: Mount[] | undefined;
   caseMaterial: 'aluminium' | 'polycarbonate' | 'abs';
   /** The one in the box. Missing where the maker does not say. */
   plate?:

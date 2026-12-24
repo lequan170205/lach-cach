@@ -13,6 +13,7 @@ import {
 } from '@/features/catalog/components/product-card';
 import { VariantPicker } from '@/features/catalog/components/variant-picker';
 import { kindLabels, specRows } from '@/features/catalog/labels';
+import { MountsOfKit } from '@/features/mounts/components/mounts-of-kit';
 import { TypingTest } from '@/features/sound/components/typing-test';
 import { pairsWith } from '@/features/sound/pairs';
 import { shopTerms } from '@/shared/shop-terms';
@@ -145,6 +146,9 @@ async function Product({ params }: { params: Props['params'] }) {
           </dl>
         </section>
       </div>
+      {product.specs.kind === 'keyboard-kit' && (
+        <MountsOfKit specs={product.specs} />
+      )}
       <Listen slug={product.slug} kind={kind} />
       <GoesWith specs={product.specs} />
       <script

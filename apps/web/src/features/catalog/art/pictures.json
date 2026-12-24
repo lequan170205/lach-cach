@@ -1046,6 +1046,70 @@
         "file": "neo75-black",
         "version": "d6f64244"
       }
+    },
+    "cannonkeys-bakeneko65-cnc": {
+      "65 aluminium #b3a6cf #26272b #8d80ad": {
+        "file": "bake65-lilac",
+        "version": "b4e68178"
+      },
+      "65 aluminium #454a72 #26272b #30345a": {
+        "file": "bake65-navy",
+        "version": "5cd48b04"
+      },
+      "65 aluminium #c6c8cc #26272b #9a9da3": {
+        "file": "bake65-silver",
+        "version": "9b2849ed"
+      },
+      "65 aluminium #35363a #26272b #55565b": {
+        "file": "bake65-black",
+        "version": "22d1a939"
+      }
+    },
+    "drop-ctrl-v2": {
+      "tkl aluminium #232427 #232427 #3a3b40": {
+        "file": "ctrl2-black",
+        "version": "264640d8"
+      },
+      "tkl aluminium #6d7076 #6d7076 #8d9096": {
+        "file": "ctrl2-grey",
+        "version": "1d70f022"
+      }
+    },
+    "akko-spr67": {
+      "65 aluminium #8fc7f5 #1b1c1f #b8995a": {
+        "file": "spr67-blue",
+        "version": "fca78b10"
+      },
+      "65 aluminium #d6bff0 #1b1c1f #b8995a": {
+        "file": "spr67-lilac",
+        "version": "e69cc3d0"
+      },
+      "65 aluminium #eeeeec #1b1c1f #b8995a": {
+        "file": "spr67-white",
+        "version": "26c30035"
+      },
+      "65 aluminium #55575d #1b1c1f #b8995a": {
+        "file": "spr67-grey",
+        "version": "718f5513"
+      }
+    },
+    "wind-x80": {
+      "tkl aluminium #d3d4da #8a8b90 #4bbfc0": {
+        "file": "windx80-silver",
+        "version": "abc10517"
+      },
+      "tkl aluminium #6b3f5c #8a8b90 #4bbfc0": {
+        "file": "windx80-violet",
+        "version": "f8c60073"
+      },
+      "tkl aluminium #665c50 #8a8b90 #4bbfc0": {
+        "file": "windx80-gold",
+        "version": "78bb458c"
+      },
+      "tkl aluminium #2b2d33 #8a8b90 #4bbfc0": {
+        "file": "windx80-black",
+        "version": "be0cd2c4"
+      }
     }
   },
   "builds": {

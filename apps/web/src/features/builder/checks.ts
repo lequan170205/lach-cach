@@ -1,6 +1,11 @@
 import { layoutOf, type Key } from '@/features/model/layouts';
 import { formatCount } from '@/shared/format';
-import { layoutLabels, profileLabels } from '@/features/catalog/labels';
+import {
+  inText,
+  layoutLabels,
+  mountLabels,
+  profileLabels,
+} from '@/features/catalog/labels';
 import {
   missingFrom,
   switchesNeeded,
@@ -13,7 +18,7 @@ import { factsOf } from './kit-facts';
 
 /** One thing that whoever builds keyboards looks at before ordering. */
 export interface Check {
-  id: 'pins' | 'count' | 'keys' | 'lights' | 'stabilisers';
+  id: 'pins' | 'count' | 'keys' | 'lights' | 'mount' | 'stabilisers';
   /** `look`: nothing is wrong, but the customer has to know. */
   state: 'fine' | 'look';
   title: string;
@@ -115,6 +120,23 @@ export function checksOf(build: Build, bill: Bill | null): Check[] {
       title: `${profileLabels.cherry} profile keycaps do not touch the switches`,
       detail:
         'On some boards they do, where the light sits above the switch. On this kit it sits below.',
+    });
+  }
+
+  const { mount } = build.tuning;
+  if (mount) {
+    const [usual, wanted] = [kit.specs.mount, mount].map((each) =>
+      inText(mountLabels[each]),
+    );
+    checks.push({
+      id: 'mount',
+      state: 'look',
+      title: `You chose the ${wanted}`,
+      detail: `The parts for it are in the box, but the kit comes with the ${usual}. ${
+        build.assembly
+          ? 'Write it into the note when you order, and we build it that way.'
+          : 'Change it before you put any switches in.'
+      }`,
     });
   }
 

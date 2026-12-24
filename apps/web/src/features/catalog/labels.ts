@@ -1,5 +1,6 @@
 import type {
   Layout,
+  Mount,
   Plate,
   ProductKind,
   ProductSpecs,
@@ -21,11 +22,18 @@ export const layoutLabels: Record<Layout, string> = {
   '96': '96%',
 };
 
-export const mountLabels = {
-  gasket: 'Gasket',
-  'leaf-spring': 'Leaf spring',
-  top: 'Top mount',
+export const mountLabels: Record<Mount, string> = {
+  'integrated-plate': 'Integrated plate',
   tray: 'Tray mount',
+  top: 'Top mount',
+  sandwich: 'Sandwich mount',
+  bottom: 'Bottom mount',
+  'isolated-top': 'Isolated top mount',
+  gasket: 'Gasket mount',
+  'pcb-gasket': 'PCB gasket mount',
+  'leaf-spring': 'Leaf spring mount',
+  'o-ring': 'O-ring mount',
+  spring: 'Spring mount',
 };
 export const caseMaterialLabels = {
   aluminium: 'Aluminium',
@@ -71,6 +79,14 @@ export const keycapMaterialLabels = {
   ceramic: 'Ceramic',
 };
 
+/** All ways to put a kit together. The first is how it comes. */
+export const mountsOf = ({
+  mount,
+  otherMounts = [],
+}: Pick<Extract<ProductSpecs, { kind: 'keyboard-kit' }>, 'mount'> & {
+  otherMounts?: Mount[] | undefined;
+}): Mount[] => [...new Set([mount, ...otherMounts])];
+
 /** The two or three facts that tell similar products apart in a list. */
 export function specHeadline(specs: ProductSpecs): string {
   switch (specs.kind) {
@@ -96,7 +112,14 @@ export function specRows(
     case 'keyboard-kit':
       return [
         ['Layout', layoutLabels[specs.layout]],
-        ['Mount', mountLabels[specs.mount]],
+        [
+          'Mount',
+          mountsOf(specs)
+            .map((mount, i) =>
+              i === 0 ? mountLabels[mount] : `or ${inText(mountLabels[mount])}`,
+            )
+            .join(', '),
+        ],
         ['Case', caseMaterialLabels[specs.caseMaterial]],
         ...(specs.plate ? [row('Plate', plateLabels[specs.plate])] : []),
         ['Switches', specs.switchPins === 5 ? '3-pin and 5-pin' : '3-pin only'],
@@ -142,13 +165,15 @@ const housingRows = ({
           'Housing',
           top === bottom
             ? switchPlasticLabels[top]
-            : `${switchPlasticLabels[top]} on ${lower(switchPlasticLabels[bottom])}`,
+            : `${switchPlasticLabels[top]} on ${inText(switchPlasticLabels[bottom])}`,
         ),
       ]
     : []),
   ...(stem ? [row('Stem', switchPlasticLabels[stem])] : []),
 ];
 
-/** Inside a sentence. Short names stay in capitals. */
-const lower = (label: string) =>
-  label === label.toUpperCase() ? label : label.toLowerCase();
+/** "Top mount" becomes "top mount". "FR4" and "PCB" stay as they are. */
+export const inText = (label: string) =>
+  label.replace(/[A-Za-z]+/g, (word) =>
+    word === word.toUpperCase() ? word : word.toLowerCase(),
+  );

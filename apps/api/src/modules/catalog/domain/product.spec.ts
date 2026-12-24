@@ -132,6 +132,17 @@ describe('Product', () => {
     expect(product.snapshot()).toEqual(before);
   });
 
+  it('names every mount of a kit once', () => {
+    const { specs } = props;
+    if (specs.kind !== 'keyboard-kit') throw new Error('Not a kit');
+    const withMounts = (
+      ...otherMounts: NonNullable<typeof specs.otherMounts>
+    ) => Product.draft({ ...props, specs: { ...specs, otherMounts } });
+    expect(withMounts('top').specs).toMatchObject({ otherMounts: ['top'] });
+    expect(() => withMounts('top', 'top')).toThrow('named twice');
+    expect(() => withMounts('gasket')).toThrow('named twice');
+  });
+
   it('never turns into another kind of product', () => {
     const product = Product.draft(props);
     expect(() =>

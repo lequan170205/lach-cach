@@ -1,4 +1,4 @@
-import { PLATES } from '@shop/contracts';
+import { MOUNTS, PLATES } from '@shop/contracts';
 import { describe, expect, it } from 'vitest';
 import { readTuning, stock, writeTuning, type Tuning } from './tuning';
 
@@ -23,6 +23,12 @@ describe('the tuning in an address', () => {
         expect(readTuning(writeTuning(tuning))).toEqual(tuning);
       }
     }
+  });
+
+  it.each(MOUNTS)('remembers a %s', (mount) => {
+    const tuning = { ...stock, mount };
+    expect(writeTuning(tuning)).toBe(mount);
+    expect(readTuning(mount)).toEqual(tuning);
   });
 
   it('ignores words that it does not know', () => {

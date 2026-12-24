@@ -21,6 +21,17 @@ describe('stepsFor', () => {
     expect(text({ ...kit, switch: OWN })).not.toContain('plastic');
   });
 
+  it('changes the mount before anything is in the kit', () => {
+    const titles = (tuning?: string) =>
+      stepsFor(
+        build({ 'keyboard-kit': 'NEO65-NAVY', switch: OWN, tuning }),
+      ).map(({ title }) => title);
+    const usual = titles();
+    expect(titles('o-ring')).toEqual(
+      usual.toSpliced(1, 0, 'Change to the O-ring mount'),
+    );
+  });
+
   it('pairs only what is wireless', () => {
     expect(text({ 'keyboard-kit': 'Q1MAX-BLACK' })).toContain('Bluetooth');
     expect(text({ 'keyboard-kit': 'TOFU60-BLACK' })).not.toContain('Bluetooth');

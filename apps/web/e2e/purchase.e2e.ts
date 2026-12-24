@@ -4,6 +4,7 @@ import {
   checkOut,
   expectNoSidewaysScroll,
   fillContact,
+  heading,
   phoneOf,
   setStock,
   stockOf,
@@ -200,4 +201,42 @@ test('works while the scripts are still loading', async ({ page }) => {
     page.getByRole('heading', { name: /^Order LC-\w+ received$/ }),
   ).toBeVisible();
   expect(await stockOf('BOXNAVY-35')).toBe(8);
+});
+
+test('finds switches by words in any order, also misspelt', async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto('/');
+  // On a phone, the field opens first.
+  if (isMobile) {
+    await page.getByRole('button', { name: 'Search products' }).click();
+  }
+  const field = page.getByRole('searchbox', { name: 'Search products' });
+  if (isMobile) await expect(field).toBeFocused();
+  await field.fill('red chery');
+  await field.press('Enter');
+
+  await expect(page).toHaveURL('/products?q=red+chery');
+  await expect(
+    page.getByRole('link', { name: 'Cherry MX Red' }).first(),
+  ).toBeVisible();
+  if (isMobile) {
+    await expect(
+      page.getByRole('button', { name: 'Search products' }),
+    ).toHaveAttribute('aria-expanded', 'false');
+  }
+});
+
+test('keeps an order in shape when a word is very long', async ({ page }) => {
+  await addToCart(page, 'cherry-mx-red');
+  await page.goto('/checkout');
+  await fillContact(page);
+  await page.getByLabel('Recipient').fill('W'.repeat(100));
+  await page.getByLabel('Delivery address').fill('X'.repeat(300));
+  await page.getByLabel(/note/i).fill('Y'.repeat(500));
+  await page.getByLabel(/Cash/).check();
+  await page.getByRole('button', { name: 'Place order' }).click();
+  await expect(heading(page, /received/)).toBeVisible();
+  await expectNoSidewaysScroll(page);
 });

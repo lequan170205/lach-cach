@@ -81,6 +81,35 @@ describe('Catalog API', () => {
     expect((await list({ q: '_' })).total).toBe(0);
   });
 
+  it.each([
+    ['cherry red', 'cherry-mx-red'],
+    ['Gateron yellow', 'gateron-milky-yellow-pro'],
+    ['red MX', 'cherry-mx-red'],
+    ['75% gasket', 'rainy-75'],
+    ['linear switches', 'cherry-mx-red'],
+    ['silent', 'gateron-aliaz'],
+    ['chery', 'cherry-mx-red'],
+    ['gaetron yelow', 'gateron-milky-yellow-pro'],
+  ])('finds what "%s" asks for', async (q, slug) => {
+    const { items } = await list({ q, pageSize: 48 });
+    expect(items.map((item) => item.slug)).toContain(slug);
+  });
+
+  it('puts what is called like the search first', async () => {
+    const { items, total } = await list({ q: 'cherry', pageSize: 48 });
+    const isCherry = items.map(({ name, brand }) =>
+      `${name} ${brand}`.includes('Cherry'),
+    );
+    expect(isCherry.lastIndexOf(true)).toBeLessThan(isCherry.indexOf(false));
+    expect(total).toBeGreaterThan(isCherry.filter(Boolean).length);
+  });
+
+  it('finds nothing for words that nobody uses here', async () => {
+    for (const q of ['zebra', 'razer', 'coffee machine', '?!', 'cherry zzz']) {
+      expect((await list({ q })).total, q).toBe(0);
+    }
+  });
+
   it('combines filters', async () => {
     const page = await list({
       kind: 'keyboard-kit',

@@ -76,7 +76,8 @@ async function ProductResults({
           <div className="rounded-xl bg-tile p-8">
             <p className="text-lg font-semibold">No products match</p>
             <p className="mt-1 text-muted">
-              Remove a filter or try a shorter search.
+              Remove a filter, or search for a name, a brand or a word such as
+              linear, gasket or 65%.
             </p>
             <Link
               href="/products"

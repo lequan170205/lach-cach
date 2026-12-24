@@ -58,7 +58,7 @@ async function OrderDetails({ params }: Props) {
         <div className="space-y-8">
           <section>
             <h2 className="font-semibold">Ship to</h2>
-            <address className="mt-2 leading-relaxed not-italic">
+            <address className="mt-2 leading-relaxed wrap-anywhere not-italic">
               {contact.recipient}
               <br />
               <a
@@ -71,7 +71,7 @@ async function OrderDetails({ params }: Props) {
               {contact.address}
             </address>
             {contact.note && (
-              <p className="mt-2 rounded-xl bg-tile p-3 whitespace-pre-line">
+              <p className="mt-2 rounded-xl bg-tile p-3 wrap-anywhere whitespace-pre-line">
                 {contact.note}
               </p>
             )}

@@ -76,7 +76,7 @@ export function ProductFilters({ query, brands, mounts }: Props) {
           type="search"
           maxLength={100}
           defaultValue={query.q}
-          placeholder="Name or brand"
+          placeholder="Cherry red, gasket"
           className="h-12 min-w-0 flex-1 rounded-[9px] bg-white px-3 ring-1 ring-line placeholder:text-muted"
         />
         <button className="keycap h-12 cursor-pointer px-4 text-sm font-semibold">
@@ -111,7 +111,8 @@ export function SortLinks({ query }: Pick<Props, 'query'>) {
       href={listHref(query, { sort })}
       active={query.sort === sort}
     >
-      {sortLabels[sort]}
+      {/* What a search asks for comes first, and only then the newest. */}
+      {query.q && sort === 'newest' ? 'Best match' : sortLabels[sort]}
     </FilterLink>
   ));
 }

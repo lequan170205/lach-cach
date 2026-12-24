@@ -7,7 +7,7 @@ const pages = [
   { href: '/products', label: 'Products' },
   { href: '/builder', label: 'Keyboard Builder' },
   // The smallest phones have no room for it. The footer has it too.
-  { href: '/find', label: 'Find yours', className: 'max-[25rem]:hidden' },
+  { href: '/find', label: 'Find yours', className: 'max-[22rem]:hidden' },
 ];
 
 /** The address is only known at request time, so this needs a `Suspense`. */

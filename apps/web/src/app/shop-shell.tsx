@@ -6,13 +6,15 @@ import { KeycapWord } from '@/features/catalog/art/keycap-word';
 import { showcase, spark } from '@/features/catalog/art/showcase';
 import { shopTerms, supportPages } from '@/shared/shop-terms';
 import { MainNav, NavLinks } from './main-nav';
+import { PhoneSearch } from './phone-search';
+import { SearchIcon } from './search-icon';
 
 /** What customers see around every page. The admin pages have their own. */
 export function ShopShell({ children }: { children: ReactNode }) {
   return (
     <>
       <header className="page py-3 sm:py-4">
-        <div className="flex flex-wrap items-center gap-x-8 gap-y-2 whitespace-nowrap">
+        <div className="relative flex flex-wrap items-center gap-x-8 gap-y-2 whitespace-nowrap">
           <Link
             href="/"
             className="text-xl font-extrabold tracking-tight [font-stretch:125%]"
@@ -41,15 +43,9 @@ export function ShopShell({ children }: { children: ReactNode }) {
                 placeholder="Search products"
                 className="h-11 w-44 rounded-[9px] bg-tile pr-3 pl-10 text-sm ring-1 ring-line placeholder:text-muted focus:bg-white lg:w-56"
               />
-              <svg
-                viewBox="0 0 20 20"
-                className="pointer-events-none absolute top-3 left-3 size-5 fill-none stroke-current stroke-2"
-                aria-hidden="true"
-              >
-                <circle cx="8.5" cy="8.5" r="5.5" />
-                <path d="m13 13 4.5 4.5" strokeLinecap="round" />
-              </svg>
+              <SearchIcon className="pointer-events-none absolute top-3 left-3 size-5" />
             </Form>
+            <PhoneSearch />
             <CartLink />
           </div>
         </div>

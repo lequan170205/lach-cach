@@ -25,8 +25,9 @@ import {
   type SellableVariant,
 } from '../application/product-catalog.js';
 import type { Appearance } from '../domain/product.js';
+import { correctSpelling } from '../domain/spelling.js';
 import { products, productVariants } from './catalog.schema.js';
-import { matchesText } from './matches-text.js';
+import { likenessOfName, matchesText, searchable } from './matches-text.js';
 
 const variantColumns = {
   sku: productVariants.sku,
@@ -46,6 +47,7 @@ export class DrizzleProductCatalog extends ProductCatalog {
 
   async list(query: ListProductsQuery): Promise<ProductList> {
     const pricing = this.pricing();
+    const text = query.q && (await this.closestTo(query.q));
     const brand = query.brand ? eq(products.brand, query.brand) : undefined;
     const mount = query.mount
       ? sql`${mountsOfProduct} @> ${JSON.stringify([query.mount])}::jsonb`
@@ -54,7 +56,7 @@ export class DrizzleProductCatalog extends ProductCatalog {
       eq(products.status, 'published'),
       // Work is offered where a keyboard is put together, not on the shelves.
       query.kind ? eq(products.kind, query.kind) : ne(products.kind, 'service'),
-      query.q ? matchesText(query.q) : undefined,
+      text ? matchesText(text) : undefined,
       // Filters on the "from" price, which is the price shown on the card.
       query.minPrice !== undefined
         ? gte(pricing.minPrice, query.minPrice)
@@ -85,8 +87,14 @@ export class DrizzleProductCatalog extends ProductCatalog {
         .from(products)
         .innerJoin(pricing, eq(pricing.productId, products.id))
         .where(and(filters, brand, mount))
-        // The slug breaks ties, so a product never shows up on two pages.
-        .orderBy(orderBy[query.sort], asc(products.slug))
+        .orderBy(
+          ...(text && query.sort === 'newest'
+            ? [desc(likenessOfName(text))]
+            : []),
+          orderBy[query.sort],
+          // The slug breaks ties, so a product never shows up on two pages.
+          asc(products.slug),
+        )
         .limit(query.pageSize)
         .offset((query.page - 1) * query.pageSize),
       this.session.executor
@@ -198,6 +206,27 @@ export class DrizzleProductCatalog extends ProductCatalog {
         ),
       );
     return new Map(rows.map((row) => [row.sku, row]));
+  }
+
+  /** Corrects a search only if nothing in the shop has these words. */
+  private async closestTo(text: string): Promise<string> {
+    const onShelves = and(
+      eq(products.status, 'published'),
+      ne(products.kind, 'service'),
+    );
+    const [found] = await this.session.executor
+      .select({ slug: products.slug })
+      .from(products)
+      .where(and(onShelves, matchesText(text)))
+      .limit(1);
+    if (found) return text;
+
+    const rows = await this.session.executor
+      .select({ text: searchable })
+      .from(products)
+      .where(onShelves);
+    const words = rows.flatMap((row) => row.text.split(/[^\p{L}\p{N}]+/u));
+    return correctSpelling(text, new Set(words));
   }
 
   /** One row per product: its price range and colours, in display order. */

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { BuildArt } from '@/features/catalog/art/build-art';
 import { caseSize } from '@/features/catalog/art/keyboard-art';
 import { LiveKeyboard, tool } from '@/features/model/components/live-keyboard';
@@ -22,7 +22,7 @@ export function Board({
   onSound,
 }: {
   build: Build;
-  /** Says when the sound is switched on, and plays every change. */
+  /** Says whether the sound is on. Then every change is played. */
   onSound: (isOn: boolean) => void;
   /** Shown on the desk while there is no kit. */
   empty: ReactNode;
@@ -32,6 +32,8 @@ export function Board({
   const layout = kit && layoutOf(kit.slug, kit.specs.layout);
   const { isOn, hasFailed, pressed, setKey, keyProps, buttonProps } =
     useKeySound(setup, layout);
+  // It can also go off by itself, for example when its files do not load.
+  useEffect(() => onSound(isOn), [isOn, onSound]);
   const [isApart, setIsApart] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
 
@@ -68,10 +70,6 @@ export function Board({
               <button
                 type="button"
                 {...buttonProps}
-                onClick={(event) => {
-                  buttonProps.onClick(event);
-                  onSound(!buttonProps['aria-pressed']);
-                }}
                 aria-label="Sound of this build"
                 className={tool}
               >

@@ -243,6 +243,20 @@ test('says so when the sound cannot be loaded', async ({ page }) => {
   await expect.poll(async () => (await played()).length).toBeGreaterThan(10);
 });
 
+test('plays a change after the sound of the build has failed', async ({
+  page,
+}) => {
+  const played = await recordSounds(page);
+  await page.route('**/sounds/**', (route) => route.abort());
+  await page.goto(`${COMPLETE}&step=sound`);
+  await page.getByRole('button', { name: 'Sound of this build' }).click();
+  await expect(page.getByText('The sound could not be loaded.')).toBeVisible();
+
+  await page.unroute('**/sounds/**');
+  await part(page, 'Brass').click();
+  await expect.poll(async () => (await played()).length).toBe(28);
+});
+
 test('does not repeat the same space bar', async ({ page }) => {
   await page.addInitScript(() => {
     const starts: number[] = [];

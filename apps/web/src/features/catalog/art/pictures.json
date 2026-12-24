@@ -3,430 +3,1097 @@
     "everglide-oreo": {
       "#34343a #4b4c54 #e9edf0": {
         "file": "everglide-oreo",
-        "version": "ea264dda",
+        "version": "406a1a6d",
         "details": {
-          "up": "946cfc04",
-          "down": "061ef51a"
+          "up": "2432afe6",
+          "down": "7781f2fc"
         }
       }
     },
     "zealpc-turquoise-tealios": {
       "#1f8f93 #6ed3cc #f0f4f2": {
         "file": "zealpc-turquoise-tealios",
-        "version": "4d53d59d",
+        "version": "8998e375",
         "details": {
-          "up": "0dddd53b",
-          "down": "ff57dee2"
+          "up": "ff431c25",
+          "down": "4cbd943b"
         }
       }
     },
     "cherry-mx-black": {
       "#1f2023 #2b2c30 #4a4c52": {
         "file": "cherry-mx-black",
-        "version": "7d440826",
+        "version": "4e992f18",
         "details": {
-          "up": "df06d8fd",
-          "down": "e1889f9b"
+          "up": "fe01888e",
+          "down": "fd3d1226"
         }
       }
     },
     "cherry-mx-blue": {
       "#1f2023 #2b2c30 #2f7fd1": {
         "file": "cherry-mx-blue",
-        "version": "d3294845",
+        "version": "803e8500",
         "details": {
-          "up": "047e6a79",
-          "down": "7db6d4d9"
+          "up": "f4f915a7",
+          "down": "b744e037"
         }
       }
     },
     "cherry-mx-brown": {
       "#1f2023 #2b2c30 #8a5a35": {
         "file": "cherry-mx-brown",
-        "version": "93f0745c",
+        "version": "e524ceee",
         "details": {
-          "up": "6eaff724",
-          "down": "d1cc3566"
+          "up": "75ab1c18",
+          "down": "064fc1e0"
         }
       }
     },
     "cherry-mx-red": {
       "#1f2023 #2b2c30 #d8332a": {
         "file": "cherry-mx-red",
-        "version": "5939f175",
+        "version": "3b894694",
         "details": {
-          "up": "70d9d75f",
-          "down": "61c80459"
+          "up": "d897dd70",
+          "down": "64ecc473"
         }
       }
     },
     "keychron-double-shot-pbt": {
       "cherry 65 #f3f3f0 #f3f3f0 #dfe1e3": {
         "file": "kcdoubleshot-white",
-        "version": "ecb3cd20",
+        "version": "40869e69",
         "details": {
-          "close": "3a7c8c88"
+          "close": "cf330f23"
         }
       },
       "cherry 65 #2a2b2f #2a2b2f #3d3f45": {
         "file": "kcdoubleshot-black",
-        "version": "8ce7bfdc",
+        "version": "d289e431",
         "details": {
-          "close": "c8fa06e1"
+          "close": "24cac3ed"
         }
       },
       "cherry 65 #6c6f76 #3a3c42 #c8342d": {
         "file": "kcdoubleshot-dolch",
-        "version": "49ea8cf8",
+        "version": "10313add",
         "details": {
-          "close": "7a46765d"
+          "close": "cc6864eb"
         }
       }
     },
     "kbdfans-tofu60-redux": {
       "60 aluminium #27282c #3b3d43 #8d929b": {
         "file": "tofu60-black",
-        "version": "1d669b36"
+        "version": "69bd9cb1"
       },
       "60 aluminium #eeeeea #c9ccd0 #8d929b": {
         "file": "tofu60-white",
-        "version": "a2d410b6"
+        "version": "9024131d"
       },
       "60 aluminium #7b7f86 #4a4d54 #d5d8dc": {
         "file": "tofu60-grey",
-        "version": "97d3d8b1"
+        "version": "bd0a7a8e"
       }
     },
     "kailh-box-navy": {
       "#26272b #d9dee3 #23386b": {
         "file": "kailh-box-navy",
-        "version": "8d9f75b2",
+        "version": "a24ba0e7",
         "details": {
-          "up": "ed8a8347",
-          "down": "9a8aa394"
+          "up": "32e3c405",
+          "down": "8b455444"
         }
       }
     },
     "domikey-dolch": {
       "sa 65 #686b72 #3b3d43 #c9342b": {
         "file": "domikey-dolch",
-        "version": "a275b15f",
+        "version": "b132184d",
         "details": {
-          "close": "5db3ec45"
+          "close": "a1f6a1d1"
         }
       }
     },
     "novelkeys-cream": {
       "#e6dcc3 #efe7d2 #f7f1e2": {
         "file": "novelkeys-cream",
-        "version": "2897e416",
+        "version": "bbdd9b9a",
         "details": {
-          "up": "d7fff6d5",
-          "down": "4ee76c95"
+          "up": "5d07baf3",
+          "down": "fdf360d9"
         }
       }
     },
     "zuoya-gmk67": {
       "65 abs #eff0f1 #d3d7dc #aeb4bc": {
         "file": "gmk67-white",
-        "version": "73cfe44a"
+        "version": "631e2533"
       },
       "65 abs #2b2c31 #43454c #6c7079": {
         "file": "gmk67-black",
-        "version": "721a6823"
+        "version": "4d60575b"
       },
       "65 abs #7fa6cf #dde6ee #f2f4f6": {
         "file": "gmk67-blue",
-        "version": "61e8df87"
+        "version": "b8e11105"
       },
       "65 abs #efbcc6 #f7e6ea #ffffff": {
         "file": "gmk67-pink",
-        "version": "573ede7b"
+        "version": "34cb0663"
       }
     },
     "keychron-oem-dye-sub": {
       "oem 65 #f1f3f5 #2c3848 #6c8fb3": {
         "file": "kcoem-bluish",
-        "version": "c51dd339",
+        "version": "6e71e2bc",
         "details": {
-          "close": "afb6bc78"
+          "close": "a29beefd"
         }
       }
     },
     "gateron-ink-red-v2": {
       "#7d1f28 #a8303a #d9463f": {
         "file": "gateron-ink-red-v2",
-        "version": "cbc3a2d4",
+        "version": "7bdcf043",
         "details": {
-          "up": "f26f7c22",
-          "down": "b9b269a7"
+          "up": "14668322",
+          "down": "82ffec13"
         }
       }
     },
     "keychron-v1-max": {
       "75 abs #303136 #1f2024 #55585f": {
         "file": "v1max-black",
-        "version": "d50d9bb4"
+        "version": "23a86f9b"
       }
     },
     "akko-9009-retro": {
       "cherry 65 #e2dac4 #b5ab94 #7f9c84": {
         "file": "akko-9009",
-        "version": "50bc434e",
+        "version": "5245bd81",
         "details": {
-          "close": "8ad3a598"
+          "close": "9b5ca50e"
         }
       }
     },
     "leobog-hi75": {
       "75 aluminium #2a2b2f #3f4148 #b8bcc3": {
         "file": "hi75-black",
-        "version": "0274f004"
+        "version": "08c744f1"
       },
       "75 aluminium #f0f0ee #d2d5d9 #b8bcc3": {
         "file": "hi75-white",
-        "version": "e51fe068"
+        "version": "baf8762e"
       },
       "75 aluminium #5c7a68 #d9ded6 #d8c9a3": {
         "file": "hi75-green",
-        "version": "e0c89e57"
+        "version": "8dc299a7"
       }
     },
     "keychron-xda-retro": {
       "xda 65 #e6e0d1 #b7b0a1 #8c867a": {
         "file": "kcxda-retro",
-        "version": "33b25dbf",
+        "version": "ecb5350a",
         "details": {
-          "close": "814dd38f"
+          "close": "d6293236"
         }
       }
     },
     "monsgeek-m1-v5": {
       "75 aluminium #25272c #3a3d44 #7a7f88": {
         "file": "m1v5-dark",
-        "version": "f888083e"
+        "version": "0d8c9b26"
       },
       "75 aluminium #edeeef #cfd3d8 #a7adb6": {
         "file": "m1v5-white",
-        "version": "17e46ef1"
+        "version": "83378b51"
       }
     },
     "kailh-box-silent-pink": {
       "#ece8ea #f4f0f2 #eea5b8": {
         "file": "kailh-box-silent-pink",
-        "version": "ba818d7f",
+        "version": "fa560e4f",
         "details": {
-          "up": "cbd0cd84",
-          "down": "91a088e1"
+          "up": "56e2f364",
+          "down": "953766e4"
         }
       }
     },
     "keychron-q3-max": {
       "tkl aluminium #2c2d31 #1d1e21 #6a6d74": {
         "file": "q3max-black",
-        "version": "5fad17c1"
+        "version": "7e2c0962"
       },
       "tkl aluminium #ebe9e3 #cfcdc6 #a9a79f": {
         "file": "q3max-white",
-        "version": "4a7c48aa"
+        "version": "bbd42112"
       }
     },
     "nuphy-raspberry": {
       "#d8577e #f0a9bf #b52f5b": {
         "file": "nuphy-raspberry",
-        "version": "c264169c",
+        "version": "8d72c143",
         "details": {
-          "up": "699dea7a",
-          "down": "53a6038f"
+          "up": "61a43bdb",
+          "down": "95e4c23e"
         }
       }
     },
     "mito-xda-canvas": {
       "xda 65 #ece7da #aaa597 #e0592f": {
         "file": "mito-canvas",
-        "version": "b984831d",
+        "version": "d308a1d7",
         "details": {
-          "close": "5abfbe4f"
+          "close": "32cc2cc8"
         }
       }
     },
     "qwertykeys-neo80-v2": {
       "tkl aluminium #4a617c #d8dee5 #c7ced7": {
         "file": "neo80-blue",
-        "version": "1640d999"
+        "version": "63fa60a0"
       },
       "tkl aluminium #a3b39a #e4e8df #6d7f66": {
         "file": "neo80-sage",
-        "version": "fd4f8736"
+        "version": "47460879"
       },
       "tkl aluminium #c3c7cc #8e949c #5d636c": {
         "file": "neo80-silver",
-        "version": "16bddaca"
+        "version": "0194d83a"
       },
       "tkl aluminium #8877ad #e2dcec #cfc5e0": {
         "file": "neo80-purple",
-        "version": "b75a628a"
+        "version": "34aad81c"
       }
     },
     "gateron-ink-black-v2": {
       "#26262d #3d3d47 #15151a": {
         "file": "gateron-ink-black-v2",
-        "version": "3b7de262",
+        "version": "7b74ea85",
         "details": {
-          "up": "edc6faed",
-          "down": "b275db10"
+          "up": "10c3c1c1",
+          "down": "b53ff8ed"
         }
       }
     },
     "gmk-botanical-2": {
       "cherry 65 #eff0e6 #47705a #9dbf9a": {
         "file": "gmk-botanical",
-        "version": "9efb8490",
+        "version": "02b5e793",
         "details": {
-          "close": "02cd6b0c"
+          "close": "5f6f1355"
         }
       }
     },
     "qwertykeys-qk65-v2": {
       "65 aluminium #ecc3c6 #f6e4e4 #d99aa0": {
         "file": "qk65-pink",
-        "version": "3f2bb17c"
+        "version": "21df3993"
       },
       "65 aluminium #c3b5dc #ece6f4 #9f8cc2": {
         "file": "qk65-lilac",
-        "version": "c2effdd9"
+        "version": "a9e34e63"
       },
       "65 aluminium #a92f31 #2f2f33 #e0b0a9": {
         "file": "qk65-red",
-        "version": "e6177f99"
+        "version": "f9c6badb"
       },
       "65 aluminium #28292d #3e4047 #85898f": {
         "file": "qk65-black",
-        "version": "f8273ee4"
+        "version": "a4990db6"
       }
     },
     "leobog-reaper": {
       "#ede6d2 #f5efdf #a9cf45": {
         "file": "leobog-reaper",
-        "version": "99cb84f2",
+        "version": "b06951e8",
         "details": {
-          "up": "142bd846",
-          "down": "6b1e0375"
+          "up": "eae4c6d2",
+          "down": "8b22735c"
         }
       }
     },
     "keychron-q1-max": {
       "75 aluminium #ebe9e3 #cfcdc6 #8f8c84": {
         "file": "q1max-white",
-        "version": "7750be82"
+        "version": "0a8dd4f3"
       },
       "75 aluminium #2c2d31 #1d1e21 #6a6d74": {
         "file": "q1max-black",
-        "version": "00c31f33"
+        "version": "afbb3910"
       }
     },
     "drop-holy-panda-x": {
       "#27272b #f0ece6 #e58f79": {
         "file": "drop-holy-panda-x",
-        "version": "aba550de",
+        "version": "2081d3a2",
         "details": {
-          "up": "8921e1cc",
-          "down": "f3ef0f9b"
+          "up": "8c9d3cbb",
+          "down": "1a293a7d"
         }
       }
     },
     "gmk-olivia-3": {
       "cherry 65 #f0e7e1 #2b292a #e3aea6": {
         "file": "gmk-olivia",
-        "version": "06750cf2",
+        "version": "9eb1cb50",
         "details": {
-          "close": "4eebb6dc"
+          "close": "397cf1c2"
         }
       }
     },
     "qwertykeys-neo65": {
       "65 aluminium #2a3b5e #c4cbd6 #dfe4ec": {
         "file": "neo65-navy",
-        "version": "4c7a6e47"
+        "version": "aac06606"
       },
       "65 aluminium #2f6c70 #d5dedd #a8c9c6": {
         "file": "neo65-teal",
-        "version": "c12906db"
+        "version": "3201bc24"
       },
       "65 aluminium #e5ddcb #b9b09c #8c8371": {
         "file": "neo65-retro",
-        "version": "02981c7d"
+        "version": "f2c13d9c"
       },
       "65 aluminium #6b2434 #d9ccce #c88f98": {
         "file": "neo65-burgundy",
-        "version": "a256e50c"
+        "version": "89d3a727"
       }
     },
     "aula-f75": {
       "75 abs #8fb4d6 #e4ecf3 #f4f6f8": {
         "file": "f75-blue",
-        "version": "99a52f1d"
+        "version": "a69286fb"
       },
       "75 abs #f0f1f2 #d5d9de #9aa1ab": {
         "file": "f75-white",
-        "version": "c50d751a"
+        "version": "99426866"
       },
       "75 abs #292a2f #404249 #8b9099": {
         "file": "f75-black",
-        "version": "71cfe8f8"
+        "version": "5854e641"
       },
       "75 abs #7d9c86 #e3eae2 #f1f3ee": {
         "file": "f75-green",
-        "version": "8b7342d6"
+        "version": "9b33c311"
+      }
+    },
+    "cherry-mx-clear": {
+      "#1f2023 #2b2c30 #eceef0": {
+        "file": "cherry-mx-clear",
+        "version": "5444e201",
+        "details": {
+          "up": "0dda277a",
+          "down": "ed464cd2"
+        }
+      }
+    },
+    "gateron-milky-yellow-pro": {
+      "#ebe5d6 #f3efe4 #f2cf2f": {
+        "file": "gateron-milky-yellow-pro",
+        "version": "6d887028",
+        "details": {
+          "up": "2486147d",
+          "down": "d32360bf"
+        }
+      }
+    },
+    "gateron-pro-black": {
+      "#ece8e0 #eef1f3 #26272b": {
+        "file": "gateron-pro-black",
+        "version": "453b7d57",
+        "details": {
+          "up": "60dc6005",
+          "down": "42fcab25"
+        }
+      }
+    },
+    "kailh-box-red-v2": {
+      "#2a2b2f #dfe4e8 #dc3a2c": {
+        "file": "kailh-box-red-v2",
+        "version": "8130519c",
+        "details": {
+          "up": "ef59d588",
+          "down": "7dbf95b2"
+        }
+      }
+    },
+    "kailh-box-white-v2": {
+      "#2a2b2f #dfe4e8 #f2f3f4": {
+        "file": "kailh-box-white-v2",
+        "version": "bc6926bc",
+        "details": {
+          "up": "83a7dfbd",
+          "down": "dd9afc78"
+        }
+      }
+    },
+    "kailh-box-jade": {
+      "#e9e6da #eef1ee #9fd3a4": {
+        "file": "kailh-box-jade",
+        "version": "e24a6f6e",
+        "details": {
+          "up": "d9d7eaf3",
+          "down": "ed5887a0"
+        }
+      }
+    },
+    "keychron-black-transparent": {
+      "osa 65 #33343a #33343a #33343a": {
+        "file": "kcsmoke-black",
+        "version": "3145ce6f",
+        "details": {
+          "close": "afee8e62"
+        }
+      }
+    },
+    "haimu-sea-salt": {
+      "#58b0b4 #cfe9ea #efb866": {
+        "file": "haimu-sea-salt",
+        "version": "7501e423",
+        "details": {
+          "up": "c525bd12",
+          "down": "80a9dfab"
+        }
+      }
+    },
+    "keychron-osa-double-shot": {
+      "osa 65 #f1f2f4 #3f56a3 #d83a3e": {
+        "file": "kcosa-blue",
+        "version": "6e2e299a",
+        "details": {
+          "close": "993149c9"
+        }
+      },
+      "osa 65 #2b2c30 #2b2c30 #d1484a": {
+        "file": "kcosa-black",
+        "version": "86ca6c6a",
+        "details": {
+          "close": "407fd387"
+        }
+      },
+      "osa 65 #73767c #45474d #e8702a": {
+        "file": "kcosa-grey",
+        "version": "2a8d7464",
+        "details": {
+          "close": "0c05e4a9"
+        }
+      },
+      "osa 65 #8a8d92 #6e7177 #dcc637": {
+        "file": "kcosa-yellow",
+        "version": "6896f8eb",
+        "details": {
+          "close": "97803b0d"
+        }
+      }
+    },
+    "everglide-crystal-purple": {
+      "#e6e4ee #eeedf4 #8f6fc4": {
+        "file": "everglide-crystal-purple",
+        "version": "97610571",
+        "details": {
+          "up": "c5c9d6c4",
+          "down": "892d9330"
+        }
+      }
+    },
+    "keychron-ksa-double-shot": {
+      "ksa 65 #2c4450 #1c2531 #2c9bd8": {
+        "file": "kcksa-blue",
+        "version": "ec92e09f",
+        "details": {
+          "close": "2858dccf"
+        }
+      },
+      "ksa 65 #f0efea #c4c6ca #cf2f36": {
+        "file": "kcksa-white",
+        "version": "146fd2c3",
+        "details": {
+          "close": "102ab15e"
+        }
+      },
+      "ksa 65 #33353a #26272b #45474d": {
+        "file": "kcksa-black",
+        "version": "d72b264b",
+        "details": {
+          "close": "ee1ec9eb"
+        }
+      }
+    },
+    "akko-v3-cream-yellow-pro": {
+      "#efe6c8 #f3efdf #f0c93a": {
+        "file": "akko-v3-cream-yellow-pro",
+        "version": "8561685d",
+        "details": {
+          "up": "f32d564f",
+          "down": "0f30db0a"
+        }
+      }
+    },
+    "keychron-cherry-colours": {
+      "cherry 65 #f3f1ea #d8cfb9 #cf9a5a": {
+        "file": "kctwotone-camel",
+        "version": "a6e27e80",
+        "details": {
+          "close": "3c61c263"
+        }
+      },
+      "cherry 65 #2b2c30 #6c6f74 #45cda4": {
+        "file": "kctwotone-mint",
+        "version": "7883c565",
+        "details": {
+          "close": "7e98e12e"
+        }
+      }
+    },
+    "epomaker-wisteria": {
+      "#b3a9d6 #e6e3f0 #cfe3b4": {
+        "file": "epomaker-wisteria",
+        "version": "381a385f",
+        "details": {
+          "up": "67e1eee3",
+          "down": "0b9a9f8c"
+        }
+      }
+    },
+    "kbdfans-holy60": {
+      "60 polycarbonate #dfe5e8 #33353a #8d929b": {
+        "file": "holy60-clear",
+        "version": "a7c2f06c"
+      }
+    },
+    "pbtfans-classic": {
+      "cherry 65 #ebe6d6 #c9c3ab #c9c3ab": {
+        "file": "pbtf-classic",
+        "version": "a8530df9",
+        "details": {
+          "close": "f99d8767"
+        }
+      }
+    },
+    "gateron-smoothie": {
+      "#ecebe0 #f3f2ea #f7f7f1": {
+        "file": "gateron-smoothie",
+        "version": "2a3600b5",
+        "details": {
+          "up": "4a2a5105",
+          "down": "1241955c"
+        }
+      }
+    },
+    "keychron-v3-max": {
+      "tkl abs #303136 #1f2024 #55585f": {
+        "file": "v3max-black",
+        "version": "ad7c659f"
+      }
+    },
+    "pbtfans-basic-weeb": {
+      "cherry 65 #e9eaec #1f2023 #1f2023": {
+        "file": "pbtf-weeb",
+        "version": "1822cc9f",
+        "details": {
+          "close": "6b776252"
+        }
+      }
+    },
+    "gateron-jupiter-banana": {
+      "#e9e6d6 #f0efe6 #efe27a": {
+        "file": "gateron-jupiter-banana",
+        "version": "74b86a6c",
+        "details": {
+          "up": "e509f7f9",
+          "down": "7d955b64"
+        }
+      }
+    },
+    "aula-f87-pro": {
+      "tkl abs #f0f1f2 #d5d9de #9aa1ab": {
+        "file": "f87pro-white",
+        "version": "024a29a3"
+      },
+      "tkl abs #292a2f #404249 #8b9099": {
+        "file": "f87pro-black",
+        "version": "146b2da6"
+      }
+    },
+    "pbtfans-antelope-canyon": {
+      "cherry 65 #dad5c8 #aaa38f #d9702f": {
+        "file": "pbtf-canyon",
+        "version": "67141446",
+        "details": {
+          "close": "30559562"
+        }
+      }
+    },
+    "kailh-box-winter": {
+      "#8ec5e2 #b5dbee #a5d2e9": {
+        "file": "kailh-box-winter",
+        "version": "b3b3c36c",
+        "details": {
+          "up": "63b67670",
+          "down": "bd84713b"
+        }
+      }
+    },
+    "weikav-lucky65-v2": {
+      "65 aluminium #c6c9cd #3a3d43 #8d929b": {
+        "file": "lucky65-silver",
+        "version": "6f984c32"
+      },
+      "65 aluminium #28292d #3b3d43 #85898f": {
+        "file": "lucky65-black",
+        "version": "2a645155"
+      },
+      "65 aluminium #4f6f5c #3a3d43 #a9bfae": {
+        "file": "lucky65-green",
+        "version": "e091c6d7"
+      },
+      "65 aluminium #8b7bb0 #3a3d43 #cfc5e0": {
+        "file": "lucky65-purple",
+        "version": "3f0ee335"
+      }
+    },
+    "pbtfans-solch": {
+      "cherry 65 #8b8178 #3b3d41 #25b7b7": {
+        "file": "pbtf-solch",
+        "version": "9bf0aabf",
+        "details": {
+          "close": "80486ea1"
+        }
+      }
+    },
+    "gateron-melodic": {
+      "#8db8e3 #dde8f3 #f2b9b8": {
+        "file": "gateron-melodic",
+        "version": "b4dd8956",
+        "details": {
+          "up": "0cabd993",
+          "down": "011f972c"
+        }
+      }
+    },
+    "keychron-v5-max": {
+      "96 abs #303136 #1f2024 #55585f": {
+        "file": "v5max-black",
+        "version": "3e6885bc"
+      }
+    },
+    "cerakey-v2": {
+      "cherry 65 #f5f5f2 #f5f5f2 #f5f5f2": {
+        "file": "cerakey-white",
+        "version": "971b9f6f",
+        "details": {
+          "close": "50636f0c"
+        }
+      },
+      "cherry 65 #1d1e20 #1d1e20 #1d1e20": {
+        "file": "cerakey-black",
+        "version": "b0e0ce64",
+        "details": {
+          "close": "3af10999"
+        }
+      }
+    },
+    "epomaker-sea-salt-silent-v3": {
+      "#a5d6da #e6f1f2 #f0d07a": {
+        "file": "epomaker-sea-salt-silent-v3",
+        "version": "2f70904a",
+        "details": {
+          "up": "b279ab93",
+          "down": "6b37077c"
+        }
+      }
+    },
+    "kbdfans-class60-v2": {
+      "60 aluminium #263450 #b9bec6 #c9a85c": {
+        "file": "class60-navy",
+        "version": "733007a4"
+      },
+      "60 aluminium #5f7a66 #b9bec6 #c9a85c": {
+        "file": "class60-green",
+        "version": "1d9a320f"
+      },
+      "60 aluminium #d2692e #b9bec6 #c9a85c": {
+        "file": "class60-orange",
+        "version": "3f6ddaa5"
+      },
+      "60 aluminium #c6c9cd #8e949c #c9a85c": {
+        "file": "class60-silver",
+        "version": "234a5b5d"
+      }
+    },
+    "gmk-arcade": {
+      "cherry 65 #26242b #1b1a20 #ec3a6d": {
+        "file": "gmk-arcade",
+        "version": "23385304",
+        "details": {
+          "close": "ae70ea17"
+        }
+      }
+    },
+    "sillyworks-waverider-v2": {
+      "#1d2f5e #2b4378 #d8dce2": {
+        "file": "sillyworks-waverider-v2",
+        "version": "0be08f31",
+        "details": {
+          "up": "a6903095",
+          "down": "49ac0d69"
+        }
+      }
+    },
+    "aula-f99-pro": {
+      "96 abs #f0f1f2 #d5d9de #9aa1ab": {
+        "file": "f99pro-white",
+        "version": "b9d7674c"
+      },
+      "96 abs #292a2f #404249 #8b9099": {
+        "file": "f99pro-black",
+        "version": "cadfb367"
+      },
+      "96 abs #8fb4d6 #e4ecf3 #f4f6f8": {
+        "file": "f99pro-blue",
+        "version": "6d1abd38"
+      }
+    },
+    "gmk-burgundy": {
+      "cherry 65 #8f1f2e #26272a #26272a": {
+        "file": "gmk-burgundy",
+        "version": "a4426d28",
+        "details": {
+          "close": "fc8842c9"
+        }
+      }
+    },
+    "kailh-midnight-pro-silent": {
+      "#2b2c31 #55575e #3b3d43": {
+        "file": "kailh-midnight-pro-silent",
+        "version": "4fede32f",
+        "details": {
+          "up": "49f6d80a",
+          "down": "c88886fc"
+        }
+      }
+    },
+    "keychron-q2-max": {
+      "65 aluminium #2c2d31 #1d1e21 #6a6d74": {
+        "file": "q2max-black",
+        "version": "96608cdd"
+      },
+      "65 aluminium #ebe9e3 #cfcdc6 #a9a79f": {
+        "file": "q2max-white",
+        "version": "2a9abfbd"
+      }
+    },
+    "gmk-orange-alert": {
+      "cherry 65 #eee6d5 #bdb5a2 #ee7a2c": {
+        "file": "gmk-orange",
+        "version": "1f036217",
+        "details": {
+          "close": "049c7e4e"
+        }
+      }
+    },
+    "gateron-aliaz": {
+      "#efdcdc #f3e8e8 #e2417f": {
+        "file": "gateron-aliaz",
+        "version": "c586e445",
+        "details": {
+          "up": "a0afdeb0",
+          "down": "b7481348"
+        }
+      }
+    },
+    "qwertykeys-neo60-core": {
+      "60 aluminium #2f6c70 #e6e8e6 #a8c9c6": {
+        "file": "neo60-teal",
+        "version": "0a483783"
+      },
+      "60 aluminium #a3282c #e6e8e6 #dba7a4": {
+        "file": "neo60-red",
+        "version": "36fe6942"
+      },
+      "60 aluminium #e5ddcb #d9d5c9 #8c8371": {
+        "file": "neo60-retro",
+        "version": "5f0e2243"
+      },
+      "60 aluminium #27282c #d9dbde #85898f": {
+        "file": "neo60-black",
+        "version": "b6fa044c"
+      }
+    },
+    "gmk-just-mtnu": {
+      "mtnu 65 #827d72 #827d72 #d8504a": {
+        "file": "mtnu-vintage",
+        "version": "754187fb",
+        "details": {
+          "close": "852bc9f2"
+        }
+      },
+      "mtnu 65 #8b8d90 #8b8d90 #ee4a4c": {
+        "file": "mtnu-modern",
+        "version": "584401fb",
+        "details": {
+          "close": "4730b1fb"
+        }
+      }
+    },
+    "cherry-mx2a-silent-red": {
+      "#e4e4d8 #eef0ea #e26a5e": {
+        "file": "cherry-mx2a-silent-red",
+        "version": "2385c6d8",
+        "details": {
+          "up": "3c1998ba",
+          "down": "68b55b8a"
+        }
+      }
+    },
+    "kbdfans-athena-75": {
+      "75 aluminium #7fa3c7 #33353a #dfe6ee": {
+        "file": "athena75-blue",
+        "version": "b8590aa3"
+      },
+      "75 aluminium #a593c9 #33353a #e2dcec": {
+        "file": "athena75-purple",
+        "version": "4e34871b"
+      },
+      "75 aluminium #2f5a48 #33353a #9fbcae": {
+        "file": "athena75-green",
+        "version": "a49b0ed8"
+      },
+      "75 aluminium #26272b #33353a #85898f": {
+        "file": "athena75-black",
+        "version": "b4654fb4"
+      }
+    },
+    "gmk-rainy-day-3": {
+      "cherry 65 #c3c5c7 #45484d #bfe0e6": {
+        "file": "gmk-rainyday",
+        "version": "0f4a763e",
+        "details": {
+          "close": "c8a1188d"
+        }
+      }
+    },
+    "gateron-baby-kangaroo-2": {
+      "#ebe5d3 #f0efe6 #7fdc9e": {
+        "file": "gateron-baby-kangaroo-2",
+        "version": "79e6a967",
+        "details": {
+          "up": "a5bf992f",
+          "down": "4972245e"
+        }
+      }
+    },
+    "keychron-q5-max": {
+      "96 aluminium #2c2d31 #1d1e21 #6a6d74": {
+        "file": "q5max-black",
+        "version": "7490fa0f"
+      },
+      "96 aluminium #ebe9e3 #cfcdc6 #a9a79f": {
+        "file": "q5max-white",
+        "version": "e194a68c"
+      }
+    },
+    "gmk-noire": {
+      "cherry 65 #2b2b2c #2b2b2c #efe9d3": {
+        "file": "gmk-noire",
+        "version": "f8953ed2",
+        "details": {
+          "close": "481d70ec"
+        }
+      }
+    },
+    "hmx-saru-v2": {
+      "#8a5a3a #efe9df #e2703a": {
+        "file": "hmx-saru-v2",
+        "version": "f6930bef",
+        "details": {
+          "up": "fb9a00d2",
+          "down": "83750794"
+        }
+      }
+    },
+    "qwertykeys-qk80-mk2": {
+      "tkl aluminium #a9c4d8 #e8edf1 #dfe8ee": {
+        "file": "qk80-ice",
+        "version": "d5b8c725"
+      },
+      "tkl aluminium #e9bcc4 #f3e8ea #f7eef0": {
+        "file": "qk80-pink",
+        "version": "2dee121e"
+      },
+      "tkl aluminium #b79a7c #e9e0d2 #efe6d8": {
+        "file": "qk80-tea",
+        "version": "1ad4d66c"
+      },
+      "tkl aluminium #a3282c #d9dbde #e3bdb8": {
+        "file": "qk80-red",
+        "version": "7f79f1e2"
+      }
+    },
+    "gmk-solarized-reborn": {
+      "cherry 65 #1f5564 #15404d #15404d": {
+        "file": "gmk-solarized",
+        "version": "e10055f4",
+        "details": {
+          "close": "8e267944"
+        }
+      }
+    },
+    "gazzew-boba-u4t": {
+      "#d9d6cd #e6e4dc #b9a68c": {
+        "file": "gazzew-boba-u4t",
+        "version": "5f399109",
+        "details": {
+          "up": "3fceb99d",
+          "down": "a93bf3b2"
+        }
+      }
+    },
+    "qwertykeys-neo98": {
+      "96 aluminium #c08a8f #e9e0e0 #e6cdcf": {
+        "file": "neo98-rose",
+        "version": "c2f37d97"
+      },
+      "96 aluminium #a3b39a #e4e8df #6d7f66": {
+        "file": "neo98-sage",
+        "version": "71983692"
+      },
+      "96 aluminium #c3c7cc #8e949c #5d636c": {
+        "file": "neo98-silver",
+        "version": "ab6c9c60"
+      },
+      "96 aluminium #27282c #3e4047 #85898f": {
+        "file": "neo98-black",
+        "version": "3b22ae53"
+      }
+    },
+    "gmk-greg-2": {
+      "cherry 65 #f3c613 #f3f1ea #2b2c2e": {
+        "file": "gmk-greg",
+        "version": "ec145ea7",
+        "details": {
+          "close": "286fb13d"
+        }
+      }
+    },
+    "epomaker-creamy-jade": {
+      "#c3d6da #bfe0e6 #cfe6ea": {
+        "file": "epomaker-creamy-jade",
+        "version": "2abb9851",
+        "details": {
+          "up": "21c7dd1e",
+          "down": "746c36ef"
+        }
+      }
+    },
+    "rainy-75": {
+      "75 aluminium #c9ccd0 #e4e6e8 #8d929b": {
+        "file": "rainy75-silver",
+        "version": "121bb3cd"
+      },
+      "75 aluminium #f0f0ee #d8dadd #a7adb6": {
+        "file": "rainy75-white",
+        "version": "d540afdf"
+      },
+      "75 aluminium #6f94bd #dfe6ee #c7d5e4": {
+        "file": "rainy75-blue",
+        "version": "470a7169"
+      }
+    },
+    "gmk-mtnu-oblivion": {
+      "mtnu 65 #eceae3 #54585e #54585e": {
+        "file": "mtnu-hagoromo",
+        "version": "3b4fa510",
+        "details": {
+          "close": "7ed0e373"
+        }
+      },
+      "mtnu 65 #6a7177 #484c52 #484c52": {
+        "file": "mtnu-oblivion",
+        "version": "f07ad66b",
+        "details": {
+          "close": "9953791d"
+        }
+      }
+    },
+    "gateron-oil-king": {
+      "#1d1e21 #26272b #2f3035": {
+        "file": "gateron-oil-king",
+        "version": "22e2f0a5",
+        "details": {
+          "up": "61196449",
+          "down": "6e8473e8"
+        }
+      }
+    },
+    "qwertykeys-neo75": {
+      "75 aluminium #d9743a #e9e4dc #f0d3bf": {
+        "file": "neo75-orange",
+        "version": "39179896"
+      },
+      "75 aluminium #2f6c70 #d5dedd #a8c9c6": {
+        "file": "neo75-teal",
+        "version": "33e6c1dd"
+      },
+      "75 aluminium #5c6f8a #d8dee5 #c7ced7": {
+        "file": "neo75-slate",
+        "version": "e707f6e6"
+      },
+      "75 aluminium #27282c #3e4047 #85898f": {
+        "file": "neo75-black",
+        "version": "d6f64244"
       }
     }
   },
   "builds": {
     "NEO65-NAVY HOLYPANDA-35 MITO-CANVAS": {
       "file": "build-neo65-navy",
-      "version": "fe45baca"
+      "version": "e5309da9"
     },
     "QK65-PINK INKRED-35 GMK-OLIVIA": {
       "file": "build-qk65-pink",
-      "version": "b084002b"
+      "version": "5653f439"
     },
     "NEO65-RETRO NKCREAM-35 AKKO-9009": {
       "file": "build-neo65-retro",
-      "version": "835c3c61"
+      "version": "109bd3fc"
     },
     "QK65-LILAC TEALIOS-70 GMK-BOTANICAL": {
       "file": "build-qk65-lilac",
-      "version": "7d955106"
+      "version": "fa68036f"
     },
     "GMK67-BLACK MXRED-45 DOMIKEY-DOLCH": {
       "file": "build-gmk67-black",
-      "version": "150b86c1"
+      "version": "ca1a33fc"
     },
     "M1V5-WHITE SILENTPINK-35 KCOEM-BLUISH": {
       "file": "build-m1v5-white",
-      "version": "281bc4a5"
+      "version": "9a0ae5d1"
     },
     "F75-GREEN MXRED-45 AKKO-9009": {
       "file": "build-f75-green",
-      "version": "fde1aaa3"
+      "version": "7aca64d7"
     },
     "HI75-GREEN MXBLUE-45 KCXDA-RETRO": {
       "file": "build-hi75-green",
-      "version": "17a3b3e1"
+      "version": "f31588a7"
     }
   },
   "layers": {
     "kit": {
       "file": "layer-kit",
-      "version": "288c7c46"
+      "version": "dc17d4ec"
     },
     "switches": {
       "file": "layer-switches",
-      "version": "0016ee78"
+      "version": "4af07cdb"
     },
     "keycaps": {
       "file": "layer-keycaps",
-      "version": "c4860bc2"
+      "version": "7fd9a79b"
     }
   }
 }

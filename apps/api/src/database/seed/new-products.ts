@@ -691,7 +691,8 @@ const switches: SeedProduct[] = [
     description:
       'The MX Red with dampers in the stem, in the new version that Cherry lubes at the factory. A classic for offices.',
     specs: switchOf('linear', 45, 3.7, ['pc', 'nylon', 'pom'], {
-      ...{ silent: true, pins: 5 },
+      silent: true,
+      pins: 5,
     }),
     variants: boxes('MX2ASILENT', colours('#e4e4d8', '#eef0ea', '#e26a5e'), {
       45: 700_000,

@@ -73,8 +73,9 @@ function Opening() {
         built part by part
       </h1>
       <p className="max-w-[24rem] lg:max-w-[17rem] lg:pb-2">
-        Real kits, switches and keycaps. See yours in 3D, hear it and type on it
-        before you buy anything.
+        {/* Two lines on a phone in any font, or the keyboard below moves. */}
+        <span className="max-lg:hidden">Real kits, switches and keycaps. </span>
+        See yours in 3D, hear it and type on it before you buy anything.
       </p>
     </div>
   );

@@ -32,7 +32,8 @@ export function TypeLine({
 
   return (
     <div>
-      <label className="relative block cursor-text rounded-lg text-center text-base leading-snug font-semibold focus-within:outline-2 focus-within:outline-offset-8 focus-within:outline-ink sm:text-2xl">
+      {/* Room for two lines on a phone, so that no font or line moves the page. */}
+      <label className="relative grid cursor-text content-center max-sm:min-h-[2.75em] rounded-lg text-center text-base leading-snug font-semibold focus-within:outline-2 focus-within:outline-offset-8 focus-within:outline-ink sm:text-2xl">
         <span className="sr-only">Type this line: {line}</span>
         <span aria-hidden="true">
           {[...line].map((character, i) => (
@@ -87,8 +88,8 @@ export function TypeLine({
         {!typed && (
           <span className="text-ink/80">
             <span className="pointer-coarse:hidden">Click here and type.</span>
-            <span className="pointer-fine:hidden">Tap here and type.</span> The
-            keys go down with yours.
+            <span className="pointer-fine:hidden">Tap here and type.</span>
+            <span className="max-sm:hidden"> The keys go down with yours.</span>
           </span>
         )}
         {result && (

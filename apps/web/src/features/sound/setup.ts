@@ -21,6 +21,7 @@ import {
   type Tone,
 } from './tone';
 import { stock, type Tuning } from './tuning';
+import { voiceOf } from './voices';
 
 type SpecsOf<Kind> = Extract<ProductSpecs, { kind: Kind }>;
 
@@ -197,7 +198,10 @@ export function setupOf({
       minus(toneOfKeycaps(keycaps), toneOfKeycaps()),
       areSwitchesThemselves
         ? noChange
-        : toneBetween(switches.specs, recordedBuilds[switchId]!),
+        : add(
+            toneBetween(switches.specs, recordedBuilds[switchId]!),
+            voiceOf(switches.slug),
+          ),
       tuning.lubed ? lubedTone : noChange,
     ),
   );

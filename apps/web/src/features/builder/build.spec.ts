@@ -14,12 +14,14 @@ import {
   OWN,
   picksFrom,
   picksOf,
+  purchaseOf,
   readPicks,
   settle,
   switchesNeeded,
   toOptions,
   type SpecsOf,
 } from './build';
+import * as shop from './catalogue.fixture';
 
 const kitSpecs = (
   layout: '60' | '65' | '75' | 'tkl',
@@ -308,4 +310,17 @@ it('survives the trip through a link', () => {
   const build = picks('KIT75-A', undefined, 'FULL');
   const { searchParams } = new URL(builderHref(build), 'http://shop.test');
   expect(readPicks((name) => searchParams.get(name))).toEqual(build);
+});
+
+it('can be bought from real boxes, whatever the kit and the switch', () => {
+  const kits = shop.options['keyboard-kit'];
+  for (const option of shop.options.switch) {
+    for (const kit of kits) {
+      const { isAvailable, totalVnd } = purchaseOf(option, kit, shop.plenty);
+      expect(isAvailable, `${option.slug} for ${kit.slug}`).toBe(true);
+      expect(totalVnd).toBeGreaterThan(0);
+      // Sold out is no reason to show a price of nothing.
+      expect(purchaseOf(option, kit, {}).totalVnd).toBeGreaterThan(0);
+    }
+  }
 });

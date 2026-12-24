@@ -25,6 +25,9 @@ export function useListen() {
     () => () => {
       timers.current.forEach(clearTimeout);
       sound.current?.close();
+      // The page comes back as it was, but closed sound stays closed.
+      sound.current = null;
+      setPlaying(null);
     },
     [],
   );

@@ -248,11 +248,11 @@ export function purchaseOf(
         sku,
         pieces: packSize,
         priceVnd,
-        limit: Math.min(limitOf(sku), MAX_LINE_QUANTITY),
+        limit: limitOf(sku),
       })),
     );
 
-  const inStock = buy((sku) => stock[sku] ?? 0);
+  const inStock = buy((sku) => Math.min(stock[sku] ?? 0, MAX_LINE_QUANTITY));
   // When there is too little, still say what it would cost.
   const counts = inStock ?? buy(() => Infinity) ?? new Map<string, number>();
   const boxes = option.boxes

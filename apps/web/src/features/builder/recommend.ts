@@ -41,9 +41,30 @@ type Keycaps = Option<'keycap-set'>;
 
 const feels = { smooth: 'linear', bump: 'tactile', click: 'clicky' } as const;
 
+interface Candidate {
+  kit: Kit;
+  switches: Switches;
+  keycaps: Keycaps;
+  totalVnd: number;
+  score: number;
+}
+
+/** From a real choice to nearly the same keyboard: how two must differ. */
+const differences: ((a: Candidate, b: Candidate) => boolean)[] = [
+  (a, b) =>
+    a.kit.slug !== b.kit.slug &&
+    a.keycaps.slug !== b.keycaps.slug &&
+    a.switches.slug !== b.switches.slug,
+  (a, b) => a.kit.slug !== b.kit.slug && a.switches.slug !== b.switches.slug,
+  (a, b) => a.kit.slug !== b.kit.slug,
+  (a, b) =>
+    a.keycaps.slug !== b.keycaps.slug || a.switches.slug !== b.switches.slug,
+];
+
 /**
- * Tries every combination that can be ordered today. There are a few thousand,
- * which takes a few milliseconds.
+ * Tries every combination that can be ordered today. There are more than a
+ * hundred thousand and it runs again with every answer, so nothing is sorted,
+ * and only the winners get their reasons.
  */
 export function recommend(
   options: Options,
@@ -51,77 +72,110 @@ export function recommend(
   needs: Needs,
   count = 3,
 ): Advice {
-  const kits = options['keyboard-kit'].filter(
-    (kit) =>
-      (!needs.size || kit.specs.layout === needs.size) &&
-      purchaseOf(kit, kit, stock).isAvailable,
-  );
-  const switches = options.switch.filter((each) => suits(each, needs));
-  const found: (Recommendation & { score: number; parts: Set<string> })[] = [];
-
-  for (const kit of kits) {
-    const kitVnd = purchaseOf(kit, kit, stock).totalVnd;
-    const keycaps = options['keycap-set'].flatMap((each) => {
-      const { totalVnd, isAvailable } = purchaseOf(each, kit, stock);
-      const fits = isAvailable && !misfitOf(kit.specs, each.specs);
-      return fits
-        ? [{ each, totalVnd, match: matchOf(kit, each, needs.look) }]
-        : [];
-    });
-    for (const one of switches) {
-      if (misfitOf(kit.specs, one.specs)) continue;
-      const bought = purchaseOf(one, kit, stock);
-      if (!bought.isAvailable) continue;
-      for (const { each, totalVnd: capsVnd, match } of keycaps) {
-        const totalVnd = kitVnd + bought.totalVnd + capsVnd;
-        found.push({
-          picks: {
-            'keyboard-kit': kit.id,
-            switch: one.id,
-            'keycap-set': each.id,
-          },
-          totalVnd,
-          reasons: reasonsFor(kit, one, needs, totalVnd),
-          parts: new Set([kit.slug, each.slug]),
-          score:
-            match +
-            valueOf(totalVnd, needs.budgetVnd) +
-            (needs.room === 'shared' && one.specs.silent ? 1.5 : 0) +
-            (kit.specs.caseMaterial === 'aluminium' ? 0.35 : 0) +
-            (kit.specs.wireless ? 0.15 : 0),
-        });
-      }
-    }
-  }
-
+  const found = candidatesFor(options, stock, needs);
   const { budgetVnd = Infinity } = needs;
   const affordable = found.filter(({ totalVnd }) => totalVnd <= budgetVnd);
   const isOverBudget = affordable.length === 0 && found.length > 0;
-  const ranked = isOverBudget
-    ? found.sort((a, b) => a.totalVnd - b.totalVnd)
-    : affordable.sort((a, b) => b.score - a.score || a.totalVnd - b.totalVnd);
+  const isBetter = isOverBudget
+    ? (a: Candidate, b: Candidate) => a.totalVnd < b.totalVnd
+    : (a: Candidate, b: Candidate) =>
+        a.score > b.score || (a.score === b.score && a.totalVnd < b.totalVnd);
 
-  // Three times nearly the same keyboard is no choice.
-  const chosen: typeof ranked = [];
-  for (const isNew of [
-    (each: (typeof ranked)[0], other: (typeof ranked)[0]) =>
-      each.parts.isDisjointFrom(other.parts),
-    (each: (typeof ranked)[0], other: (typeof ranked)[0]) =>
-      each.parts.difference(other.parts).size > 0,
-  ]) {
-    for (const each of ranked) {
-      if (chosen.length === count) break;
-      if (chosen.every((other) => isNew(each, other))) chosen.push(each);
+  const chosen: Candidate[] = [];
+  for (const isDifferent of differences) {
+    while (chosen.length < count) {
+      let best: Candidate | undefined;
+      for (const each of isOverBudget ? found : affordable) {
+        if (best && !isBetter(each, best)) continue;
+        if (chosen.every((other) => isDifferent(each, other))) best = each;
+      }
+      if (!best) break;
+      chosen.push(best);
     }
   }
   return {
-    recommendations: chosen.map(({ picks, totalVnd, reasons }) => ({
-      picks,
+    recommendations: chosen.map(({ kit, switches, keycaps, totalVnd }) => ({
+      picks: {
+        ...{ 'keyboard-kit': kit.id, switch: switches.id },
+        'keycap-set': keycaps.id,
+      },
       totalVnd,
-      reasons,
+      reasons: reasonsFor(kit, switches, needs, totalVnd),
     })),
     isOverBudget,
   };
+}
+
+function candidatesFor(
+  options: Options,
+  stock: Stock,
+  needs: Needs,
+): Candidate[] {
+  const suitable = options.switch.filter((each) => suits(each, needs));
+  // Kits with as many keys take the same boxes for the same money.
+  const known = new Map<number, { switches: Switches; totalVnd: number }[]>();
+  const switchesFor = (kit: Kit) => {
+    const needed = switchesNeeded(kit);
+    const bought =
+      known.get(needed) ??
+      suitable.flatMap((switches) => {
+        const { totalVnd, isAvailable } = purchaseOf(switches, kit, stock);
+        return isAvailable ? [{ switches, totalVnd }] : [];
+      });
+    known.set(needed, bought);
+    return bought.filter(
+      ({ switches }) => !misfitOf(kit.specs, switches.specs),
+    );
+  };
+  const inStock = (option: Kit | Keycaps) => (stock[option.id] ?? 0) > 0;
+  const keycapSets = options['keycap-set'].filter(inStock);
+
+  return options['keyboard-kit']
+    .filter(
+      (kit) => inStock(kit) && (!needs.size || kit.specs.layout === needs.size),
+    )
+    .flatMap((kit) => {
+      const quality =
+        (kit.specs.caseMaterial === 'aluminium' ? 0.35 : 0) +
+        (kit.specs.wireless ? 0.15 : 0);
+      const fitting = switchesFor(kit);
+      return keycapSets
+        .filter((keycaps) => !misfitOf(kit.specs, keycaps.specs))
+        .flatMap((keycaps) => {
+          const match = matchOf(kit, keycaps, needs.look);
+          const withoutSwitches = priceOf(kit) + priceOf(keycaps);
+          return fitting.map((each) => {
+            const totalVnd = withoutSwitches + each.totalVnd;
+            return {
+              ...{ kit, keycaps, switches: each.switches, totalVnd },
+              score:
+                match +
+                quality +
+                valueOf(totalVnd, needs.budgetVnd) +
+                worthOf(each.switches, each.totalVnd, kit, needs),
+            };
+          });
+        });
+    });
+}
+
+const priceOf = ({ boxes }: Kit | Keycaps) => boxes[0]!.priceVnd;
+
+/**
+ * Whether these switches are worth their money in this kit. The cheapest ones
+ * would be a waste of an expensive kit, and the other way round.
+ */
+function worthOf(
+  { specs }: Switches,
+  switchesVnd: number,
+  kit: Kit,
+  { room }: Needs,
+): number {
+  const share = switchesVnd / priceOf(kit);
+  const balance = -0.3 * Math.abs(Math.log2(share / 0.22));
+  // Dampers cost extra, and take away what others like to hear.
+  if (specs.silent) return balance + (room === 'shared' ? 1.5 : -0.3);
+  return balance;
 }
 
 const suits = ({ specs }: Switches, { feel, room }: Needs) =>

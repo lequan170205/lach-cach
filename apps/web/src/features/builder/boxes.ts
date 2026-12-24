@@ -32,7 +32,8 @@ export function cheapestBoxes(
   best[0] = { costVnd: 0, boxes: 0, counts: boxes.map(() => 0) };
 
   boxes.forEach((box, index) => {
-    for (let copy = 0; copy < box.limit; copy++) {
+    const limit = Math.min(box.limit, Math.ceil(needed / box.pieces));
+    for (let copy = 0; copy < limit; copy++) {
       // Downwards, so that this copy is not taken twice.
       for (let pieces = needed; pieces > 0; pieces--) {
         const rest = best[Math.max(0, pieces - box.pieces)];

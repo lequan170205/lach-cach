@@ -34,7 +34,7 @@ export type Tone = readonly number[];
 
 const WIDE = 7;
 const [HOLLOW, PING] = [WIDE, WIDE + 1];
-const silence: Tone = bands.map(() => 0);
+export const silence: Tone = bands.map(() => 0);
 
 export const add = (...tones: Tone[]): Tone =>
   bands.map((_, i) => tones.reduce((sum, tone) => sum + tone[i]!, 0));
@@ -42,7 +42,7 @@ export const minus = (a: Tone, b: Tone): Tone => a.map((db, i) => db - b[i]!);
 const times = (tone: Tone, by: number): Tone => tone.map((db) => db * by);
 
 /** Louder or quieter around one pitch, `octaves` wide to each side. */
-const around = (hz: number, db: number, octaves = 0.9): Tone =>
+export const around = (hz: number, db: number, octaves = 0.9): Tone =>
   bands.map((band, i) =>
     i < WIDE ? db * Math.exp(-((Math.log2(band.hz / hz) / octaves) ** 2)) : 0,
   );

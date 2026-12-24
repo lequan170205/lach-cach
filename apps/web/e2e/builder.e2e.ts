@@ -457,6 +457,37 @@ test('plays the switch in the kit that is chosen', async ({ page }) => {
   await expect.poll(async () => (await played()).length).toBe(80);
 });
 
+test('has sound again after coming back to the page', async ({ page }) => {
+  const played = await recordSounds(page);
+  await page.goto('/products/cherry-mx-red');
+  const sound = page.getByRole('button', { name: /^Turn the sound/ });
+  await sound.click();
+  await expect.poll(async () => (await played()).length).toBe(40);
+
+  await page
+    .getByRole('link', { name: 'Products', exact: true })
+    .first()
+    .click();
+  await expect(page).toHaveURL('/products');
+  await page.goBack();
+  await expect(page).toHaveURL('/products/cherry-mx-red');
+  // The button says what is true: leaving the page ended the sound.
+  await expect(sound).toHaveAttribute('aria-pressed', 'false');
+  await sound.click();
+  await expect.poll(async () => (await played()).length).toBe(80);
+});
+
+test('fills the largest kit from boxes of ten', async ({ page }) => {
+  await page.goto(
+    '/builder?kit=NEO98-ROSE&switch=BOBAU4T-10&keycap=MTNU-HAGOROMO&step=finish',
+  );
+  await expect(bill(page)).toContainText('102 keys');
+  await expect(bill(page)).toContainText('11 boxes of 10');
+  await expect(bill(page)).not.toContainText('Sold out');
+  await page.getByRole('button', { name: 'Add all to cart' }).click();
+  await expect(page.getByTestId('cart-count')).toHaveText('13');
+});
+
 test('works while the scripts are still loading', async ({ page }) => {
   await page.route('**/_next/static/**/*.js', (route) => route.abort());
 

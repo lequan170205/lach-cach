@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { appearanceSchema, productSpecsSchema } from './catalog.js';
 
-export const MAX_LINE_QUANTITY = 10;
+/** Enough switches for the largest kit when they come in boxes of ten. */
+export const MAX_LINE_QUANTITY = 12;
 export const MAX_CART_LINES = 20;
 /** In one question about stock. */
 export const MAX_STOCK_SKUS = 200;

@@ -17,7 +17,23 @@ describe('recommend', () => {
       expect(build.leftOut).toEqual([]);
       expect(missingFrom(build)).toEqual([]);
     }
-    expect(new Set(builds.map(({ kit }) => kit?.slug)).size).toBe(3);
+    for (const part of ['kit', 'switches', 'keycaps'] as const) {
+      expect(new Set(builds.map((build) => build[part]?.slug)).size).toBe(3);
+    }
+  });
+
+  it('gives different switches to different people', () => {
+    const answers: Needs[] = [
+      ...([{}, { size: '60' }, { size: 'tkl' }, { size: '96' }] as const),
+      ...([
+        { look: 'light' },
+        { look: 'dark' },
+        { look: 'colourful' },
+      ] as const),
+      ...([{ feel: 'smooth' }, { room: 'own' }] as const),
+    ];
+    const first = answers.map((needs) => buildsFor(needs)[0]?.switches?.slug);
+    expect(new Set(first).size).toBeGreaterThan(3);
   });
 
   it('follows the answers', () => {

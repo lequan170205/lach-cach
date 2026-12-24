@@ -3,7 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { seedProducts } from '../../../../api/src/database/seed/products';
 import { recordedSwitches } from './recording';
 import { recordedBuilds, setupOf, type Parts } from './setup';
+import { responseAt } from './tone';
 import { stock, type Tuning } from './tuning';
+import { switchesWithVoices } from './voices';
+
+/** Decibels at some pitch that make two switches different. */
+const HEARD = 1.5;
 
 type SpecsOf<Kind> = Extract<ProductSpecs, { kind: Kind }>;
 
@@ -141,17 +146,34 @@ describe('the products in the shop', () => {
     }
   });
 
-  it('all sound different on the same keyboard, but for one pair', () => {
-    const all = inShop('switch');
-    const byId = Map.groupBy(
-      all,
-      (each) => setupOf({ kit: kit(), switches: each }).id,
+  it('all sound different on the same keyboard', () => {
+    const all = inShop('switch').map((each) => ({
+      slug: each.slug,
+      ...setupOf({ kit: kit(), switches: each }),
+    }));
+    const alike = all.flatMap((one, i) =>
+      all
+        .slice(i + 1)
+        .filter(
+          (other) =>
+            one.switches.id === other.switches.id &&
+            [150, 300, 600, 1200, 2400, 4800, 9000].every(
+              (hz) =>
+                Math.abs(
+                  responseAt(one.tone, hz) - responseAt(other.tone, hz),
+                ) < HEARD,
+            ),
+        )
+        .map((other) => `${one.slug} and ${other.slug}`),
     );
-    // Gateron gives both of these the same numbers and plastics.
-    expect(
-      [...byId.values()]
-        .filter(({ length }) => length > 1)
-        .map((same) => same.map(({ slug }) => slug).toSorted()),
-    ).toEqual([['gateron-baby-kangaroo-2', 'gateron-jupiter-banana']]);
+    expect(alike).toEqual([]);
+  });
+
+  it('have words only for switches that are sold and not recorded', () => {
+    const slugs = inShop('switch').map(({ slug }) => slug);
+    for (const slug of switchesWithVoices) {
+      expect(slugs).toContain(slug);
+      expect(recordedSwitches).not.toContain(slug);
+    }
   });
 });

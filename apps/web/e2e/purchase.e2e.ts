@@ -72,7 +72,7 @@ test('lets nobody take all there is of a product', async ({ page }) => {
   await setStock('BOXNAVY-35', 25);
   await addToCart(page, 'kailh-box-navy');
   await page.goto('/cart');
-  for (let count = 2; count <= 10; count += 1) {
+  for (let count = 2; count <= 12; count += 1) {
     await page.getByRole('button', { name: 'One more Kailh BOX Navy' }).click();
     await expect(page.getByTestId('cart-count')).toHaveText(String(count));
   }
@@ -82,9 +82,9 @@ test('lets nobody take all there is of a product', async ({ page }) => {
   await addToCart(page, 'kailh-box-navy');
   await checkOut(page, 'Cash');
   await expect(
-    page.getByText(/One phone number can order 10 of the same product/),
+    page.getByText(/One phone number can order 12 of the same product/),
   ).toBeInViewport();
-  expect(await stockOf('BOXNAVY-35')).toBe(15);
+  expect(await stockOf('BOXNAVY-35')).toBe(13);
 });
 
 test('explains it when someone else buys the last one first', async ({

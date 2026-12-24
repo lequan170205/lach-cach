@@ -110,7 +110,7 @@ describe('Ordering API', () => {
     it.each([
       { lines: [] },
       { lines: [{ sku: 'BOXNAVY-35', quantity: 0 }] },
-      { lines: [{ sku: 'BOXNAVY-35', quantity: 11 }] },
+      { lines: [{ sku: 'BOXNAVY-35', quantity: 13 }] },
       {
         lines: [
           { sku: 'BOXNAVY-35', quantity: 1 },
@@ -338,11 +338,11 @@ describe('Ordering API', () => {
       await placed(navy(1), 520_000);
     });
 
-    it('counts 10 of a product across orders, until they are cancelled', async () => {
+    it('counts 12 of a product across orders, until they are cancelled', async () => {
       await setStock('BOXNAVY-35', 25);
       const order = await placed(navy(8), 3_920_000);
 
-      const refused = await place(navy(3), 1_470_000).expect(429);
+      const refused = await place(navy(5), 2_450_000).expect(429);
       expect(refused.body).toMatchObject({
         code: 'TOO_MANY_UNITS',
         details: { skus: ['BOXNAVY-35'] },
@@ -350,7 +350,7 @@ describe('Ordering API', () => {
       expect(await stockOf('BOXNAVY-35')).toBe(17);
 
       await http().post(`/orders/${order.id}/cancel`).expect(200);
-      await placed(navy(3), 1_470_000);
+      await placed(navy(5), 2_450_000);
     });
 
     it('stops a script that makes up phone numbers', async () => {

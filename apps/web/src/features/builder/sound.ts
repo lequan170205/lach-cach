@@ -15,6 +15,7 @@ import {
   type Tone,
 } from '@/features/sound/tone';
 import { stock, type Tuning } from '@/features/sound/tuning';
+import { voiceOf } from '@/features/sound/voices';
 import {
   caseMaterialLabels,
   keycapMaterialLabels,
@@ -77,6 +78,9 @@ export function soundWith(build: Build, part: AnyOption): Setup {
   });
 }
 
+const ownToneOf = ({ slug, specs }: NonNullable<Build['switches']>) =>
+  add(toneOfSwitch(specs), voiceOf(slug));
+
 /** Where this build is between deep and bright, and between short and long. */
 export function characterOfBuild(build: Build): Character | null {
   const { kit, switches, keycaps, tuning } = build;
@@ -85,7 +89,7 @@ export function characterOfBuild(build: Build): Character | null {
     add(
       toneOfBoard({ specs: kit.specs, tuning }),
       ...(keycaps ? [heardToneOfKeycaps(keycaps.specs)] : []),
-      ...(switches ? [toneOfSwitch(switches.specs)] : []),
+      ...(switches ? [ownToneOf(switches)] : []),
       ...(isLubed(build) ? [lubedTone] : []),
     ),
   );
@@ -241,7 +245,7 @@ export function tracesOf({ kit, switches, keycaps }: Build) {
     traces.push({
       title: 'Switches',
       what: [...plastics, `${travelMm} mm of travel`].join(', '),
-      effect: comparedWithUsual(toneOfSwitch(switches.specs)),
+      effect: comparedWithUsual(ownToneOf(switches)),
     });
   }
   if (keycaps) {

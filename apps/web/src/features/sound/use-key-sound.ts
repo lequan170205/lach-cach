@@ -64,7 +64,15 @@ export function useKeySound(
       demo.forEach((code) => playKey(code, false));
     };
   }, [sound, setupId]);
-  useEffect(() => () => sound?.close(), [sound]);
+  useEffect(() => {
+    if (!sound) return;
+    return () => {
+      sound.close();
+      // Next.js keeps a page that was left, and shows it again with its state.
+      // The button must not say that there is sound when it is closed.
+      setSound((current) => (current === sound ? null : current));
+    };
+  }, [sound]);
 
   useEffect(() => {
     if (!sound) return;

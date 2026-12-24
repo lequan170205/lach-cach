@@ -3,7 +3,13 @@
 import type { Part, PartKind, Stock } from '@shop/contracts';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import { ExplodedPictures } from '@/features/catalog/art/exploded-pictures';
 import { matOf } from '@/features/catalog/art/mat';
 import { showcase } from '@/features/catalog/art/showcase';
@@ -30,6 +36,7 @@ import { BuildPicture } from './build-picture';
 import { Finish } from './finish';
 import { PartPicker } from './part-picker';
 import { SavedBuilds } from './saved-builds';
+import { SoundStep } from './sound-step';
 import { panelBody, StudioFrame } from './studio-frame';
 import { TotalBar } from './total-bar';
 
@@ -50,6 +57,7 @@ export function Builder({ parts, stock }: { parts: Part[]; stock: Stock }) {
   const { kit } = build;
   const step = readStep(params.get('step')) ?? nextStep(build);
   const list = useTopOf(step);
+  const [isHeard, setIsHeard] = useState(false);
 
   const linkTo: LinkTo = (next, to) => ({
     // Works as a plain link until the scripts have loaded.
@@ -86,7 +94,7 @@ export function Builder({ parts, stock }: { parts: Part[]; stock: Stock }) {
           <SavedBuilds {...{ options, services, stock, linkTo }} />
         </>
       }
-      stage={<Board build={build} empty={<EmptyDesk />} />}
+      stage={<Board build={build} empty={<EmptyDesk />} onSound={setIsHeard} />}
     >
       <StepLinks {...{ build, picks, step, linkTo }} />
       <div ref={list} className={panelBody}>
@@ -110,6 +118,9 @@ export function Builder({ parts, stock }: { parts: Part[]; stock: Stock }) {
         )}
         {step === 'switches' && picker('switch')}
         {step === 'keycaps' && picker('keycap-set')}
+        {step === 'sound' && (
+          <SoundStep {...{ build, picks, linkTo, isHeard }} />
+        )}
         {step === 'finish' && (
           <Finish {...{ build, bill, picks, services, linkTo }} />
         )}
@@ -123,6 +134,7 @@ const stepNames: Record<Step, string> = {
   kit: 'Kit',
   switches: 'Switches',
   keycaps: 'Keycaps',
+  sound: 'Sound',
   finish: 'Finish',
 };
 const kindOf = {
@@ -150,19 +162,21 @@ function StepLinks({
     >
       <ol className="flex">
         {STEPS.map((each) => {
-          const isDone = each !== 'finish' && !missing.includes(kindOf[each]);
+          const isDone =
+            each in kindOf &&
+            !missing.includes(kindOf[each as keyof typeof kindOf]);
           return (
-            <li key={each} className="flex-1">
+            <li key={each} className="flex-auto sm:flex-1">
               <a
                 {...linkTo(picks, each)}
                 aria-current={each === step ? 'step' : undefined}
-                className="flex min-h-13 items-center justify-center gap-1.5 border-b-3 border-transparent text-sm font-medium text-muted hover:text-ink aria-[current=step]:border-ink aria-[current=step]:font-semibold aria-[current=step]:text-ink sm:text-base"
+                className="flex min-h-13 items-center justify-center gap-1 border-b-3 border-transparent text-sm font-medium text-muted sm:gap-1.5 hover:text-ink aria-[current=step]:border-ink aria-[current=step]:font-semibold aria-[current=step]:text-ink sm:text-base"
               >
                 {stepNames[each]}
                 {isDone && (
                   <svg
                     viewBox="0 0 12 12"
-                    className="size-3 fill-none stroke-current stroke-2"
+                    className="size-3 fill-none stroke-current stroke-2 max-sm:size-2.5 max-[23rem]:hidden"
                     role="img"
                     aria-label="chosen"
                   >

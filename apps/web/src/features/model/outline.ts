@@ -9,11 +9,15 @@ const CELLS_PER_UNIT = 4;
  * The openings in the top of a case: one around every group of keys that touch
  * each other. In keyboard units.
  */
-export function openingsAround(keys: Pick<Key, 'x' | 'y' | 'width'>[]) {
+export function openingsAround(keys: Omit<Key, 'code' | 'label'>[]) {
   const cells = new Set<string>();
-  for (const { x, y, width } of keys) {
+  for (const { x, y, width, height = 1 } of keys) {
     for (let cx = x * CELLS_PER_UNIT; cx < (x + width) * CELLS_PER_UNIT; cx++) {
-      for (let cy = y * CELLS_PER_UNIT; cy < (y + 1) * CELLS_PER_UNIT; cy++) {
+      for (
+        let cy = y * CELLS_PER_UNIT;
+        cy < (y + height) * CELLS_PER_UNIT;
+        cy++
+      ) {
         cells.add(`${cx},${cy}`);
       }
     }

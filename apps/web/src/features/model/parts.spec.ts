@@ -1,3 +1,4 @@
+import { LAYOUTS } from '@shop/contracts';
 import { Box3, type BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { shapeOf, type KitSpecs } from './kits';
@@ -19,15 +20,12 @@ describe('caseOf', () => {
     expect(max.y - min.y).toBeGreaterThan(30);
   });
 
-  it.each(['60', '65', '75', 'tkl'] as const)(
-    'has room for all keys of an unknown %s%% kit',
-    (layout) => {
-      const shape = shapeOf('something-new', specs(layout));
-      const { max } = boxOf(caseOf(shape));
-      expect(max.x).toBeGreaterThan((shape.layout.width / 2) * 19.05);
-      expect(max.z).toBeGreaterThan((shape.layout.height / 2) * 19.05);
-    },
-  );
+  it.each(LAYOUTS)('has room for all keys of an unknown %s%% kit', (layout) => {
+    const shape = shapeOf('something-new', specs(layout));
+    const { max } = boxOf(caseOf(shape));
+    expect(max.x).toBeGreaterThan((shape.layout.width / 2) * 19.05);
+    expect(max.z).toBeGreaterThan((shape.layout.height / 2) * 19.05);
+  });
 
   it('covers the edge of the plate', () => {
     const shape = shapeOf('kbdfans-tofu60-redux', specs('60'));

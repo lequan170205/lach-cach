@@ -55,7 +55,8 @@ await page.evaluate(
   `data:font/otf;base64,${font.toString('base64')}`,
 );
 
-const renderer = readFileSync(join(import.meta.dirname, 'render.py'));
+/** Raise it when render.py makes pictures that look different. */
+const LOOK = 1;
 const manifest = only.length
   ? JSON.parse(readFileSync(list, 'utf8'))
   : { products: {}, builds: {}, layers: {} };
@@ -77,7 +78,7 @@ for (const job of wanted) {
     ...{ camera, aspect: scene.aspect, widths, small, floating, cropped },
   };
   const version = createHash('sha256')
-    .update(renderer)
+    .update(`look ${LOOK}`)
     .update(model)
     .update(JSON.stringify(settings))
     .digest('hex')

@@ -19,7 +19,7 @@ Both use the camera in `camera.ts`. The picture is there first, and the live key
 
 **The live view only runs where it runs well.** Its code is loaded when the keyboard is about to be seen and the page has nothing else to do. It draws a frame when something changes and is idle otherwise. Without a graphics card the picture stays. Keys cannot go down in a picture, so a drawing takes its place as soon as somebody types.
 
-**The pictures are committed.** `apps/web/scripts/pictures/make.mjs` compares each model, camera and light with what it was when the picture was taken, and only takes those that changed. The whole catalogue takes almost an hour on four cores, which is too long for CI. A test fails if a product in the seed has no picture.
+**The pictures are committed.** `apps/web/scripts/pictures/make.mjs` compares each model, camera and light with what it was when the picture was taken, and only takes those that changed. The product and its shadow are taken apart, because a soft shadow needs only a quarter of the size. The whole catalogue still takes more than an hour on four cores, which is too long for CI. A test fails if a product in the seed has no picture.
 
 **A new product has a drawing until it has a picture.** The admin area can add products and change colours at any time. The shop looks a picture up by its colours, so it never shows the wrong one. A kit without sizes gets a common shape for its layout and material.
 

@@ -6,24 +6,28 @@ import { caseSize } from '@/features/catalog/art/keyboard-art';
 import { LiveKeyboard, tool } from '@/features/model/components/live-keyboard';
 import { keyboardLayouts, layoutOf } from '@/features/model/layouts';
 import { Heard } from '@/features/sound/components/heard';
-import { setupOf } from '@/features/sound/setup';
 import { useKeySound } from '@/features/sound/use-key-sound';
 import { TypeLine } from '@/features/typing/components/type-line';
 import { modelOf, type Build } from '../build';
+import { soundOf } from '../sound';
 import { stageSize } from './studio-frame';
 
-const largest = caseSize(keyboardLayouts.tkl).width;
+const largest = caseSize(keyboardLayouts['96']).width;
 
 /** The keyboard as far as it is chosen, to turn around, open, hear and type on. */
 export function Board({
-  build: { kit, switches, keycaps },
+  build,
   empty,
+  onSound,
 }: {
   build: Build;
+  /** Says when the sound is switched on, and plays every change. */
+  onSound: (isOn: boolean) => void;
   /** Shown on the desk while there is no kit. */
   empty: ReactNode;
 }) {
-  const setup = kit && switches && setupOf(kit, switches.slug, keycaps?.specs);
+  const { kit, switches, keycaps } = build;
+  const setup = soundOf(build);
   const layout = kit && layoutOf(kit.slug, kit.specs.layout);
   const { isOn, pressed, setKey, keyProps, buttonProps } = useKeySound(
     setup,
@@ -65,6 +69,10 @@ export function Board({
               <button
                 type="button"
                 {...buttonProps}
+                onClick={(event) => {
+                  buttonProps.onClick(event);
+                  onSound(!buttonProps['aria-pressed']);
+                }}
                 aria-label="Sound of this build"
                 className={tool}
               >

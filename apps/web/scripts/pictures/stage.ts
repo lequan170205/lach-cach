@@ -17,11 +17,8 @@ import {
 } from '@/features/model/keyboard';
 import { BUILT_HEIGHT, shapeOf, type KitSpecs } from '@/features/model/kits';
 import { LEGEND_FONT, printKeycaps } from '@/features/model/legends';
-import {
-  KEYCAP_HEIGHT,
-  place,
-  type KeycapProfile,
-} from '@/features/model/parts';
+import { KEYCAP_HEIGHT, place } from '@/features/model/parts';
+import type { KeycapProfile } from '@/features/model/profiles';
 import { createStudio, shadowOf } from '@/features/model/studio';
 
 export interface Scene {

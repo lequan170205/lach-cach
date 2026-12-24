@@ -8,6 +8,8 @@ export const UNIT = 19.05;
 
 /** From the desk to the highest keycap, a little more than any of them. */
 export const BUILT_HEIGHT = 46;
+/** The largest kit in the shop, for those that are shown at the same scale. */
+export const LARGEST_KIT = { width: 408, depth: 149 };
 
 /** A keyboard without switches and keycaps, in millimetres. */
 export interface KitShape {
@@ -28,9 +30,15 @@ export interface KitShape {
   seam?: number;
   knob?: { radius: number; height: number; ring?: boolean };
   /** A plate for a logo, in keyboard units from the top left key. */
-  badge?: { x: number; y: number; width: number; height: number };
-  /** A narrow light in the case, in keyboard units. */
-  light?: { x: number; y: number };
+  badge?: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    isScreen?: boolean;
+  };
+  /** In the case. Its place is in keyboard units, its size in millimetres. */
+  light?: { x: number; y: number; width?: number; depth?: number };
   /** Where the USB-C socket is, from the middle (0) to the edges (±0.5). */
   port?: number;
   /** Colours of what is inside, where they are the same in every colour. */
@@ -90,6 +98,72 @@ const measures: Record<string, Measures> = {
     ...{ width: 312.7, depth: 116.5, front: 19.8, angle: 6.5 },
     ...{ corner: 3.5, edge: 0.9, rim: 8.5, seam: 13 },
     badge: { x: 15, y: 2, width: 1, height: 1 },
+  },
+  'qwertykeys-neo60-core': {
+    ...{ width: 292.9, depth: 108.8, front: 18.2, angle: 8 },
+    ...{ corner: 2.5, edge: 0.7, rim: 9, seam: 12.5 },
+  },
+  'qwertykeys-neo75': {
+    ...{ width: 317.4, depth: 133.8, front: 17.6, angle: 7 },
+    ...{ corner: 2.5, edge: 0.7, rim: 9, seam: 12.5 },
+  },
+  'qwertykeys-neo98': {
+    ...{ width: 398.4, depth: 133.8, front: 17.6, angle: 7 },
+    ...{ corner: 2.5, edge: 0.7, rim: 9, seam: 12.5 },
+  },
+  'qwertykeys-qk80-mk2': {
+    ...{ width: 362, depth: 137, front: 19, angle: 7 },
+    ...{ corner: 6, edge: 1.2, rim: 9, seam: 13 },
+    badge: { x: 15.25, y: 2.5, width: 1.9, height: 1.15, isScreen: true },
+  },
+  'keychron-q2-max': {
+    ...{ width: 327, depth: 121, front: 21, angle: 6.5 },
+    ...{ corner: 5, edge: 0.9, rim: 8, seam: 11, knob },
+  },
+  'keychron-q5-max': {
+    ...{ width: 408, depth: 145, front: 22.6, angle: 5.2 },
+    ...{ corner: 5, edge: 0.9, rim: 8, seam: 11, knob },
+  },
+  'keychron-v3-max': {
+    ...{ width: 367.8, depth: 149, front: 23.6, angle: 4 },
+    ...{ corner: 7, edge: 1.6, rim: 7.5, seam: 9, knob },
+  },
+  'keychron-v5-max': {
+    ...{ width: 391.5, depth: 148.7, front: 21.7, angle: 3.5 },
+    ...{ corner: 7, edge: 1.6, rim: 7.5, seam: 9, knob },
+  },
+  'weikav-lucky65-v2': {
+    ...{ width: 326, depth: 115, front: 20.5, angle: 6 },
+    ...{ corner: 4, edge: 1, rim: 9, seam: 12 },
+  },
+  'rainy-75': {
+    ...{ width: 317.5, depth: 139.7, front: 18, angle: 7 },
+    ...{ corner: 9, edge: 1.6, rim: 8.5, seam: 12 },
+  },
+  'aula-f87-pro': {
+    ...{ width: 365.9, depth: 139, front: 18, angle: 6 },
+    ...{ corner: 9, edge: 1.8, rim: 7, seam: 9 },
+    light: { x: 16.75, y: 3.7, width: 54, depth: 4 },
+  },
+  'aula-f99-pro': {
+    ...{ width: 406.8, depth: 139.3, front: 18, angle: 6 },
+    ...{ corner: 9, edge: 1.8, rim: 7, seam: 9 },
+    knob: { radius: 9.5, height: 11, ring: true },
+    light: { x: 1.5, y: 0.5 },
+  },
+  'kbdfans-athena-75': {
+    ...{ width: 314, depth: 138.5, front: 19, angle: 9 },
+    ...{ corner: 3, edge: 1, rim: 8.5, seam: 12 },
+    badge: { x: 13.85, y: 0, width: 1.05, height: 1, isScreen: true },
+  },
+  'kbdfans-class60-v2': {
+    ...{ width: 316.7, depth: 141.2, front: 19.5, angle: 7 },
+    ...{ corner: 3, edge: 1.2, rim: 8.5, seam: 12 },
+    light: { x: 7.5, y: -0.72, width: 288, depth: 9 },
+  },
+  'kbdfans-holy60': {
+    ...{ width: 304, depth: 109, front: 18.6, angle: 7 },
+    ...{ corner: 4, edge: 1, rim: 7.5 },
   },
   'kbdfans-tofu60-redux': {
     ...{ width: 294.8, depth: 109.3, front: 18.6, angle: 7 },

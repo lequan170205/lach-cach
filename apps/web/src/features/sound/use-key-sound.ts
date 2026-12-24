@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useEffectEvent, useState, type MouseEvent } from 'react';
-import type { KeyboardLayout } from '@/features/model/layouts';
+import { rowOf, type KeyboardLayout } from '@/features/model/layouts';
 import { usePressedKeys } from '@/features/catalog/components/use-pressed-keys';
 import { KeySound, loadSetup } from './key-sound';
 import { sizeOf } from './recording';
@@ -35,6 +35,7 @@ export function useKeySound(
     const key = {
       size: sizeOf(pressed),
       take,
+      row: rowOf(layout, pressed.y),
       side: (middle / width) * 2 - 1,
     };
     if (isDown) sound.press(setup, key);

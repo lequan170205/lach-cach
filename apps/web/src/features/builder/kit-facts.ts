@@ -38,6 +38,22 @@ const facts: Record<string, KitFacts> = {
   },
   'qwertykeys-qk65-v2': { stabilisers: 'included' },
   'kbdfans-tofu60-redux': { stabilisers: 'included' },
+  'keychron-q2-max': { builtGrams: 1528, batteryMah: 4000 },
+  'keychron-q5-max': { builtGrams: 2215, batteryMah: 4000 },
+  'keychron-v3-max': { builtGrams: 895, batteryMah: 4000 },
+  'keychron-v5-max': { builtGrams: 925, batteryMah: 4000 },
+  'qwertykeys-neo60-core': { builtGrams: 1530, batteryMah: 4400 },
+  'qwertykeys-neo75': { bareGrams: 1459, batteryMah: 4400 },
+  'qwertykeys-neo98': { bareGrams: 1798, batteryMah: 4400 },
+  'qwertykeys-qk80-mk2': { builtGrams: 2200, batteryMah: 8000 },
+  'weikav-lucky65-v2': {
+    ...{ bareGrams: 1200, batteryMah: 3750 },
+    ...{ leds: 'south', stabilisers: 'included' },
+  },
+  'rainy-75': { bareGrams: 1800, leds: 'south' },
+  'aula-f99-pro': { batteryMah: 8000 },
+  'kbdfans-athena-75': { builtGrams: 2200, stabilisers: 'included' },
+  'kbdfans-class60-v2': { builtGrams: 2450 },
 };
 
 export const factsOf = (slug: string): KitFacts => facts[slug] ?? {};

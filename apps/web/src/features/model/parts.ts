@@ -1,4 +1,3 @@
-import type { ProductSpecs } from '@shop/contracts';
 import {
   BoxGeometry,
   CircleGeometry,
@@ -7,6 +6,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { UNIT, type KitShape } from './kits';
+import { middleOf } from './layouts';
 import { at, loft, sheet, type Vertex } from './loft';
 import {
   grow,
@@ -15,16 +15,12 @@ import {
   rounded,
   type Point,
 } from './outline';
+import { profiles, type KeycapProfile } from './profiles';
 
 /*
  * All parts in millimetres, with the plate at height 0: x to the right, y up,
  * z towards the typist. The middle of the keys is at x = z = 0.
  */
-
-export type KeycapProfile = Extract<
-  ProductSpecs,
-  { kind: 'keycap-set' }
->['profile'];
 
 const merge = (parts: BufferGeometry[]) =>
   mergeGeometries(
@@ -159,23 +155,41 @@ const PLATE = 1.5;
 const FOAM = 3.5;
 export const BOARD_HEIGHT = -PLATE - FOAM;
 
+/** Where the switches are, and how far the stabilisers are from them. */
 function keySpots(shape: KitShape) {
-  return shape.layout.keys.map(({ x, y, width }) => ({
-    spot: place(shape, x + width / 2, y + 0.5),
-    reach: stabiliserReach(width),
-  }));
+  return shape.layout.keys.map((key) => {
+    const isTall = (key.height ?? 1) > key.width;
+    return {
+      spot: place(shape, ...middleOf(key)),
+      reach: stabiliserReach(Math.max(key.width, key.height ?? 1)),
+      /** From the middle of a tall key, its stabilisers are up and down. */
+      isTall,
+    };
+  });
 }
+
+/** The slots for the two ends of a stabiliser. */
+const slotsOf = (
+  { spot: [x, z], reach, isTall }: ReturnType<typeof keySpots>[number],
+  width: number,
+  depth: number,
+): Point[][] =>
+  (reach ? [-reach, reach] : []).map((side) =>
+    rounded(
+      isTall
+        ? rectangle(depth, width, [x + 0.6, z - side])
+        : rectangle(width, depth, [x + side, z + 0.6]),
+      0.4,
+      2,
+    ),
+  );
 
 /** The plate that holds the switches. */
 export function plateOf(shape: KitShape): BufferGeometry {
   const spots = keySpots(shape);
-  const holes = spots.flatMap(({ spot: [x, z], reach }) => [
-    rounded(rectangle(HOLE, HOLE, [x, z]), 0.4, 2),
-    ...(reach
-      ? [-reach, reach].map((side) =>
-          rounded(rectangle(7, 14.5, [x + side, z + 0.6]), 0.4, 2),
-        )
-      : []),
+  const holes = spots.flatMap((each) => [
+    rounded(rectangle(HOLE, HOLE, each.spot), 0.4, 2),
+    ...slotsOf(each, 7, 14.5),
   ]);
   const { layout } = shape;
   const outline = rectangle(layout.width * UNIT + 6, layout.height * UNIT + 6);
@@ -188,15 +202,12 @@ export function plateOf(shape: KitShape): BufferGeometry {
 /** What shows through the holes of the plate: foam walls. */
 export function foamOf(shape: KitShape): BufferGeometry {
   return merge(
-    keySpots(shape).flatMap(({ spot: [x, z], reach }) => {
-      const hole = rounded(rectangle(HOLE + 1, HOLE + 1, [x, z]), 0.4, 2);
-      const walls = [loft([at(hole, -PLATE), at(hole, BOARD_HEIGHT)])];
-      for (const side of reach ? [-reach, reach] : []) {
-        const slot = rounded(rectangle(8, 15.5, [x + side, z + 0.6]), 0.4, 2);
-        walls.push(loft([at(slot, -PLATE), at(slot, BOARD_HEIGHT)]));
-      }
-      return walls;
-    }),
+    keySpots(shape)
+      .flatMap((each) => [
+        rounded(rectangle(HOLE + 1, HOLE + 1, each.spot), 0.4, 2),
+        ...slotsOf(each, 8, 15.5),
+      ])
+      .map((hole) => loft([at(hole, -PLATE), at(hole, BOARD_HEIGHT)])),
   );
 }
 
@@ -263,11 +274,11 @@ export function stabilisersOf(shape: KitShape) {
     each.translate(x, y, z);
     return each;
   };
-  for (const {
-    spot: [x, z],
-    reach,
-  } of keySpots(shape)) {
+  for (const { spot, reach, isTall } of keySpots(shape)) {
     if (!reach) continue;
+    // A tall one is made around the middle, then turned and moved.
+    const [x, z] = isTall ? [0, 0] : spot;
+    const before = [housings.length, stems.length, wires.length] as const;
     for (const side of [-reach, reach]) {
       const middle = x + side;
       housings.push(
@@ -293,6 +304,15 @@ export function stabilisersOf(shape: KitShape) {
       arm.rotateX(Math.PI / 2);
       arm.translate(x + side * (reach + 3), -2.2, z + 3.3);
       wires.push(arm);
+    }
+    if (!isTall) continue;
+    for (const each of [
+      ...housings.slice(before[0]),
+      ...stems.slice(before[1]),
+      ...wires.slice(before[2]),
+    ]) {
+      each.rotateY(Math.PI / 2);
+      each.translate(spot[0], 0, spot[1]);
     }
   }
   const all = (parts: BufferGeometry[]) =>
@@ -344,88 +364,6 @@ export function knobOf({
 
 const tilt = (degrees: number) => Math.tan((degrees * Math.PI) / 180);
 
-/** How high a key of each row is, and how much its top leans. */
-interface Row {
-  height: number;
-  lean: number;
-}
-
-/** From the function row down to the space bar. */
-const profiles: Record<
-  KeycapProfile,
-  {
-    rows: [Row, Row, Row, Row, Row, Row];
-    /** The top of a key that is one unit wide. */
-    top: { width: number; depth: number; back: number; corner: number };
-    dish: number;
-    round?: boolean;
-    edge: number;
-  }
-> = {
-  cherry: {
-    rows: [
-      ...[
-        { height: 9.6, lean: 7 },
-        { height: 9.6, lean: 7 },
-      ],
-      ...[
-        { height: 8.3, lean: 5 },
-        { height: 7.7, lean: -1 },
-      ],
-      ...[
-        { height: 8.2, lean: -7 },
-        { height: 8.2, lean: -7 },
-      ],
-    ] as [Row, Row, Row, Row, Row, Row],
-    top: { width: 12.2, depth: 14.2, back: 1.2, corner: 2 },
-    ...{ dish: 0.75, edge: 0.55 },
-  },
-  oem: {
-    rows: [
-      ...[
-        { height: 11.4, lean: 8 },
-        { height: 11.4, lean: 8 },
-      ],
-      ...[
-        { height: 9.9, lean: 5 },
-        { height: 9.4, lean: -1 },
-      ],
-      ...[
-        { height: 9.8, lean: -6 },
-        { height: 9.8, lean: -6 },
-      ],
-    ] as [Row, Row, Row, Row, Row, Row],
-    top: { width: 12.4, depth: 14.2, back: 1, corner: 2 },
-    ...{ dish: 0.8, edge: 0.5 },
-  },
-  sa: {
-    rows: [
-      ...[
-        { height: 14.6, lean: 12 },
-        { height: 14.6, lean: 12 },
-      ],
-      ...[
-        { height: 12.9, lean: 6 },
-        { height: 12.4, lean: 0 },
-      ],
-      ...[
-        { height: 13.2, lean: -7 },
-        { height: 12.6, lean: 0 },
-      ],
-    ] as [Row, Row, Row, Row, Row, Row],
-    top: { width: 12.6, depth: 12.8, back: 0, corner: 3 },
-    ...{ dish: 1, round: true, edge: 0.7 },
-  },
-  xda: {
-    rows: Array.from({ length: 6 }, () => ({
-      height: 9.1,
-      lean: 0,
-    })) as unknown as [Row, Row, Row, Row, Row, Row],
-    top: { width: 14.4, depth: 14.4, back: 0, corner: 3.2 },
-    ...{ dish: 0.75, round: true, edge: 0.8 },
-  },
-};
-
 /** The bottom edge of a keycap on a switch that is not pressed. */
 export const KEYCAP_HEIGHT = 6.2;
 /** Between two keycaps, 0.9 mm remain free. */
@@ -437,13 +375,16 @@ export function keycapOf(
   row: number,
   width: number,
   isFine = true,
+  /** In keyboard units, like the width. */
+  tall = 1,
 ): BufferGeometry {
   const { rows, top, dish, round, edge } = profiles[profile];
   const { height, lean } = rows[row]!;
   const isSpace = width > 3;
   const extra = (width - 1) * UNIT;
-  const base = { width: UNIT + extra - GAP, depth: UNIT - GAP };
-  const face = { width: top.width + extra, depth: top.depth };
+  const longer = (tall - 1) * UNIT;
+  const base = { width: UNIT + extra - GAP, depth: UNIT + longer - GAP };
+  const face = { width: top.width + extra, depth: top.depth + longer };
 
   const CORNER = isFine ? 4 : 3;
   const SIDE = isFine ? 7 : 2;
@@ -467,7 +408,11 @@ export function keycapOf(
     const hollow = isSpace
       ? -0.5 * (1 - along ** 2)
       : dish * (1 - (round ? (across ** 2 + along ** 2) / 2 : across ** 2));
-    return height - (z + top.back) * tilt(lean) - Math.max(hollow, -0.6);
+    return (
+      height -
+      (z + top.back) * tilt(tall > 1 ? 0 : lean) -
+      Math.max(hollow, -0.6)
+    );
   };
   // The sides bulge out a little.
   const wall = (share: number) =>

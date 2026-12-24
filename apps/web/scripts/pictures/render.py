@@ -15,7 +15,7 @@ import sys
 import bpy
 import numpy as np
 from mathutils import Vector
-from PIL import Image
+from PIL import Image, ImageFilter
 
 MM = 0.01  # Blender likes things that are a few units large.
 
@@ -114,16 +114,13 @@ def light(floating, near):
     bpy.context.scene.world = world
 
     if floating:
-        return
+        return None
     bpy.ops.mesh.primitive_plane_add(size=60)
-    table = bpy.context.object
-    table.is_shadow_catcher = True
+    return bpy.context.object
 
 
 def look(job):
     scene = bpy.context.scene
-    width, height = job["width"], round(job["width"] / job["aspect"])
-    scene.render.resolution_x, scene.render.resolution_y = width, height
 
     def spot(point):
         x, y, z = point
@@ -158,39 +155,45 @@ def faded(alpha):
     return Image.fromarray((share * 255).round().astype(np.uint8))
 
 
-def smooth(picture):
-    """Takes the grain out of the shadow. Blender only does so for colours."""
-    pixels = np.asarray(picture, dtype=np.float32)
-    alpha = pixels[..., 3]
-    shadow = ((pixels[..., :3].max(2) < 40) & (alpha < 251)).astype(np.float32)
-
-    reach = round(alpha.shape[1] / 160)
-    weights = np.exp(-0.5 * (np.arange(-reach, reach + 1) / (reach / 2)) ** 2)
-
-    def blur(values):
-        for axis in (0, 1):
-            values = sum(
-                weight * np.roll(values, step - reach, axis)
-                for step, weight in enumerate(weights)
-            )
-        return values
-
-    soft = blur(alpha * shadow) / np.maximum(blur(shadow), 1e-6)
-    pixels[..., 3] = np.where(shadow > 0, soft, alpha)
-    pixels[..., :3] *= 1 - shadow[..., None]
-    return Image.fromarray(pixels.round().astype(np.uint8), "RGBA")
+def take(scene, path, width, aspect):
+    scene.render.resolution_x, scene.render.resolution_y = width, round(width / aspect)
+    scene.render.filepath = path
+    bpy.ops.render.render(write_still=True)
 
 
-def save(job):
+def photograph(job, scene, table):
+    """The product and its shadow apart, which takes half the time.
+
+    The table is there in both, because it throws light back. A shadow is soft,
+    so a quarter of the size is enough for it.
+    """
+    product, shadow = job["picture"], job["picture"] + ".shadow.png"
+    if table:
+        table.visible_camera = False
+    take(scene, product, job["width"], job["aspect"])
+    if not table:
+        return Image.open(product)
+    for each in scene.objects:
+        each.visible_camera = each == table
+    table.is_shadow_catcher = True
+    take(scene, shadow, job["width"] // 4, job["aspect"])
+
+    front = Image.open(product)
+    alpha = Image.open(shadow).getchannel("A").filter(ImageFilter.GaussianBlur(1.5))
+    back = Image.new("RGBA", front.size, (0, 0, 0, 255))
+    back.putalpha(alpha.resize(front.size, Image.BICUBIC))
+    return Image.alpha_composite(back, front)
+
+
+def save(job, picture):
     """Writes all sizes, and remembers which model they show."""
-    picture = smooth(Image.open(job["picture"]))
     if not job.get("cropped"):
         picture.putalpha(faded(picture.getchannel("A")))
     for path in job["files"]:
         width = int(path.rsplit("-", 1)[1].split(".")[0])
         size = (width, round(width / job["aspect"]))
         small = picture.resize(size, Image.LANCZOS)
-        small.save(path, quality=84, alpha_quality=100, method=6)
+        small.save(path, quality=84, alpha_quality=100, method=4)
     path = os.path.join(os.path.dirname(job["files"][0]), "versions.json")
     versions = {}
     if os.path.exists(path):
@@ -213,14 +216,12 @@ def main():
                 each.scale = [size * MM for size in each.scale]
                 each.location = [place * MM for place in each.location]
         finish()
-        light(job.get("floating"), 0.3 if job.get("small") else 1)
+        table = light(job.get("floating"), 0.3 if job.get("small") else 1)
         look(job)
         settings = scene.render.image_settings
         settings.file_format = "PNG"
         settings.color_mode = "RGBA"
-        scene.render.filepath = job["picture"]
-        bpy.ops.render.render(write_still=True)
-        save(job)
+        save(job, photograph(job, scene, table))
         print("made", job["file"], flush=True)
 
 

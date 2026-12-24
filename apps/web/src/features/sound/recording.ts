@@ -77,10 +77,14 @@ const switchSources: Sources = {
   'cherry-mx-brown': ['Cherry MX Brown', thomasLai],
   'cherry-mx-blue': ['Cherry MX Blue', thomasLai],
   'cherry-mx-black': ['Cherry MX Black', thomasLai],
+  'cherry-mx-clear': ['Cherry MX Clear', onFreesound('humi74', 412926)],
+  'gateron-pro-black': ['Gateron Black', onFreesound('el_boss', 643559)],
+  'alpaca-v2': ['Alpaca', thomasLai],
+  'everglide-crystal-purple': ['Everglide Crystal Purple', mechvibes],
   'gateron-ink-black-v2': ['Gateron Ink Black', thomasLai],
   'gateron-ink-red-v2': ['Gateron Ink Red', thomasLai],
   'novelkeys-cream': ['NovelKeys Cream', thomasLai],
-  'drop-holy-panda-x': ['Holy Panda from before the X', thomasLai],
+  'drop-holy-panda-x': ['older Holy Panda', thomasLai],
   'kailh-box-navy': ['Kailh BOX Navy', thomasLai],
   'zealpc-turquoise-tealios': ['Turquoise Tealios', thomasLai],
   'everglide-oreo': ['Everglide Oreo', mechvibes],
@@ -108,11 +112,9 @@ const lists = all as unknown as {
 export const recordedSwitches = Object.keys(switchSources);
 export const recordedBoards = Object.keys(boardSources) as BoardId[];
 
-/** @returns null for a switch that nobody has recorded for us yet. */
-export function switchRecording(slug: string): SwitchRecording | null {
-  const source = switchSources[slug];
-  if (!source) return null;
-  const [of, author] = source;
+/** Of one of the `recordedSwitches`. */
+export function switchRecording(slug: string): SwitchRecording {
+  const [of, author] = switchSources[slug]!;
   const { mix, filter = null, ...clips } = lists.switches[slug]!;
   return { id: slug, of, author, clips, filter, mix };
 }

@@ -35,6 +35,7 @@ export const filters: Record<PartKind, Filter[]> = {
         ['65', '65%'],
         ['75', '75%'],
         ['tkl', 'TKL'],
+        ['96', '96%'],
       ] as const
     ).map(([layout, label]) => ({
       id: layout,
@@ -104,9 +105,9 @@ export const filters: Record<PartKind, Filter[]> = {
     },
     ...(
       [
-        ['low', 'Low', ['cherry', 'oem']],
+        ['low', 'Low', ['cherry', 'oem', 'osa']],
         ['flat', 'Flat', ['xda']],
-        ['tall', 'Tall', ['sa']],
+        ['tall', 'Tall', ['sa', 'ksa', 'mtnu']],
       ] as const
     ).map(([id, label, profiles]) => ({
       id,

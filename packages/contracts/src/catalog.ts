@@ -1,6 +1,36 @@
 import { z } from 'zod';
 
-export const LAYOUTS = ['60', '65', '75', 'tkl'] as const;
+export const LAYOUTS = ['60', '65', '75', 'tkl', '96'] as const;
+/** Between the switches and the case. It holds the switches. */
+export const PLATES = [
+  'aluminium',
+  'brass',
+  'steel',
+  'carbon-fibre',
+  'fr4',
+  'polycarbonate',
+  'pom',
+  'pp',
+] as const;
+/** What the housings and stems of switches are made of. */
+export const SWITCH_PLASTICS = [
+  'pc',
+  'nylon',
+  'pom',
+  'pok',
+  'pe',
+  'blend',
+] as const;
+export const KEYCAP_PROFILES = [
+  'cherry',
+  'oem',
+  'osa',
+  'ksa',
+  'mtnu',
+  'sa',
+  'xda',
+] as const;
+export const KEYCAP_MATERIALS = ['pbt', 'abs', 'pc', 'ceramic'] as const;
 /** What a keyboard is made of. */
 export const PART_KINDS = ['keyboard-kit', 'switch', 'keycap-set'] as const;
 /** The shop also sells work: putting those parts together. */
@@ -10,14 +40,17 @@ export const PRODUCT_SORTS = ['newest', 'price-asc', 'price-desc'] as const;
 export const MAX_PAGE_SIZE = 48;
 
 const layoutSchema = z.enum(LAYOUTS);
+const plasticSchema = z.enum(SWITCH_PLASTICS).optional();
 
 /** Technical specs differ per kind; `kind` tells the client which shape it got. */
 export const productSpecsSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('keyboard-kit'),
     layout: layoutSchema,
-    mount: z.enum(['gasket', 'top', 'tray']),
+    mount: z.enum(['gasket', 'leaf-spring', 'top', 'tray']),
     caseMaterial: z.enum(['aluminium', 'polycarbonate', 'abs']),
+    /** The one in the box. Missing where the maker does not say. */
+    plate: z.enum(PLATES).optional(),
     switchPins: z.union([z.literal(3), z.literal(5)]),
     wireless: z.boolean(),
   }),
@@ -29,11 +62,17 @@ export const productSpecsSchema = z.discriminatedUnion('kind', [
     travelMm: z.number().positive(),
     /** Damped at both ends of the travel. */
     silent: z.boolean(),
+    /** What the top and bottom housing and the stem are made of, if known. */
+    top: plasticSchema,
+    bottom: plasticSchema,
+    stem: plasticSchema,
   }),
   z.object({
     kind: z.literal('keycap-set'),
-    profile: z.enum(['cherry', 'oem', 'sa', 'xda']),
-    material: z.enum(['pbt', 'abs']),
+    profile: z.enum(KEYCAP_PROFILES),
+    material: z.enum(KEYCAP_MATERIALS),
+    /** Of the walls, if the maker says so. */
+    thicknessMm: z.number().positive().max(5).optional(),
     layouts: z.array(layoutSchema).min(1),
   }),
   z.object({ kind: z.literal('service') }),
@@ -110,6 +149,8 @@ export const listProductsQuerySchema = z
   );
 
 export type Layout = z.infer<typeof layoutSchema>;
+export type Plate = (typeof PLATES)[number];
+export type SwitchPlastic = (typeof SWITCH_PLASTICS)[number];
 export type ProductKind = (typeof PRODUCT_KINDS)[number];
 export type PartKind = (typeof PART_KINDS)[number];
 export type ProductSort = (typeof PRODUCT_SORTS)[number];

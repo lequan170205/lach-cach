@@ -11,6 +11,7 @@ import {
   type Texture,
 } from 'three';
 import { UNIT, type KitShape, type KitSpecs } from './kits';
+import { middleOf, rowOf } from './layouts';
 import { at as ringAt, loft } from './loft';
 import { dark, gold, metal, plastic } from './materials';
 import { grow, rectangle, rounded } from './outline';
@@ -28,9 +29,9 @@ import {
   socketsOf,
   stabilisersOf,
   switchOf,
-  type KeycapProfile,
   type StemKind,
 } from './parts';
+import type { KeycapProfile } from './profiles';
 
 /** How far a key goes down. */
 export const TRAVEL = 3.6;
@@ -123,13 +124,16 @@ export function buildKit(shape: KitShape, look: KitLook): Layer {
     add(
       'badge',
       plaque(badge.width * UNIT - 3, badge.height * UNIT - 3),
-      metal('badge', accent, 0.12),
+      badge.isScreen
+        ? plastic('badge', '#0b0c10', 0.08)
+        : metal('badge', accent, 0.12),
       [x, rim, z],
     );
   }
   if (light) {
     const [x, z] = place(shape, light.x, light.y);
-    add('light', plaque(2.2, 11), plastic('light', '#f4f5f6', 0.3), [
+    const { width = 2.2, depth = 11 } = light;
+    add('light', plaque(width, depth), plastic('light', '#f4f5f6', 0.3), [
       x,
       rim,
       z,
@@ -141,7 +145,7 @@ export function buildKit(shape: KitShape, look: KitLook): Layer {
 export function buildSwitches(shape: KitShape, look: SwitchLook): Layer {
   const object = new Group();
   const { keys } = shape.layout;
-  const spots = keys.map((key) => middleOf(shape, key));
+  const spots = keys.map((key) => place(shape, ...middleOf(key)));
   const repeat = (
     name: string,
     geometry: BufferGeometry,
@@ -183,12 +187,13 @@ export function buildKeycaps(shape: KitShape, look: KeycapLook): Layer {
   const shapes = new Map<string, BufferGeometry>();
   const caps = new Map<string, Mesh>();
   for (const key of layout.keys) {
-    const row = rowOf(shape, key.y);
-    const id = `${row} ${key.width}`;
+    const row = rowOf(layout, key.y);
+    const id = `${row} ${key.width} ${key.height}`;
     const cap =
-      shapes.get(id) ?? keycapOf(look.profile, row, key.width, look.isFine);
+      shapes.get(id) ??
+      keycapOf(look.profile, row, key.width, look.isFine, key.height);
     shapes.set(id, cap);
-    const [x, z] = middleOf(shape, key);
+    const [x, z] = place(shape, ...middleOf(key));
     const mesh = solid(key.code, printed(cap, shape, [x, z]), material);
     mesh.position.set(x, KEYCAP_HEIGHT, z);
     object.add(mesh);
@@ -203,10 +208,6 @@ export function buildKeycaps(shape: KitShape, look: KeycapLook): Layer {
     },
   };
 }
-
-/** From the function row (0) down to the space bar (5). */
-const rowOf = ({ layout }: KitShape, y: number) =>
-  Math.min(Math.floor(y) + (layout.height > 5.5 ? 0 : 1), 5);
 
 /** Leans a keyboard as its case does, so that it stands on a desk at height 0. */
 export function standing(shape: KitShape): Group {
@@ -273,11 +274,6 @@ function solid(name: string, geometry: BufferGeometry, material: Material) {
   mesh.castShadow = mesh.receiveShadow = true;
   return mesh;
 }
-
-const middleOf = (
-  shape: KitShape,
-  { x, y, width }: { x: number; y: number; width: number },
-) => place(shape, x + width / 2, y + 0.5);
 
 const moved = (x: number, y: number, z: number) =>
   new Matrix4().makeTranslation(x, y, z);

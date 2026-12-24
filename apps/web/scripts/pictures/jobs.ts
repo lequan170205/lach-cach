@@ -23,7 +23,7 @@ import {
   type View,
 } from '@/features/model/camera';
 import { stemOf, type KitSpecs } from '@/features/model/kits';
-import type { KeycapProfile } from '@/features/model/parts';
+import type { KeycapProfile } from '@/features/model/profiles';
 import type { Scene } from './stage';
 
 export interface Job {

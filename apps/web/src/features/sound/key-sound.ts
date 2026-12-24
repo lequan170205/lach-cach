@@ -8,6 +8,7 @@ import {
   type Recording,
 } from './recording';
 import type { Setup } from './setup';
+import { bands, type Tone } from './tone';
 
 /** The rate of the files, so that nothing has to be converted while playing. */
 const RATE = 44_100;
@@ -17,6 +18,10 @@ const TOO_LATE_MS = 1000;
 const UNEVEN_DB = 1.5;
 /** Where nobody recorded a large key, a letter played lower takes its place. */
 const lower: Record<KeySize, number> = { letter: 1, wide: 0.94, space: 0.88 };
+/** Without grease, the wire of a long key ticks right after the key lands. */
+const RATTLE = { after: 0.011, decibels: -7, pitch: 1.7 };
+/** More than anyone compares at a time. */
+const MOST_MIXERS = 24;
 
 const files = new Map<string, AudioBuffer>();
 const loading = new Map<string, Promise<AudioBuffer>>();
@@ -50,6 +55,8 @@ export interface Key {
   size: KeySize;
   /** Decides which of the recorded presses it is. */
   take: number;
+  /** From the function row (0) down to the space bar (5). */
+  row: number;
   /** From -1 on the left of the keyboard to 1 on the right. */
   side: number;
 }
@@ -58,6 +65,15 @@ export interface Key {
 interface Mixer {
   board: AudioNode;
   switches: AudioNode;
+  close(): void;
+}
+
+/** One clip, on its way to one input of a mixer. */
+interface Strike {
+  movement: Movement;
+  key: Key;
+  pitch: number;
+  uneven: number;
 }
 
 /**
@@ -133,12 +149,17 @@ export class KeySound {
     key: Key,
     delay: number,
   ): void {
-    const { board, switches, isComplete, pitch } = setup;
+    const { board, switches, isComplete, pitches, hasDryStabilisers } = setup;
     const mixer = this.mixerOf(setup);
     const now = this.audio.currentTime + delay;
     const uneven = (Math.random() * 2 - 1) * UNEVEN_DB;
-    const strike = { movement, key, pitch, uneven };
+    const strike = { movement, key, pitch: pitches[key.row]!, uneven };
 
+    if (hasDryStabilisers && key.size !== 'letter') {
+      const rattle = { ...strike, pitch: strike.pitch * RATTLE.pitch };
+      const { after, decibels } = RATTLE;
+      this.playClip(switches, rattle, mixer.switches, now + after, decibels);
+    }
     if (isComplete) {
       this.playClip(board, strike, mixer.board, now, 0);
       return;
@@ -151,12 +172,7 @@ export class KeySound {
 
   private playClip(
     recording: Recording,
-    {
-      movement,
-      key: { size, take, side },
-      pitch,
-      uneven,
-    }: { movement: Movement; key: Key; pitch: number; uneven: number },
+    { movement, key: { size, take, side }, pitch, uneven }: Strike,
     into: AudioNode,
     when: number,
     decibels: number,
@@ -177,25 +193,44 @@ export class KeySound {
 
   /**
    * The switch changes the sound of the keyboard, and the keyboard that of the
-   * switch. ABS keycaps change both.
+   * switch. Keycaps, plate, foam and the rest change both.
    */
   private mixerOf(setup: Setup): Mixer {
-    const { id, board, switches, isComplete, hasAbsKeycaps } = setup;
+    const { id, board, switches, isComplete, hasAbsKeycaps, tone } = setup;
     const known = this.mixers.get(id);
     if (known) return known;
 
-    const out = hasAbsKeycaps
-      ? this.filter(board, board.abs, this.output)
-      : this.output;
+    const own = this.toned(tone);
+    const out = hasAbsKeycaps ? this.filter(board, board.abs, own) : own;
     const mixer: Mixer = {
       board:
         switches.filter && !isComplete
           ? this.filter(switches, switches.filter, out)
           : out,
       switches: this.filter(board, board.filter, out),
+      close: () => own.disconnect(),
     };
+    if (this.mixers.size >= MOST_MIXERS) {
+      const [oldest, old] = this.mixers.entries().next().value!;
+      old.close();
+      this.mixers.delete(oldest);
+    }
     this.mixers.set(id, mixer);
     return mixer;
+  }
+
+  /** One filter for each band that is not flat, one after the other. */
+  private toned(tone: Tone): AudioNode {
+    const first = new GainNode(this.audio, { gain: quieterFor(tone) });
+    const last = tone.reduce<AudioNode>((from, gain, i) => {
+      if (gain === 0) return from;
+      const { type, hz, q } = bands[i]!;
+      return from.connect(
+        new BiquadFilterNode(this.audio, { type, frequency: hz, Q: q, gain }),
+      );
+    }, first);
+    last.connect(this.output);
+    return first;
   }
 
   private filter(
@@ -217,6 +252,13 @@ export class KeySound {
     return filter;
   }
 }
+
+/** So that a build with more of everything is fuller, and not only louder. */
+const quieterFor = (tone: Tone): number => {
+  const wide = tone.slice(1, 6);
+  const mean = wide.reduce((sum, db) => sum + db, 0) / wide.length;
+  return 10 ** ((-mean * 0.6) / 20);
+};
 
 function samplesOf(file: AudioBuffer, [start, length]: Clip) {
   const first = Math.round(start * RATE);

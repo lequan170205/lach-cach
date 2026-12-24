@@ -21,7 +21,7 @@ export function TypingKeyboard({
 }: WholeBuild & { picture: Picture | null }) {
   const build = { kit, switches, keycaps };
   const { isOn, pressed, setKey, keyProps, buttonProps } = useKeySound(
-    setupOf(kit, switches.slug),
+    setupOf({ kit, switches, keycaps: keycaps.specs }),
     layoutOf(kit.slug, kit.specs.layout),
   );
 

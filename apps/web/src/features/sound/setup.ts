@@ -1,77 +1,229 @@
 import type { Layout, ProductSpecs } from '@shop/contracts';
 import {
   boardRecording,
+  recordedSwitches,
   switchRecording,
   type BoardId,
   type BoardRecording,
   type SwitchRecording,
 } from './recording';
+import {
+  add,
+  limited,
+  lubedTone,
+  minus,
+  pitchesOfRows,
+  toneBetween,
+  toneOfBoard,
+  toneOfKeycaps,
+  type Board,
+  type SwitchBuild,
+  type Tone,
+} from './tone';
+import { stock, type Tuning } from './tuning';
 
 type SpecsOf<Kind> = Extract<ProductSpecs, { kind: Kind }>;
 
-interface Kit {
-  slug: string;
-  specs: SpecsOf<'keyboard-kit'>;
+export interface Parts {
+  kit: { slug: string; specs: SpecsOf<'keyboard-kit'> };
+  switches: { slug: string; specs: SpecsOf<'switch'> };
+  /** PBT in Cherry profile if there are none yet, as in the recordings. */
+  keycaps?: SpecsOf<'keycap-set'> | undefined;
+  tuning?: Tuning | undefined;
 }
 
-/** Which recordings are played together, for one combination of parts. */
+/** Which recordings are played together, and how they are changed. */
 export interface Setup {
+  /** The same for everything that sounds the same. */
   id: string;
   board: BoardRecording;
   /** The recorded keyboard is the kit itself, not one that is built like it. */
   isKitItself: boolean;
   switches: SwitchRecording;
+  /** The switches were recorded, not others that are built like them. */
+  areSwitchesThemselves: boolean;
   /** Someone recorded exactly these switches in exactly this keyboard. */
   isComplete: boolean;
   hasAbsKeycaps: boolean;
-  /** How much higher than in the recording: 1 is the same. */
-  pitch: number;
+  /** What the details of this build change, in decibels for each band. */
+  tone: Tone;
+  /** How much higher than in the recording, by row: 1 is the same. */
+  pitches: number[];
+  /** Long keys rattle after they land. */
+  hasDryStabilisers: boolean;
 }
 
-const recordedIn: Record<BoardId, { layout: Layout; switches?: string }> = {
-  'rainy-75': { layout: '75' },
-  'ikki68-aurora': { layout: '65' },
-  whitefox: { layout: '65' },
-  'leobog-hi75': { layout: '75', switches: 'leobog-reaper' },
+interface Recorded extends Board {
+  switches?: string;
+}
+
+const isBuilt = (
+  specs: Board['specs'],
+  tuning: Partial<Tuning> = {},
+): Board => ({ specs, tuning: { ...stock, ...tuning } });
+
+/**
+ * What was in front of the microphone. Nobody wrote down the plate of the
+ * Rainy 75 and of the Aurora: those are the ones that they mostly come with.
+ */
+const recordedBoards: Record<BoardId, Recorded> = {
+  'rainy-75': isBuilt({
+    ...{ layout: '75', mount: 'gasket' },
+    ...{ caseMaterial: 'aluminium', plate: 'fr4' },
+  }),
+  'ikki68-aurora': isBuilt({
+    ...{ layout: '65', mount: 'gasket' },
+    ...{ caseMaterial: 'polycarbonate', plate: 'polycarbonate' },
+  }),
+  whitefox: isBuilt(
+    {
+      ...{ layout: '65', mount: 'tray' },
+      ...{ caseMaterial: 'aluminium', plate: 'aluminium' },
+    },
+    { foam: 'case' },
+  ),
+  'leobog-hi75': {
+    ...isBuilt({
+      ...{ layout: '75', mount: 'gasket' },
+      ...{ caseMaterial: 'aluminium', plate: 'polycarbonate' },
+    }),
+    switches: 'leobog-reaper',
+  },
 };
 
-/** A larger plate sounds a little lower. Estimated, not measured. */
+const of = (
+  feel: SwitchBuild['feel'],
+  actuationGrams: number,
+  travelMm: number,
+  [top, bottom, stem]: [
+    SwitchBuild['top']?,
+    SwitchBuild['bottom']?,
+    SwitchBuild['stem']?,
+  ] = [],
+  silent = false,
+): SwitchBuild => ({
+  ...{ feel, actuationGrams, travelMm, top, bottom, stem, silent },
+});
+
+/** How the recorded switches are built, as far as the makers say. */
+export const recordedBuilds: Record<string, SwitchBuild> = {
+  'cherry-mx-red': of('linear', 45, 4, ['nylon', 'nylon', 'pom']),
+  'cherry-mx-black': of('linear', 60, 4, ['nylon', 'nylon', 'pom']),
+  'cherry-mx-brown': of('tactile', 55, 4, ['nylon', 'nylon', 'pom']),
+  'cherry-mx-clear': of('tactile', 65, 4, ['nylon', 'nylon', 'pom']),
+  'cherry-mx-blue': of('clicky', 60, 4, ['nylon', 'nylon', 'pom']),
+  'gateron-ink-black-v2': of('linear', 60, 4, ['blend', 'blend', 'pom']),
+  'gateron-ink-red-v2': of('linear', 45, 4, ['blend', 'blend', 'pom']),
+  'gateron-pro-black': of('linear', 60, 4, ['pc', 'nylon', 'pom']),
+  'novelkeys-cream': of('linear', 55, 4, ['pom', 'pom', 'pom']),
+  'alpaca-v2': of('linear', 41, 3.9, ['pc', 'nylon', 'pom']),
+  'zealpc-turquoise-tealios': of('linear', 65, 4),
+  'leobog-reaper': of('linear', 45, 3.6),
+  'nuphy-raspberry': of('linear', 46, 3.4),
+  'drop-holy-panda-x': of('tactile', 60, 3.5, ['pc', 'nylon', 'pom']),
+  'everglide-oreo': of('tactile', 45, 4),
+  'everglide-crystal-purple': of('tactile', 55, 4, ['pc', 'pc']),
+  'kailh-box-navy': of('clicky', 75, 3.6, ['pc', 'nylon', 'pom']),
+  'kailh-box-silent-pink': of(
+    'linear',
+    ...([35, 3.6] as const),
+    ['pc', 'nylon', 'pom'],
+    true,
+  ),
+};
+
+/** A larger plate sounds a little lower. */
 const pitches: Record<Layout, number> = {
   '60': 1.02,
   '65': 1.01,
   '75': 1,
   tkl: 0.975,
+  '96': 0.965,
 };
 
-const isRecorded = (slug: string): slug is BoardId => slug in recordedIn;
+const isRecorded = (slug: string): slug is BoardId =>
+  Object.hasOwn(recordedBoards, slug);
 
 /** The kit itself, or else the recorded keyboard that is built most like it. */
-function closestBoard({ slug, specs }: Kit): BoardId {
+function closestBoard({ slug, specs }: Parts['kit']): BoardId {
   if (isRecorded(slug)) return slug;
   if (specs.caseMaterial !== 'aluminium') return 'ikki68-aurora';
-  return specs.mount === 'gasket' ? 'rainy-75' : 'whitefox';
+  return specs.mount === 'gasket' || specs.mount === 'leaf-spring'
+    ? 'rainy-75'
+    : 'whitefox';
 }
 
-/** @returns null if there is no recording of the switch. */
-export function setupOf(
-  kit: Kit,
-  switchSlug: string,
-  keycaps?: SpecsOf<'keycap-set'>,
-): Setup | null {
-  const switches = switchRecording(switchSlug);
-  if (!switches) return null;
+/** How little two switches have in common. */
+function distance(a: SwitchBuild, b: SwitchBuild): number {
+  const plastics = (['top', 'bottom', 'stem'] as const).filter(
+    (part) => a[part] !== b[part],
+  ).length;
+  return (
+    // Dampers are heard more than a bump, and a bump more than the rest.
+    (a.silent === b.silent ? 0 : 1000) +
+    (a.feel === b.feel ? 0 : 100) +
+    Math.abs(a.actuationGrams - b.actuationGrams) / 8 +
+    Math.abs(a.travelMm - b.travelMm) * 4 +
+    plastics * 1.5
+  );
+}
 
-  const id = closestBoard(kit);
-  const recorded = recordedIn[id];
+/** The switch itself, or else the recorded one that is built most like it. */
+function closestSwitch({ slug, specs }: Parts['switches']): string {
+  if (recordedSwitches.includes(slug)) return slug;
+  return recordedSwitches
+    .map((each) => ({ each, by: distance(specs, recordedBuilds[each]!) }))
+    .reduce((best, next) => (next.by < best.by ? next : best)).each;
+}
+
+export function setupOf({
+  kit,
+  switches,
+  keycaps,
+  tuning = stock,
+}: Parts): Setup {
+  const boardId = closestBoard(kit);
+  const recorded = recordedBoards[boardId];
+  const isKitItself = boardId === kit.slug;
+  // Its own box is no change, whatever the shop writes about it.
+  const own = isKitItself ? recorded.specs : kit.specs;
+
+  const switchId = closestSwitch(switches);
+  const areSwitchesThemselves = switchId === switches.slug;
   const hasAbsKeycaps = keycaps?.material === 'abs';
-  const pitch = pitches[kit.specs.layout] / pitches[recorded.layout];
+  const tone = limited(
+    add(
+      minus(toneOfBoard({ specs: own, tuning }), toneOfBoard(recorded)),
+      minus(toneOfKeycaps(keycaps), toneOfKeycaps()),
+      areSwitchesThemselves
+        ? noChange
+        : toneBetween(switches.specs, recordedBuilds[switchId]!),
+      tuning.lubed ? lubedTone : noChange,
+    ),
+  );
+
+  const size = pitches[own.layout] / pitches[recorded.specs.layout];
+  const rows = pitchesOfRows(keycaps);
+  // The recordings have rows of their own, so only what differs from them.
+  const recordedRows = pitchesOfRows();
+  const hasDryStabilisers = tuning.stabilisers === 'dry';
+  const rowPitches = rows.map(
+    (pitch, i) => Math.round((size * pitch * 1000) / recordedRows[i]!) / 1000,
+  );
+
   return {
-    id: [id, switchSlug, hasAbsKeycaps].join(' '),
-    board: boardRecording(id),
-    isKitItself: id === kit.slug,
-    switches,
-    isComplete: recorded.switches === switchSlug,
-    hasAbsKeycaps,
-    pitch,
+    id: [
+      ...[boardId, switchId, hasAbsKeycaps, hasDryStabilisers],
+      ...[tone, rowPitches],
+    ].join(' '),
+    board: boardRecording(boardId),
+    isKitItself,
+    switches: switchRecording(switchId),
+    areSwitchesThemselves,
+    isComplete: areSwitchesThemselves && recorded.switches === switchId,
+    ...{ hasAbsKeycaps, tone, hasDryStabilisers },
+    pitches: rowPitches,
   };
 }
+
+const noChange: Tone = toneOfKeycaps().map(() => 0);

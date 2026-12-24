@@ -12,13 +12,15 @@ import { KeySound, loadSetup } from '../key-sound';
 import type { Setup } from '../setup';
 
 export interface HeardSwitch {
+  slug: string;
   setup: Setup;
   name: string;
   specs: ProductSpecs;
   appearance: Appearance;
 }
 
-const keyOf = (take: number) => ({ size: 'letter', take, side: 0 }) as const;
+const keyOf = (take: number) =>
+  ({ size: 'letter', take, row: 3, side: 0 }) as const;
 
 /** Switches to press and to hear. */
 export function SwitchBar({ switches }: { switches: HeardSwitch[] }) {
@@ -26,16 +28,16 @@ export function SwitchBar({ switches }: { switches: HeardSwitch[] }) {
   const takes = useRef(0);
   const [down, setDown] = useState<string | null>(null);
 
-  const press = ({ setup }: HeardSwitch) => {
-    if (down === setup.switches.id) return;
+  const press = ({ slug, setup }: HeardSwitch) => {
+    if (down === slug) return;
     // Browsers allow sound only after the visitor has done something.
     sound.current ??= new KeySound();
     takes.current += 1;
     sound.current.press(setup, keyOf(takes.current));
-    setDown(setup.switches.id);
+    setDown(slug);
   };
-  const release = ({ setup }: HeardSwitch) => {
-    if (down !== setup.switches.id) return;
+  const release = ({ slug, setup }: HeardSwitch) => {
+    if (down !== slug) return;
     sound.current?.release(setup, keyOf(takes.current));
     setDown(null);
   };
@@ -43,11 +45,11 @@ export function SwitchBar({ switches }: { switches: HeardSwitch[] }) {
   return (
     <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
       {switches.map((each) => {
-        const { setup, name, specs, appearance } = each;
+        const { slug, setup, name, specs, appearance } = each;
         const load = () => loadSetup(setup).catch(() => {});
         return (
           <li
-            key={setup.switches.id}
+            key={slug}
             className="relative overflow-hidden pb-6 text-center"
             style={{ background: matOf(appearance) }}
           >
@@ -69,12 +71,12 @@ export function SwitchBar({ switches }: { switches: HeardSwitch[] }) {
             >
               <PressedSwitch
                 {...{ specs, appearance }}
-                slug={setup.switches.id}
-                isDown={down === setup.switches.id}
+                slug={slug}
+                isDown={down === slug}
               />
             </button>
             <Link
-              href={`/products/${setup.switches.id}`}
+              href={`/products/${slug}`}
               className="relative inline-block px-2 text-lg leading-snug font-semibold underline-offset-4 hover:underline"
             >
               {name}

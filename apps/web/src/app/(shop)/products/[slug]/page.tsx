@@ -158,10 +158,10 @@ async function Product({ params }: { params: Props['params'] }) {
 const choices = {
   'keyboard-kit': { part: 'switches', label: 'Switches' },
   switch: { part: 'kit', label: 'In this kit' },
+  'keycap-set': { part: 'kit', label: 'On this kit' },
 } as const;
 
 async function Listen({ slug, kind }: { slug: string; kind: PartKind }) {
-  if (kind === 'keycap-set') return null;
   const [first, ...others] = pairsWith(slug, await listParts());
   if (!first) return null;
   return <TypingTest pairs={[first, ...others]} choice={choices[kind]} />;

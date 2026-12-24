@@ -11,7 +11,7 @@ import {
   urlOf,
 } from './recording';
 
-const red = switchRecording('cherry-mx-red')!;
+const red = switchRecording('cherry-mx-red');
 
 const fileOf = (id: string) =>
   `${import.meta.dirname}/../../../public/sounds/${id}.flac`;
@@ -34,10 +34,6 @@ describe('recordings', () => {
     }
   });
 
-  it('do not exist for a switch nobody recorded', () => {
-    expect(switchRecording('a-new-switch')).toBeNull();
-  });
-
   it('get a new address when they are cut again', () => {
     expect(urlOf(red)).toBe(`/sounds/cherry-mx-red.flac?v=${clips.version}`);
   });
@@ -58,7 +54,7 @@ describe('clipOf', () => {
   });
 
   it('falls back to a letter where no wide key was recorded', () => {
-    const reaper = switchRecording('leobog-reaper')!;
+    const reaper = switchRecording('leobog-reaper');
     expect(reaper.clips.press.wide).toBeUndefined();
     expect(clipOf(reaper, 'press', 'wide', 0)).toEqual(
       reaper.clips.press.letter![0],

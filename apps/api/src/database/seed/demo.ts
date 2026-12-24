@@ -18,6 +18,8 @@ import { seedProducts } from './products.js';
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Enough to compare the longest period of the report with the one before. */
 const DAYS = 180;
+/** Mixes kits, switches and keycaps. A large prime never hits one twice. */
+const STRIDE = 997;
 
 const accounts = [
   { email: 'admin@lachcach.example', name: 'Mai Tran', role: 'admin' },
@@ -137,7 +139,7 @@ function demoLines(random: () => number): OrderLine[] {
     ),
   );
   return [...chosen].map((index) => {
-    const product = seedProducts[(index * 7) % seedProducts.length]!;
+    const product = seedProducts[(index * STRIDE) % seedProducts.length]!;
     const [sku, variantName, priceVnd] =
       product.variants[Math.floor(random() * product.variants.length)]!;
     return {

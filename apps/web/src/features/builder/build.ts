@@ -9,6 +9,7 @@ import {
   type Stock,
 } from '@shop/contracts';
 import { layoutOf } from '@/features/model/layouts';
+import { readTuning, writeTuning, type Tuning } from '@/features/sound/tuning';
 import { toQuery } from '@/shared/search-params';
 import { cheapestBoxes } from './boxes';
 
@@ -44,6 +45,8 @@ export type Options = { [Kind in PartKind]: Option<Kind>[] };
 export type Picks = { [Kind in PartKind]?: string } & {
   /** The SKU of the service that puts it together. */
   assembly?: string;
+  /** What is different inside, as `writeTuning` writes it. */
+  tuning?: string;
 };
 
 export type Misfit = 'too-many-pins' | 'missing-keys';
@@ -60,6 +63,8 @@ export interface Build {
   own: PartKind[];
   /** The shop puts it together, if all the parts come from the shop. */
   assembly: ProductVariant | null;
+  /** What it sounds like depends on this too. */
+  tuning: Tuning;
 }
 
 export function toOptions(parts: Part[]): Options {
@@ -152,6 +157,7 @@ export function settle(
       (kind) => picks[kind] === OWN,
     ),
     assembly: null,
+    tuning: readTuning(picks.tuning),
   };
   const wanted = slots.filter(([kind]) => picks[kind] && picks[kind] !== OWN);
   build.gone = wanted.filter(([, slot]) => !build[slot]).length;
@@ -194,10 +200,11 @@ export const modelOf = <
   kit: { slug: kit.slug, specs: kit.specs, appearance: kit.appearance },
   switches: switches && {
     slug: switches.slug,
+    specs: switches.specs,
     appearance: switches.appearance,
   },
   keycaps: keycaps && {
-    profile: keycaps.specs.profile,
+    specs: keycaps.specs,
     appearance: keycaps.appearance,
   },
 });
@@ -314,10 +321,12 @@ export const readPicks = (read: (name: string) => string | null): Picks => ({
   switch: read(paramNames.switch) ?? undefined,
   'keycap-set': read(paramNames['keycap-set']) ?? undefined,
   assembly: read('assembly') ?? undefined,
+  // Read once, so that nothing unknown gets into other links.
+  tuning: writeTuning(readTuning(read('sound'))),
 });
 
 /** What the page shows. Not part of the build, so shared links go without. */
-export const STEPS = ['kit', 'switches', 'keycaps', 'finish'] as const;
+export const STEPS = ['kit', 'switches', 'keycaps', 'sound', 'finish'] as const;
 export type Step = (typeof STEPS)[number];
 
 const stepFor = {
@@ -341,6 +350,7 @@ export const queryOf = (picks: Picks, step?: Step): string =>
     [paramNames.switch]: picks.switch,
     [paramNames['keycap-set']]: picks['keycap-set'],
     assembly: picks.assembly,
+    sound: picks.tuning,
     step,
   });
 
@@ -357,11 +367,13 @@ export const picksOf = ({
   keycaps,
   own,
   assembly,
+  tuning,
 }: Build): Picks => ({
   'keyboard-kit': kit?.id,
   switch: own.includes('switch') ? OWN : switches?.id,
   'keycap-set': own.includes('keycap-set') ? OWN : keycaps?.id,
   assembly: assembly?.sku,
+  tuning: writeTuning(tuning),
 });
 
 /** The build in a list of SKUs, or null unless there is exactly one kit. */

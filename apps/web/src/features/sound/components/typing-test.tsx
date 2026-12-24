@@ -19,27 +19,28 @@ interface Look {
 
 export interface Pair {
   kit: Look & { specs: Extract<ProductSpecs, { kind: 'keyboard-kit' }> };
-  switches: Look;
+  switches: Look & { specs: Extract<ProductSpecs, { kind: 'switch' }> };
+  /** Only on the page of a keycap set. */
+  keycaps?: Look & { specs: Extract<ProductSpecs, { kind: 'keycap-set' }> };
 }
 
-/** A kit with switches in it and without keycaps, to type on. */
+/** A kit with switches in it, to type on. */
 export function TypingTest({
   pairs,
   choice,
 }: {
   pairs: [Pair, ...Pair[]];
   /** Which part of the pair the visitor can change. */
-  choice: { part: keyof Pair; label: string };
+  choice: { part: 'kit' | 'switches'; label: string };
 }) {
   const [index, setIndex] = useState(0);
-  const { kit, switches } = pairs[index]!;
+  const { kit, switches, keycaps } = pairs[index]!;
   const layout = layoutOf(kit.slug, kit.specs.layout);
-  const setup = setupOf(kit, switches.slug);
+  const setup = setupOf({ kit, switches, keycaps: keycaps?.specs });
   const { isOn, pressed, setKey, keyProps, buttonProps } = useKeySound(
     setup,
     layout,
   );
-  if (!setup) return null;
 
   return (
     <section className="mt-20 lg:mt-28">
@@ -80,11 +81,13 @@ export function TypingTest({
       <div
         className="mt-6 rounded-2xl px-4 py-6 sm:px-10 sm:py-10"
         style={{
-          background: matOf(pairs[0][otherPart(choice.part)].appearance),
+          background: matOf(
+            (pairs[0].keycaps ?? pairs[0][otherPart(choice.part)]).appearance,
+          ),
         }}
       >
         <LiveKeyboard
-          build={{ kit, switches }}
+          build={{ kit, switches, keycaps: keycaps ?? null }}
           view={typingView}
           pressed={pressed}
           onKey={setKey}
@@ -95,7 +98,11 @@ export function TypingTest({
             layout={layout}
             kit={kit.appearance}
             switches={{ id: switches.slug, appearance: switches.appearance }}
-            keycaps={null}
+            keycaps={
+              keycaps
+                ? { id: keycaps.slug, appearance: keycaps.appearance }
+                : null
+            }
             keyProps={({ code }) => keyProps(code)}
             className="mx-auto h-full max-w-full touch-manipulation overflow-visible select-none"
           />
@@ -103,13 +110,16 @@ export function TypingTest({
       </div>
       <p className="mt-4 max-w-[75ch] text-sm text-muted" role="status">
         {isOn
-          ? 'Now type on your keyboard, or tap the switches. '
-          : 'Turn the sound on, then type on your keyboard or tap the switches. '}
-        <Heard setup={setup} /> The recordings are with PBT keycaps, and the
-        desk changes the sound too, so yours will be a little different.
+          ? 'Now type on your keyboard, or tap the keys. '
+          : 'Turn the sound on, then type on your keyboard or tap the keys. '}
+        <Heard setup={setup} />{' '}
+        {keycaps
+          ? 'What these keycaps change is measured for ABS and estimated for their shape, weight and other plastics.'
+          : 'The recordings are with PBT keycaps, and the desk changes the sound too, so yours will be a little different.'}
       </p>
     </section>
   );
 }
 
-const otherPart = (part: keyof Pair) => (part === 'kit' ? 'switches' : 'kit');
+const otherPart = (part: 'kit' | 'switches') =>
+  part === 'kit' ? 'switches' : 'kit';

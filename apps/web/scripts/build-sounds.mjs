@@ -14,6 +14,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   writeFileSync,
 } from 'node:fs';
@@ -58,6 +59,10 @@ const sources = {
   patter: {
     repository: 'https://github.com/SupernovaIa/patter',
     commit: '62dc1457a4d37d6020ef7e6cca45b1ff15f586ca',
+  },
+  mechanify: {
+    repository: 'https://github.com/abraraltaf92/mechanify',
+    commit: '502e480431dd6bde12821eabfc38acd5b1d35491',
   },
 };
 
@@ -133,6 +138,11 @@ const switches = {
       wide: ['halo-shift', 2],
       space: ['halo-space', 2],
     }),
+  'alpaca-v2': () => kbsim('alpaca'),
+  'everglide-crystal-purple': () =>
+    mechvibes('eg-crystal-purple', 'purple.ogg'),
+  'gateron-pro-black': () => mechanify('Gateron Black'),
+  'cherry-mx-clear': () => mechanify('Cherry MX Clear'),
   'kailh-box-silent-pink': () =>
     buttonSounds({ letter: ['uhk-medium', 6], space: ['uhk-space', 2] }),
 };
@@ -214,6 +224,9 @@ function roomOfSwitches() {
   const kbsimSwitch = (slug) =>
     known(limit(minus(heard[slug], neutral), 12, 0.8), slug);
 
+  const elsewhere = (slug) =>
+    known(limit(minus(heard[slug], neutral), 12, 0.4), slug);
+
   // Mechvibes and kbsim both recorded a Cherry MX Black and a Brown.
   const mechvibesPlace = average(
     ['cherrymx-black-abs', 'cherrymx-brown-abs'].map(packSpectrum),
@@ -233,6 +246,14 @@ function roomOfSwitches() {
     ),
     'cherry-mx-red': mechvibesSwitch('cherry-mx-red', 0.8),
     'everglide-oreo': mechvibesSwitch('everglide-oreo', 0.5),
+    'everglide-crystal-purple': mechvibesSwitch(
+      'everglide-crystal-purple',
+      0.5,
+    ),
+    // Nothing else was recorded in these two places, so less of what they
+    // sound like can be the switch.
+    'gateron-pro-black': elsewhere('gateron-pro-black'),
+    'cherry-mx-clear': elsewhere('cherry-mx-clear'),
     'leobog-reaper': { from: heard['leobog-reaper'], character: null },
     'nuphy-raspberry': known(
       limit(minus(heard['nuphy-raspberry'], heard['leobog-reaper']), 12, 0.5),
@@ -360,6 +381,19 @@ function buttonSounds(files) {
       }),
     );
   return { press: cut(0, 0.19), release: cut(0.2, 0.3) };
+}
+
+/** One file per press and per release. */
+function mechanify(name) {
+  const folder = join(downloads, 'mechanify/Resources/Profiles', name);
+  const read = (side) =>
+    readdirSync(join(folder, side))
+      // The others are copies of these, played higher or lower.
+      .filter((file) => /^[a-z]+-\d+\.wav$/.test(file))
+      .sort()
+      .slice(0, 8)
+      .map((file) => trim(decode(join(folder, side, file))));
+  return { press: { letter: read('down') }, release: { letter: read('up') } };
 }
 
 /** One long file with a list of when each key was pressed. */

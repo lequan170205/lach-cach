@@ -41,6 +41,7 @@ const words: Record<string, string> = {
   PrintScreen: 'PrtSc',
   ScrollLock: 'ScrLk',
   Pause: 'Pause',
+  NumLock: 'Num',
   MetaLeft: 'Win',
   MetaRight: 'Win',
 };
@@ -79,7 +80,12 @@ export function printKeycaps(
   for (const key of keys) {
     const colour = colours[keycapRole(key)];
     context.fillStyle = colour;
-    context.fillRect(key.x - 0.1, key.y - 0.1, key.width + 0.2, 1.2);
+    context.fillRect(
+      key.x - 0.1,
+      key.y - 0.1,
+      key.width + 0.2,
+      (key.height ?? 1) + 0.2,
+    );
   }
   context.textBaseline = 'alphabetic';
   for (const key of keys) {
@@ -126,6 +132,6 @@ function printKey(
     return;
   }
   const text = words[code] ?? label;
-  if (code.startsWith('Key')) write(text, 0.3, 0.43);
+  if (/^(Key|Numpad(\d|D|A|M|S))/.test(code)) write(text, 0.3, 0.43);
   else write(text, 0.165, 0.38);
 }

@@ -13,10 +13,17 @@ export const showcase: WholeBuild = {
   },
   switches: {
     slug: 'drop-holy-panda-x',
+    specs: {
+      ...{ kind: 'switch', feel: 'tactile', pins: 5, silent: false },
+      ...{ actuationGrams: 60, travelMm: 3.5 },
+    },
     appearance: { base: '#27272b', detail: '#f0ece6', accent: '#e58f79' },
   },
   keycaps: {
-    profile: 'xda',
+    specs: {
+      ...{ kind: 'keycap-set', profile: 'xda', material: 'pbt' },
+      layouts: ['65'],
+    },
     appearance: { base: '#ece7da', detail: '#aaa597', accent: '#e0592f' },
   },
 };

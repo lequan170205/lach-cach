@@ -17,8 +17,25 @@ The builder says how heavy a keyboard gets, how large its battery is, on which s
 | Tofu60 Redux    |              |              |       | included                           | kbdfans.com                                                                  |
 | AULA F75        |              |              |       |                                    | nothing found for the kit without switches                                   |
 | Neo80 V2        |              |              |       |                                    | nothing found for this version                                               |
+| Keychron Q2 Max | 1528 g built | 4000 mAh     |       |                                    | keychron.com                                                                 |
+| Keychron Q5 Max | 2215 g built | 4000 mAh     |       |                                    | keychron.com                                                                 |
+| Keychron V3 Max | 895 g built  | 4000 mAh     |       |                                    | keychron.com                                                                 |
+| Keychron V5 Max | 925 g built  | 4000 mAh     |       |                                    | keychron.com                                                                 |
+| Neo60 Core      | 1530 g built | 4400 mAh     |       |                                    | qwertykeys.com                                                               |
+| Neo75           | 1459 g bare  | 4400 mAh     |       |                                    | qwertykeys.com                                                               |
+| Neo98           | 1798 g bare  | 4400 mAh     |       |                                    | qwertykeys.com                                                               |
+| QK80 MK2        | 2200 g built | 8000 mAh     |       |                                    | qwertykeys.com                                                               |
+| Lucky65 V2      | 1200 g bare  | 3750 mAh     | south | included                           | weikav.com, mechmods.co.uk                                                   |
+| Rainy 75        | 1800 g bare  |              | south |                                    | wiki.wobkey.com, keyboardverdict.com                                         |
+| AULA F99 Pro    |              | 8000 mAh     |       |                                    | epomaker.com                                                                 |
+| Athena 75       | 2200 g built |              |       | included                           | kbdfans.com                                                                  |
+| Class60 V2      | 2450 g built |              |       |                                    | kbdfans.com                                                                  |
 
-Collected in December 2026.
+Collected in December 2026. The AULA F87 Pro and F99 Pro and the Rainy 75 are mostly sold with switches and keycaps. The weights found for the two AULA boards are for those, and do not say so clearly, so they are left out.
+
+## Shapes
+
+The width, depth, front height and angle of a kit in [`kits.ts`](../apps/web/src/features/model/kits.ts) are the maker's. Where the keys are was read from photos. Two details are not certain: shops say that the Lucky65 V2 has 66 keys, but not which ones are on the right, and the front height of the AULA boards, the Athena 75 and the Rainy 75 is estimated from the height of the back and the angle.
 
 ## What the light has to do with it
 

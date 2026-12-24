@@ -56,9 +56,10 @@ describe('Catalog API', () => {
   });
 
   it('shows every product exactly once across pages', async () => {
+    const pageSize = 9;
     const pages = await Promise.all(
-      [1, 2, 3, 4].map((page) =>
-        list({ page, pageSize: 9, sort: 'price-asc' }),
+      Array.from({ length: Math.ceil(onShelves.length / pageSize) }, (_, i) =>
+        list({ page: i + 1, pageSize, sort: 'price-asc' }),
       ),
     );
     const slugs = pages.flatMap((page) => page.items.map((item) => item.slug));
@@ -86,26 +87,35 @@ describe('Catalog API', () => {
       minPrice: 1_000_000,
       maxPrice: 3_000_000,
       sort: 'price-asc',
+      pageSize: 48,
     });
 
-    expect(page.items.map((item) => item.slug)).toEqual([
-      'leobog-hi75',
-      'monsgeek-m1-v5',
-      'keychron-v1-max',
-      'kbdfans-tofu60-redux',
-    ]);
+    const wanted = onShelves
+      .filter(({ specs }) => specs.kind === 'keyboard-kit')
+      .map(({ slug, variants }) => ({
+        slug,
+        price: Math.min(...variants.map(([, , priceVnd]) => priceVnd)),
+      }))
+      .filter(({ price }) => price >= 1_000_000 && price <= 3_000_000);
+    expect(wanted.length).toBeGreaterThan(3);
+    expect(page.items.map(({ slug }) => slug).toSorted()).toEqual(
+      wanted.map(({ slug }) => slug).toSorted(),
+    );
+    const prices = page.items.map(({ priceFromVnd }) => priceFromVnd);
+    expect(prices).toEqual(prices.toSorted((a, b) => a - b));
   });
 
   it('shows the lowest variant price and says when prices differ', async () => {
-    const { items } = await list({ pageSize: 48 });
-    const find = (slug: string) => items.find((item) => item.slug === slug);
+    const find = async (q: string) => (await list({ q })).items[0];
 
-    expect(find('cherry-mx-red')).toMatchObject({
+    expect(await find('Cherry MX Red')).toMatchObject({
+      slug: 'cherry-mx-red',
       priceFromVnd: 590_000,
       fromPackSize: 45,
       hasPriceRange: true,
     });
-    expect(find('qwertykeys-neo65')).toMatchObject({
+    expect(await find('Neo65')).toMatchObject({
+      slug: 'qwertykeys-neo65',
       priceFromVnd: 3_210_000,
       fromPackSize: 1,
       hasPriceRange: false,
@@ -116,17 +126,18 @@ describe('Catalog API', () => {
     const page = await list({ kind: 'switch', brand: 'Kailh' });
 
     expect(page.items.every((item) => item.brand === 'Kailh')).toBe(true);
-    expect(page.brands).toEqual([
-      { name: 'Cherry', count: 4 },
-      { name: 'Drop', count: 1 },
-      { name: 'Everglide', count: 1 },
-      { name: 'Gateron', count: 2 },
-      { name: 'Kailh', count: 2 },
-      { name: 'LEOBOG', count: 1 },
-      { name: 'NovelKeys', count: 1 },
-      { name: 'NuPhy', count: 1 },
-      { name: 'ZealPC', count: 1 },
-    ]);
+    const counts = new Map<string, number>();
+    for (const { brand, specs } of onShelves) {
+      if (specs.kind === 'switch') {
+        counts.set(brand, (counts.get(brand) ?? 0) + 1);
+      }
+    }
+    expect(counts.size).toBeGreaterThan(5);
+    expect(
+      Object.fromEntries(page.brands.map((b) => [b.name, b.count])),
+    ).toEqual(Object.fromEntries(counts));
+    const names = page.brands.map(({ name }) => name.toLowerCase());
+    expect(names).toEqual(names.toSorted());
   });
 
   it.each([

@@ -3,7 +3,7 @@ import type { Setup } from '../setup';
 
 /** Says what is playing and whose work it is. */
 export function Heard({
-  setup: { board, switches, isKitItself, isComplete },
+  setup: { board, switches, isKitItself, areSwitchesThemselves, isComplete },
 }: {
   setup: Setup;
 }) {
@@ -16,7 +16,10 @@ export function Heard({
       {!isComplete && (
         <>
           Mixed with real {switches.of} switches, recorded by{' '}
-          <By recording={switches} />.
+          <By recording={switches} />
+          {!areSwitchesThemselves &&
+            ', because nobody has recorded yours and these are the closest'}
+          .
         </>
       )}
     </>

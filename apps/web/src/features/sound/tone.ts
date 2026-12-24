@@ -1,0 +1,336 @@
+import type { Plate, ProductSpecs, SwitchPlastic } from '@shop/contracts';
+import { heightsOf, profiles } from '@/features/model/profiles';
+import type { Tuning } from './tuning';
+
+/*
+ * What each detail of a keyboard does to its sound.
+ *
+ * Nobody has published measurements of this, so the numbers are estimates.
+ * They follow from how stiff, heavy and damped a part is, and from what
+ * builders agree on when they swap that one part. Only differences count: what
+ * a recorded keyboard has too cancels out, and a recorded combination stays as
+ * it was recorded.
+ */
+
+type SpecsOf<Kind> = Extract<ProductSpecs, { kind: Kind }>;
+type KitSpecs = SpecsOf<'keyboard-kit'>;
+type KeycapSpecs = SpecsOf<'keycap-set'>;
+
+/** Seven wide ranges, then two narrow ones that ring like a bell. */
+export const bands = [
+  { type: 'lowshelf', hz: 140, q: 0.7 },
+  { type: 'peaking', hz: 280, q: 0.9 },
+  { type: 'peaking', hz: 600, q: 1 },
+  { type: 'peaking', hz: 1250, q: 1 },
+  { type: 'peaking', hz: 2500, q: 1 },
+  { type: 'peaking', hz: 4600, q: 1.1 },
+  { type: 'highshelf', hz: 8000, q: 0.7 },
+  { type: 'peaking', hz: 660, q: 14 },
+  { type: 'peaking', hz: 3400, q: 18 },
+] as const satisfies { type: BiquadFilterType; hz: number; q: number }[];
+
+/** In decibels, one for each band. */
+export type Tone = readonly number[];
+
+const WIDE = 7;
+const [HOLLOW, PING] = [WIDE, WIDE + 1];
+const silence: Tone = bands.map(() => 0);
+
+export const add = (...tones: Tone[]): Tone =>
+  bands.map((_, i) => tones.reduce((sum, tone) => sum + tone[i]!, 0));
+export const minus = (a: Tone, b: Tone): Tone => a.map((db, i) => db - b[i]!);
+const times = (tone: Tone, by: number): Tone => tone.map((db) => db * by);
+
+/** Louder or quieter around one pitch, `octaves` wide to each side. */
+const around = (hz: number, db: number, octaves = 0.9): Tone =>
+  bands.map((band, i) =>
+    i < WIDE ? db * Math.exp(-((Math.log2(band.hz / hz) / octaves) ** 2)) : 0,
+  );
+/** How much the empty space in the case, or a metal plate, rings after a key. */
+const hollow = (db: number): Tone => silence.with(HOLLOW, db);
+const ping = (db: number): Tone => silence.with(PING, db);
+
+// ---- The keyboard
+
+/** Compared with an aluminium plate. */
+const plates: Record<Plate, Tone> = {
+  aluminium: silence,
+  brass: add(around(4600, 3.5), around(300, -1), ping(5)),
+  steel: add(around(3000, 3.5), around(250, -1.5), ping(6)),
+  'carbon-fibre': add(around(5200, 2.5), around(350, -2.5), ping(-2)),
+  fr4: add(around(550, 1.5), around(3200, -1.5), ping(-4)),
+  polycarbonate: add(around(320, 3.5), around(4600, -4), ping(-6)),
+  pom: add(around(260, 4), around(3000, -4), around(8000, -3), ping(-7)),
+  pp: add(around(420, 3), around(5500, -6, 1.2), ping(-8)),
+};
+
+const mounts: Record<KitSpecs['mount'], Tone> = {
+  gasket: silence,
+  'leaf-spring': add(around(230, 1.5), around(2800, -1.2), ping(-1)),
+  top: add(around(2500, 2), around(200, -1.5), ping(3)),
+  tray: add(around(1000, 2), around(3600, 2), hollow(2), ping(4)),
+};
+
+const cases: Record<KitSpecs['caseMaterial'], Tone> = {
+  aluminium: silence,
+  polycarbonate: add(around(380, 2.5), around(5200, -2.5), hollow(1)),
+  abs: add(around(750, 2.5), around(140, -2), around(6500, -1.5), hollow(2)),
+};
+
+/** The more air there is in a case, the deeper it sounds. */
+const sizes: Record<KitSpecs['layout'], Tone> = {
+  '60': around(150, -1.5),
+  '65': around(150, -0.7),
+  '75': silence,
+  tkl: around(150, 0.8),
+  '96': around(150, 1.4),
+};
+
+const foams: Record<Tuning['foam'], Tone> = {
+  all: silence,
+  case: add(around(1900, 2.5), around(4600, 2), ping(3)),
+  none: add(
+    ...[around(220, 3), around(750, 3.5), around(4600, 2.5)],
+    ...[hollow(9), ping(5)],
+  ),
+};
+
+export interface Board {
+  specs: Pick<KitSpecs, 'layout' | 'mount' | 'caseMaterial' | 'plate'>;
+  tuning: Tuning;
+}
+
+const tape: Tone = add(around(330, 3), around(5500, -4), ping(-2));
+const bareDesk: Tone = add(around(170, 3), around(950, 2));
+
+/** Where a maker does not say, most kits of today have this one. */
+const COMMON_PLATE: Plate = 'polycarbonate';
+export const plateIn = ({ specs, tuning }: Board): Plate =>
+  tuning.plate ?? specs.plate ?? COMMON_PLATE;
+
+export const toneOfBoard = (board: Board): Tone => {
+  const { specs, tuning } = board;
+  return add(
+    plates[plateIn(board)],
+    mounts[specs.mount],
+    cases[specs.caseMaterial],
+    sizes[specs.layout],
+    foams[tuning.foam],
+    tuning.tape ? tape : silence,
+    tuning.desk === 'bare' ? bareDesk : silence,
+  );
+};
+
+// ---- The keycaps
+
+/** Grams per cubic centimetre, and how thick the walls mostly are. */
+const plasticsOfKeycaps: Record<
+  KeycapSpecs['material'],
+  { density: number; thicknessMm: number; tone: Tone }
+> = {
+  pbt: { density: 1.35, thicknessMm: 1.4, tone: silence },
+  // Its own tone was measured, see `abs` in the recordings.
+  abs: { density: 1.05, thicknessMm: 1.4, tone: silence },
+  pc: {
+    ...{ density: 1.2, thicknessMm: 1.3 },
+    tone: add(around(5200, 2.5), around(320, -1)),
+  },
+  ceramic: {
+    ...{ density: 3.6, thicknessMm: 1.6 },
+    tone: add(around(3000, 4), around(6800, 6), ping(4)),
+  },
+};
+
+const mean = (numbers: number[]) =>
+  numbers.reduce((sum, each) => sum + each, 0) / numbers.length;
+
+/** In square millimetres. */
+const topOf = (profile: KeycapSpecs['profile']) =>
+  profiles[profile].top.width * profiles[profile].top.depth;
+
+/** Of a letter key: a top and four walls. */
+export function gramsOf({ profile, material, thicknessMm }: KeycapSpecs) {
+  const plastic = plasticsOfKeycaps[material];
+  const area = topOf(profile) + 4 * 15.5 * mean(heightsOf(profile));
+  const volume = area * (thicknessMm ?? plastic.thicknessMm);
+  return (volume * plastic.density) / 1000;
+}
+
+/** What the recorded keyboards had on them. */
+const recordedKeycaps: KeycapSpecs = {
+  ...{ kind: 'keycap-set', profile: 'cherry', material: 'pbt' },
+  layouts: ['65'],
+};
+
+export function toneOfKeycaps(specs: KeycapSpecs = recordedKeycaps): Tone {
+  const weight = gramsOf(specs) / gramsOf(recordedKeycaps);
+  const height = mean(heightsOf(specs.profile));
+  return add(
+    plasticsOfKeycaps[specs.material].tone,
+    // A heavy cap on the same stem swings slower, so its knock is deeper.
+    around(3000 / Math.sqrt(weight), 7, 0.8),
+    around(8000, -4 * Math.log2(weight)),
+    around(260, 2.5 * Math.log2(weight)),
+    // Under a tall cap is more air, which sounds like an empty box.
+    around(6200 / height, 0.7 * (height - 8.6), 0.8),
+    // A wide, flat top is a larger drum.
+    around(1300, 8 * (topOf(specs.profile) / topOf('cherry') - 1)),
+  );
+}
+
+/** The rows of a sculpted set differ in height, and so in pitch. */
+export function pitchesOfRows(specs: KeycapSpecs = recordedKeycaps): number[] {
+  const heights = heightsOf(specs.profile);
+  const middle = mean(heights);
+  return heights.map((height) => 1 - (height - middle) * 0.018);
+}
+
+// ---- The switches
+
+export type SwitchBuild = Pick<
+  SpecsOf<'switch'>,
+  'feel' | 'silent' | 'actuationGrams' | 'travelMm' | 'top' | 'bottom' | 'stem'
+>;
+
+const plasticsOfSwitches: Record<SwitchPlastic, Tone> = {
+  pc: add(around(4600, 2.5), around(300, -1.5)),
+  nylon: add(around(500, 1.5), around(4600, -1.5)),
+  pom: add(around(1000, 2), around(6000, -3)),
+  pok: add(around(2300, 2), around(7000, -1)),
+  pe: add(around(320, 2.5), around(5000, -4)),
+  // The makers do not say what is in theirs. They sound deep.
+  blend: add(around(380, 2.5), around(4600, -2.5)),
+};
+/** The stem hits the bottom, so that part is heard most. */
+const shares = { top: 0.5, bottom: 0.8, stem: 0.6 } as const;
+
+/** What sets a switch apart from the recorded one that takes its place. */
+export function toneBetween(own: SwitchBuild, recorded: SwitchBuild): Tone {
+  const differences = (['top', 'bottom', 'stem'] as const).map((part) => {
+    const [mine, theirs] = [own[part], recorded[part]];
+    // Nothing is known about one of them, so nothing is changed.
+    if (!mine || !theirs) return silence;
+    return times(
+      minus(plasticsOfSwitches[mine], plasticsOfSwitches[theirs]),
+      shares[part],
+    );
+  });
+  const shorter = recorded.travelMm - own.travelMm;
+  const heavier = own.actuationGrams - recorded.actuationGrams;
+  return add(
+    ...differences,
+    // A long pole stops the stem early, with a sharper knock.
+    around(2700, 4 * shorter),
+    // Whoever has to press harder also lands harder.
+    around(1000, 0.05 * heavier, 2),
+  );
+}
+
+/** Grease between the stem and the rails takes the scratching away. */
+export const lubedTone: Tone = add(
+  ...[around(6500, -4), around(3000, -1.5), around(300, 1.5)],
+);
+
+// ---- The result
+
+/** Beyond this it would no longer sound like a keyboard. */
+const MOST = 14;
+export const limited = (tone: Tone): Tone =>
+  tone.map((db) => Math.round(Math.max(-MOST, Math.min(MOST, db)) * 10) / 10);
+
+/**
+ * How much louder a filter with these bands makes one pitch, in decibels. The
+ * same formulas as in the browser, from the Audio EQ Cookbook.
+ */
+export function responseAt(tone: Tone, hz: number, rate = 44_100): number {
+  return bands.reduce((sum, { type, hz: middle, q }, i) => {
+    const a = 10 ** (tone[i]! / 40);
+    const w = (2 * Math.PI * middle) / rate;
+    const cos = Math.cos(w);
+    // Shelves in the browser have a fixed slope and ignore q.
+    const alpha = Math.sin(w) / (type === 'peaking' ? 2 * q : Math.SQRT2);
+    const root = 2 * Math.sqrt(a) * alpha;
+    const side = type === 'highshelf' ? -1 : 1;
+    const [over, under] =
+      type === 'peaking'
+        ? [
+            [1 + alpha * a, -2 * cos, 1 - alpha * a],
+            [1 + alpha / a, -2 * cos, 1 - alpha / a],
+          ]
+        : [
+            [
+              a * (a + 1 - side * (a - 1) * cos + root),
+              side * 2 * a * (a - 1 - side * (a + 1) * cos),
+              a * (a + 1 - side * (a - 1) * cos - root),
+            ],
+            [
+              a + 1 + side * (a - 1) * cos + root,
+              -side * 2 * (a - 1 + side * (a + 1) * cos),
+              a + 1 + side * (a - 1) * cos - root,
+            ],
+          ];
+    return sum + size(over!, hz, rate) - size(under!, hz, rate);
+  }, 0);
+}
+
+/** Of a polynomial in z⁻¹ at one pitch, in decibels. */
+function size([b0, b1, b2]: number[], hz: number, rate: number): number {
+  const w = (2 * Math.PI * hz) / rate;
+  const real = b0! + b1! * Math.cos(w) + b2! * Math.cos(2 * w);
+  const imaginary = b1! * Math.sin(w) + b2! * Math.sin(2 * w);
+  return 10 * Math.log10(real ** 2 + imaginary ** 2);
+}
+
+// ---- In words
+
+/** What ABS keycaps do in the recordings, to describe it. */
+const measuredAbs: Tone = [-3.4, -5.3, 0.7, -0.9, 0, 1.7, 4, 0, 0];
+/** As a switch is mostly built, to compare others with. */
+const plainSwitch: SwitchBuild = {
+  ...{ feel: 'linear', silent: false, actuationGrams: 50, travelMm: 4 },
+  ...{ top: 'nylon', bottom: 'nylon', stem: 'pom' },
+};
+
+/** Every detail of a kit on its own, compared with the most common one. */
+export const tonesOfKit = ({
+  mount,
+  caseMaterial,
+  layout,
+}: Board['specs']) => ({
+  mount: mounts[mount],
+  case: cases[caseMaterial],
+  size: sizes[layout],
+});
+export const heardToneOfKeycaps = (specs: KeycapSpecs): Tone =>
+  add(
+    minus(toneOfKeycaps(specs), toneOfKeycaps()),
+    specs.material === 'abs' ? measuredAbs : silence,
+  );
+export const toneOfSwitch = (specs: SwitchBuild): Tone =>
+  toneBetween(specs, plainSwitch);
+
+const middle = (tone: Tone, from: number) =>
+  (tone[from]! + tone[from + 1]! + tone[from + 2]!) / 3;
+
+export interface Character {
+  /** Decibels between the highs and the lows. */
+  bright: number;
+  /** How much longer or shorter it rings, also in decibels. */
+  ringing: number;
+}
+
+export const characterOf = (tone: Tone): Character => ({
+  bright: middle(tone, 4) - middle(tone, 0),
+  ringing: (tone[HOLLOW]! + tone[PING]!) / 2,
+});
+
+/** For example "deeper, stops sooner". */
+export function describe(tone: Tone): string {
+  const { bright, ringing } = characterOf(tone);
+  const words = [
+    Math.abs(bright) >= 0.8 &&
+      `${Math.abs(bright) >= 4.5 ? 'much ' : Math.abs(bright) < 2 ? 'a little ' : ''}${bright > 0 ? 'brighter' : 'deeper'}`,
+    Math.abs(ringing) >= 1 && (ringing > 0 ? 'rings longer' : 'stops sooner'),
+  ].filter(Boolean);
+  return words.join(', ') || 'hardly changes';
+}

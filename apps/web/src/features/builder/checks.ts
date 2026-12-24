@@ -27,7 +27,7 @@ const LONG_KEY = 2;
 
 export function longKeysOf({ slug, specs }: Pick<Kit, 'slug' | 'specs'>) {
   const long = layoutOf(slug, specs.layout).keys.filter(
-    ({ width }) => width >= LONG_KEY,
+    ({ width, height = 1 }) => Math.max(width, height) >= LONG_KEY,
   );
   return {
     space: long.filter(({ code }) => code === 'Space').length,
@@ -41,7 +41,7 @@ export function unusualKeysOf({ slug, specs }: Pick<Kit, 'slug' | 'specs'>) {
   const space = keys.find(({ code }) => code === 'Space')!;
   const shift = keys.find(({ code }) => code === 'ShiftRight')!;
   const isRightOfSpace = (key: Key) =>
-    key.y === space.y && key.x > space.x && !key.code.startsWith('Arrow');
+    key.y === space.y && key.x > space.x && !/^(Arrow|Numpad)/.test(key.code);
   const right = keys.filter(isRightOfSpace);
   return [
     `${space.width}u space bar`,

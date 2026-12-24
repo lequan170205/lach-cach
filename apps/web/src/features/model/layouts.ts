@@ -1,6 +1,6 @@
 import type { Appearance, Layout } from '@shop/contracts';
 
-/** Positions and widths are in keyboard units: one letter key is 1 × 1. */
+/** Positions and sizes are in keyboard units: one letter key is 1 × 1. */
 export interface Key {
   /** `KeyboardEvent.code`, so a real key press can find its drawing. */
   code: string;
@@ -8,20 +8,22 @@ export interface Key {
   x: number;
   y: number;
   width: number;
+  /** Two keys of a number pad are two units tall, all others one. */
+  height?: number;
 }
 
 export interface KeyboardLayout {
   width: number;
   height: number;
   keys: Key[];
-  knob?: { x: number; y: number };
+  knob?: { x: number; y: number } | undefined;
 }
 
-type KeyDef = [code: string, label?: string, width?: number];
+type KeyDef = [code: string, label?: string, width?: number, height?: number];
 
 function row(x: number, y: number, defs: KeyDef[]): Key[] {
-  return defs.map(([code, label = '', width = 1]) => {
-    const key = { code, label, x, y, width };
+  return defs.map(([code, label = '', width = 1, height]) => {
+    const key = { code, label, x, y, width, ...(height && { height }) };
     x += width;
     return key;
   });
@@ -139,6 +141,33 @@ const systemKeys = row(15.25, 0, [
   ['Pause', 'Pau'],
 ]);
 
+/** Seventeen keys. A narrow 0 leaves room for an arrow key next to it. */
+const numberPad = (x: number, y: number, isZeroNarrow = false): Key[] => [
+  ...row(x, y, [
+    ['NumLock', 'Num'],
+    ['NumpadDivide', '/'],
+    ['NumpadMultiply', '*'],
+    ['NumpadSubtract', '-'],
+  ]),
+  ...[
+    [7, 8, 9],
+    [4, 5, 6],
+    [1, 2, 3],
+  ].flatMap((digits, i) =>
+    row(
+      x,
+      y + 1 + i,
+      digits.map((digit) => [`Numpad${digit}`, `${digit}`]),
+    ),
+  ),
+  ...row(x + 3, y + 1, [['NumpadAdd', '+', 1, 2]]),
+  ...row(x + 3, y + 3, [['NumpadEnter', 'Enter', 1, 2]]),
+  ...row(isZeroNarrow ? x + 1 : x, y + 4, [
+    ['Numpad0', '0', isZeroNarrow ? 1 : 2],
+    ['NumpadDecimal', '.'],
+  ]),
+];
+
 const layout60: KeyboardLayout = {
   width: 15,
   height: 5,
@@ -184,6 +213,24 @@ export const keyboardLayouts: Record<Layout, KeyboardLayout> = {
     knob: { x: 15.5, y: 0.5 },
   },
   tkl: layoutTkl,
+  '96': {
+    width: 20.5,
+    height: 6.25,
+    keys: [
+      ...functionRow([2, 6.5, 11]),
+      ...row(15.25, 0, [del]),
+      ...row(16.5, 0, [home, end, pageUp, pageDown]),
+      ...letterRows(1.25, backquote, 1.75),
+      ...column(15.25, 1.25, [
+        ['Insert', 'Ins'],
+        ['PrintScreen', 'Prt'],
+        ['Pause', 'Pau'],
+      ]),
+      ...narrowSpaceRow(5.25),
+      ...arrows(14, 4.25),
+      ...numberPad(16.5, 1.25),
+    ],
+  },
 };
 
 const separatedArrows = (right: KeyDef[]): KeyboardLayout => ({
@@ -199,6 +246,25 @@ const separatedArrows = (right: KeyDef[]): KeyboardLayout => ({
   ],
   knob: { x: 15.75, y: 0.5 },
 });
+
+/** The Neo75, and the part of the Neo98 to the left of its number pad. */
+const neoBlock: Key[] = [
+  ...functionRow([2, 6.5, 11]),
+  ...row(15.25, 0, [del]),
+  ...letterRows(1.25, backquote, 1.75),
+  ...column(15.25, 1.25, [home, pageUp, pageDown]),
+  ...narrowSpaceRow(5.25),
+  ...arrows(14.25, 4.5),
+];
+/** Esc and the function keys closer together, and a knob after them. */
+const withKnob: KeyboardLayout = {
+  ...layoutTkl,
+  keys: [
+    ...functionRow([1.25, 5.5, 9.75]),
+    ...layoutTkl.keys.filter(({ code }) => !/^(Escape|F\d+)$/.test(code)),
+  ],
+  knob: { x: 14.5, y: 0.5 },
+};
 
 /** Where the keys of a kit really are, by its address in the shop. */
 export const kitLayouts: Record<string, KeyboardLayout & { is: Layout }> = {
@@ -234,14 +300,123 @@ export const kitLayouts: Record<string, KeyboardLayout & { is: Layout }> = {
     ],
     knob: { x: 15.5, y: 0.5 },
   },
-  'keychron-q3-max': {
+  'keychron-q3-max': { is: 'tkl', ...withKnob },
+  'keychron-v3-max': { is: 'tkl', ...withKnob },
+  'qwertykeys-qk80-mk2': {
     is: 'tkl',
     ...layoutTkl,
+    // Where the other three keys would be, it has a screen.
+    keys: layoutTkl.keys
+      .filter(({ code }) => !/^(Insert|Home|PageUp)$/.test(code))
+      .map((key) =>
+        /^(Delete|End|PageDown)$/.test(key.code) ? { ...key, y: 1.25 } : key,
+      ),
+  },
+  'keychron-q2-max': {
+    is: '65',
+    width: 16.25,
+    height: 5.25,
+    keys: [
+      ...letterRows(0, escape, 1.75),
+      ...column(15.25, 1, [del, home]),
+      ...narrowSpaceRow(4),
+      ...arrows(14.25, 3.25),
+    ],
+    knob: { x: 15.75, y: 0.5 },
+  },
+  'weikav-lucky65-v2': {
+    is: '65',
+    width: 16,
+    height: 5,
+    keys: [
+      ...letterRows(0, escape, 1.75),
+      ...column(15, 0, [del, pageUp, pageDown]),
+      ...wideSpaceRow(4),
+      ...arrows(14, 3),
+    ],
+  },
+  'qwertykeys-neo75': { is: '75', width: 16.25, height: 6.5, keys: neoBlock },
+  'rainy-75': {
+    is: '75',
+    ...separatedArrows([pageUp, pageDown, home]),
+    knob: undefined,
+  },
+  'kbdfans-athena-75': {
+    is: '75',
+    width: 16,
+    height: 6.25,
     keys: [
       ...functionRow([1.25, 5.5, 9.75]),
-      ...layoutTkl.keys.filter(({ code }) => !/^(Escape|F\d+)$/.test(code)),
+      ...row(15, 0, [home]),
+      ...letterRows(1.25, backquote, 1.75),
+      ...column(15, 1.25, [del, pageUp, pageDown]),
+      ...wideSpaceRow(5.25),
+      ...arrows(14, 4.25),
     ],
-    knob: { x: 14.5, y: 0.5 },
+  },
+  'qwertykeys-neo98': {
+    is: '96',
+    width: 20.5,
+    height: 6.5,
+    keys: [
+      ...neoBlock,
+      ...row(16.5, 0, [
+        ['Insert', 'Ins'],
+        end,
+        ['PrintScreen', 'Prt'],
+        ['Pause', 'Pau'],
+      ]),
+      ...numberPad(16.5, 1.25),
+    ],
+  },
+  'keychron-q5-max': {
+    is: '96',
+    width: 20.5,
+    height: 6.5,
+    keys: [
+      ...functionRow([2, 6.5, 11]),
+      ...row(15.25, 0, [del]),
+      ...row(16.5, 0, functionKeys(13, 15)),
+      ...letterRows(1.25, backquote, 1.75),
+      ...column(15.25, 1.25, [pageUp, pageDown, home]),
+      ...narrowSpaceRow(5.25),
+      ...arrows(14.25, 4.5),
+      ...numberPad(16.5, 1.25),
+    ],
+    knob: { x: 20, y: 0.5 },
+  },
+  'keychron-v5-max': {
+    is: '96',
+    width: 19.5,
+    height: 6.5,
+    keys: [
+      ...functionRow([2, 6.5, 11]),
+      ...row(15.25, 0, [del, home, end]),
+      ...letterRows(1.25, backquote, 1.75),
+      ...narrowSpaceRow(5.25),
+      ...arrows(14.25, 4.5),
+      ...numberPad(15.5, 1.25, true),
+    ],
+    knob: { x: 19, y: 0.5 },
+  },
+  'aula-f99-pro': {
+    is: '96',
+    width: 20.5,
+    height: 6.25,
+    keys: [
+      ...functionRow([2, 6.5, 11]),
+      ...row(15.25, 0, [del]),
+      ...row(16.5, 0, [
+        ['ScrollLock', 'Scr'],
+        ['Insert', 'Ins'],
+      ]),
+      ...letterRows(1.25, backquote, 1.75),
+      ...column(15.25, 1.25, [home, pageUp, pageDown]),
+      ...wideSpaceRow(5.25),
+      ...arrows(14, 4.25),
+      ...numberPad(16.5, 1.25),
+    ],
+    knob: { x: 20, y: 0.5 },
   },
   'qwertykeys-neo65': {
     is: '65',
@@ -289,10 +464,22 @@ export function layoutOf(slug: string, layout: Layout): KeyboardLayout {
 export const shownLayout = (layouts: Layout[]): Layout =>
   layouts.includes('65') ? '65' : '60';
 
+/** From the function row (0) down to the space bar (5). */
+export const rowOf = ({ height }: Pick<KeyboardLayout, 'height'>, y: number) =>
+  Math.min(Math.floor(y) + (height > 5.5 ? 0 : 1), 5);
+
+/** The middle of a key, from the top left corner. */
+export const middleOf = ({
+  x,
+  y,
+  width,
+  height = 1,
+}: Omit<Key, 'code' | 'label'>) => [x + width / 2, y + height / 2] as const;
+
 /** Letters, digits, punctuation and space share a colour; the rest are modifiers. */
 export function keycapRole(key: Key): keyof Appearance {
-  if (key.code === 'Escape' || key.code === 'Enter') return 'accent';
-  return /^(Key|Digit|Minus|Equal|Bracket|Semicolon|Quote|Comma|Period|Slash|Space)/.test(
+  if (/^(Escape|Enter|NumpadEnter)$/.test(key.code)) return 'accent';
+  return /^(Key|Digit|Numpad[\dD]|Minus|Equal|Bracket|Semicolon|Quote|Comma|Period|Slash|Space)/.test(
     key.code,
   )
     ? 'base'

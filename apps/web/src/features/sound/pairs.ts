@@ -1,6 +1,5 @@
 import type { Part } from '@shop/contracts';
 import type { Pair } from './components/typing-test';
-import { switchRecording } from './recording';
 
 /** One of each construction, after the kit that was recorded with the switch. */
 const kitsToTry = [
@@ -17,34 +16,46 @@ const switchesToTry = [
   'kailh-box-navy',
 ];
 
-/** What to hear on the page of a product: it stays, the other part changes. */
+/** What keycaps are heard with: an ordinary switch, so that they stand out. */
+const SWITCH_FOR_KEYCAPS = 'gateron-pro-black';
+
+const lookOf = <Specs extends Part['specs']>(part: Part, specs: Specs) => ({
+  slug: part.slug,
+  name: part.name,
+  appearance: part.variants[0]!.appearance,
+  specs,
+});
+
+/** What to hear on the page of a product: it stays, another part changes. */
 export function pairsWith(slug: string, parts: Part[]): Pair[] {
   const bySlug = new Map(parts.map((part) => [part.slug, part]));
-  const pairOf = (kitSlug: string, switchSlug: string): Pair[] => {
+  const pairOf = (
+    kitSlug: string,
+    switchSlug: string,
+    keycapSlug?: string,
+  ): Pair[] => {
     const kit = bySlug.get(kitSlug);
     const switches = bySlug.get(switchSlug);
+    const keycaps = keycapSlug ? bySlug.get(keycapSlug) : undefined;
     if (kit?.specs.kind !== 'keyboard-kit') return [];
     if (switches?.specs.kind !== 'switch') return [];
     if (switches.specs.pins > kit.specs.switchPins) return [];
-    if (!switchRecording(switchSlug)) return [];
-    return [
-      {
-        kit: {
-          slug: kitSlug,
-          name: kit.name,
-          appearance: kit.variants[0]!.appearance,
-          specs: kit.specs,
-        },
-        switches: {
-          slug: switchSlug,
-          name: switches.name,
-          appearance: switches.variants[0]!.appearance,
-        },
-      },
-    ];
+    const pair = {
+      kit: lookOf(kit, kit.specs),
+      switches: lookOf(switches, switches.specs),
+    };
+    if (keycaps?.specs.kind !== 'keycap-set') return [pair];
+    return keycaps.specs.layouts.includes(kit.specs.layout)
+      ? [{ ...pair, keycaps: lookOf(keycaps, keycaps.specs) }]
+      : [];
   };
 
-  return bySlug.get(slug)?.specs.kind === 'switch'
-    ? kitsToTry.flatMap((kit) => pairOf(kit, slug))
-    : switchesToTry.flatMap((switches) => pairOf(slug, switches));
+  switch (bySlug.get(slug)?.specs.kind) {
+    case 'switch':
+      return kitsToTry.flatMap((kit) => pairOf(kit, slug));
+    case 'keycap-set':
+      return kitsToTry.flatMap((kit) => pairOf(kit, SWITCH_FOR_KEYCAPS, slug));
+    default:
+      return switchesToTry.flatMap((switches) => pairOf(slug, switches));
+  }
 }

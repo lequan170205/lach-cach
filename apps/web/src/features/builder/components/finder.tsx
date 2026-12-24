@@ -37,6 +37,7 @@ const questions: { id: keyof Needs; title: string; answers: Answer[] }[] = [
       { value: '65', label: '65%', hint: 'Also the arrow keys' },
       { value: '75', label: '75%', hint: 'Also F1 to F12' },
       { value: 'tkl', label: 'TKL', hint: 'All but the number pad' },
+      { value: '96', label: '96%', hint: 'Every key, closer together' },
     ],
   },
   {

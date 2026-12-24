@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { ProductTile } from '@/features/catalog/art/product-art';
 import { layoutLabels, specHeadline } from '@/features/catalog/labels';
 import { shapeOf } from '@/features/model/kits';
-import { setupOf } from '@/features/sound/setup';
 import { useListen } from '@/features/sound/use-listen';
 import { formatVnd } from '@/shared/format';
 import {
@@ -23,6 +22,7 @@ import {
 } from '../build';
 import { misfitText, nameOf } from '../describe';
 import { filters, narrow } from '../filters';
+import { soundWith } from '../sound';
 import type { LinkTo } from './builder';
 
 export const sections = {
@@ -42,15 +42,6 @@ export const sections = {
   PartKind,
   { heading: string; wanted: string; other: string; step: Step }
 >;
-
-/** Until there is a kit, all switches are heard in this one. */
-const kitToHear: Pick<Option<'keyboard-kit'>, 'slug' | 'specs'> = {
-  slug: 'qwertykeys-neo65',
-  specs: {
-    ...{ kind: 'keyboard-kit', layout: '65', mount: 'gasket' },
-    ...{ caseMaterial: 'aluminium', switchPins: 5, wireless: true },
-  },
-};
 
 export function PartPicker({
   kind,
@@ -146,7 +137,7 @@ export function PartPicker({
         {products.map(({ variants, misfit }) => (
           <Product
             key={variants[0]!.slug}
-            {...{ variants, misfit, kit, chosen, stock, listen }}
+            {...{ variants, misfit, build, chosen, stock, listen }}
             linkTo={(option) => linkTo({ ...picks, [kind]: option.id }, step)}
           />
         ))}
@@ -178,7 +169,7 @@ const filterStyle =
 function Product({
   variants,
   misfit,
-  kit,
+  build,
   chosen,
   stock,
   listen,
@@ -186,12 +177,13 @@ function Product({
 }: {
   variants: AnyOption[];
   misfit: Misfit | null;
-  kit: Option<'keyboard-kit'> | null;
+  build: Build;
   chosen: AnyOption | null;
   stock: Stock;
   listen: ReturnType<typeof useListen>;
   linkTo: (option: AnyOption) => ReturnType<LinkTo>;
 }) {
+  const { kit } = build;
   const picked = variants.find(({ id }) => id === chosen?.id);
   const shown =
     picked ??
@@ -199,10 +191,7 @@ function Product({
     variants[0]!;
   const { specs } = shown;
   const offer = offerOf(shown, kit, stock);
-  const setup =
-    specs.kind === 'switch' && !misfit
-      ? setupOf(kit ?? kitToHear, shown.slug)
-      : null;
+  const setup = misfit ? null : soundWith(build, shown);
 
   return (
     <li
@@ -225,8 +214,8 @@ function Product({
         <button
           type="button"
           aria-label={`Listen to ${shown.productName}`}
-          aria-pressed={listen.playing === setup.id}
-          onClick={() => listen.play(setup)}
+          aria-pressed={listen.playing === shown.slug}
+          onClick={() => listen.play(setup, shown.slug)}
           className="keycap absolute top-2 right-2 z-10 grid size-11 cursor-pointer place-items-center"
         >
           <svg viewBox="0 0 20 20" className="size-5" aria-hidden="true">

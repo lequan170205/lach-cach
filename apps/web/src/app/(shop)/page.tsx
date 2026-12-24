@@ -202,8 +202,16 @@ function WhoBuilds() {
   );
 }
 
-/** Fills every row, however many fit next to each other. */
-const SWITCHES_TO_HEAR = 12;
+/**
+ * As different as possible, and all of them were recorded. Twelve fill every
+ * row, however many fit next to each other.
+ */
+const switchesToHear = [
+  ...['gateron-ink-black-v2', 'drop-holy-panda-x', 'kailh-box-navy'],
+  ...['leobog-reaper', 'novelkeys-cream', 'cherry-mx-brown'],
+  ...['cherry-mx-red', 'cherry-mx-blue', 'kailh-box-silent-pink'],
+  ...['gateron-pro-black', 'everglide-crystal-purple', 'nuphy-raspberry'],
+];
 /** All switches sound as in this one, so that only they differ. */
 const KIT_TO_HEAR = 'qwertykeys-neo65';
 
@@ -211,15 +219,17 @@ async function Parts() {
   await connection();
   const parts = await listParts();
   const kit = parts.find(({ slug }) => slug === KIT_TO_HEAR);
-  const switches = parts.flatMap(({ slug, name, specs, variants }) => {
-    const setup =
-      kit?.specs.kind === 'keyboard-kit' && specs.kind === 'switch'
-        ? setupOf({ slug: kit.slug, specs: kit.specs }, slug)
-        : null;
-    const [first] = variants;
-    return setup && first
-      ? [{ setup, name, specs, appearance: first.appearance }]
-      : [];
+  const switches = switchesToHear.flatMap((slug) => {
+    const part = parts.find((each) => each.slug === slug);
+    if (kit?.specs.kind !== 'keyboard-kit' || part?.specs.kind !== 'switch') {
+      return [];
+    }
+    const { name, specs, variants } = part;
+    const setup = setupOf({
+      kit: { slug: kit.slug, specs: kit.specs },
+      switches: { slug, specs },
+    });
+    return { slug, setup, name, specs, appearance: variants[0]!.appearance };
   });
 
   return (
@@ -251,7 +261,7 @@ async function Parts() {
           </div>
         </div>
       </section>
-      <Listen switches={switches.slice(0, SWITCHES_TO_HEAR)} />
+      <Listen switches={switches} />
     </>
   );
 }

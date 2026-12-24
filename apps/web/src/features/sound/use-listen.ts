@@ -7,6 +7,8 @@ import type { Setup } from './setup';
 /** A short burst of typing: when each key goes down, in milliseconds. */
 const burst = [0, 130, 245, 390, 500, 660, 790];
 const HOLD_MS = 75;
+/** Over the rows with letters, which differ in height on most keycap sets. */
+const rows = [3, 2, 3, 4, 2, 3];
 
 /** Plays a few keys of any combination, without choosing it. */
 export function useListen() {
@@ -27,11 +29,12 @@ export function useListen() {
     [],
   );
 
-  const play = (setup: Setup) => {
+  /** @param name of what was clicked: two parts can sound the same. */
+  const play = (setup: Setup, name: string) => {
     stop();
     // Browsers allow sound only after the visitor has done something.
     const player = (sound.current ??= new KeySound());
-    setPlaying(setup.id);
+    setPlaying(name);
     loadSetup(setup).then(
       () => {
         timers.current = burst.flatMap((start, i) => {
@@ -39,6 +42,7 @@ export function useListen() {
           const key = {
             size: isLast ? ('space' as const) : ('letter' as const),
             take: i,
+            row: isLast ? 5 : rows[i]!,
             side: (i % 3) - 1,
           };
           return [

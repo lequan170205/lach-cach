@@ -1,4 +1,4 @@
-import type { Appearance } from '@shop/contracts';
+import type { Appearance, ProductSpecs } from '@shop/contracts';
 import {
   type BufferGeometry,
   CanvasTexture,
@@ -22,6 +22,7 @@ import {
 } from './keyboard';
 import {
   BUILT_HEIGHT,
+  LARGEST_KIT,
   shapeOf,
   stemOf,
   UNIT,
@@ -29,17 +30,19 @@ import {
   type KitSpecs,
 } from './kits';
 import { LEGEND_FONT, printKeycaps } from './legends';
-import type { KeycapProfile } from './parts';
 import { createStudio, shadowOf } from './studio';
+
+type SpecsOf<Kind> = Extract<ProductSpecs, { kind: Kind }>;
 
 /** What is on the desk. */
 export interface Build {
   kit: { slug: string; specs: KitSpecs; appearance: Appearance };
-  switches?: { slug: string; appearance: Appearance } | null;
-  keycaps?: {
-    profile: KeycapProfile;
+  switches?: {
+    slug: string;
+    specs: SpecsOf<'switch'>;
     appearance: Appearance;
   } | null;
+  keycaps?: { specs: SpecsOf<'keycap-set'>; appearance: Appearance } | null;
 }
 
 /** With all its parts. */
@@ -54,8 +57,6 @@ export interface SceneOptions {
   isCalm: boolean;
 }
 
-/** As large as the largest kit in the shop. */
-const LARGEST = { width: 366, depth: 142 };
 const LEGEND_PIXELS = 112;
 /** Of the way that is left, per 60th of a second. */
 const EASE = 0.16;
@@ -129,7 +130,7 @@ export async function openScene(
       studio.renderer.shadowMap.needsUpdate = true;
     }
 
-    const size = shape && (sameScale ? LARGEST : shape);
+    const size = shape && (sameScale ? LARGEST_KIT : shape);
     if (size) {
       studio.look(
         { turn: turn.now, height: height.now },
@@ -204,7 +205,7 @@ export async function openScene(
       );
       replace('keycaps', keycaps ? JSON.stringify(keycaps) : null, () =>
         buildKeycaps(on, {
-          profile: keycaps!.profile,
+          profile: keycaps!.specs.profile,
           picture: legendsOf(on, keycaps!.appearance),
           isFine: false,
         }),
@@ -246,7 +247,7 @@ export async function openScene(
           across >= each.x &&
           across < each.x + each.width &&
           down >= each.y &&
-          down < each.y + 1,
+          down < each.y + (each.height ?? 1),
       );
       return key?.code ?? null;
     },

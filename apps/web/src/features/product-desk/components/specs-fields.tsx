@@ -2,9 +2,12 @@ import { LAYOUTS, type Layout, type ProductSpecs } from '@shop/contracts';
 import {
   caseMaterialLabels,
   feelLabels,
+  keycapMaterialLabels,
   layoutLabels,
   mountLabels,
+  plateLabels,
   profileLabels,
+  switchPlasticLabels,
 } from '@/features/catalog/labels';
 import { control } from '@/shared/form-styles';
 import { SelectField } from './select-field';
@@ -13,6 +16,10 @@ type Change = (specs: ProductSpecs) => void;
 
 const entries = <Key extends string>(labels: Record<Key, string>) =>
   Object.entries(labels) as [Key, string][];
+
+/** For what a maker does not always say. */
+const withUnknown = <Key extends string>(labels: Record<Key, string>) =>
+  [['', 'Not known'], ...entries(labels)] as [Key | '', string][];
 
 const pins = [
   [3, '3-pin'],
@@ -50,6 +57,15 @@ export function SpecsFields({
             value={specs.caseMaterial}
             options={entries(caseMaterialLabels)}
             onChange={(caseMaterial) => onChange({ ...specs, caseMaterial })}
+          />
+          <SelectField
+            id="plate"
+            label="Plate"
+            value={specs.plate ?? ''}
+            options={withUnknown(plateLabels)}
+            onChange={(plate) =>
+              onChange({ ...specs, plate: plate || undefined })
+            }
           />
           <SelectField
             id="switchPins"
@@ -106,6 +122,24 @@ export function SpecsFields({
             value={specs.travelMm}
             onChange={(travelMm) => onChange({ ...specs, travelMm })}
           />
+          {(
+            [
+              ['top', 'Top housing'],
+              ['bottom', 'Bottom housing'],
+              ['stem', 'Stem'],
+            ] as const
+          ).map(([part, label]) => (
+            <SelectField
+              key={part}
+              id={part}
+              label={label}
+              value={specs[part] ?? ''}
+              options={withUnknown(switchPlasticLabels)}
+              onChange={(plastic) =>
+                onChange({ ...specs, [part]: plastic || undefined })
+              }
+            />
+          ))}
           <label className="flex items-center gap-2.5 self-end pb-2.5">
             <input
               type="checkbox"
@@ -140,10 +174,7 @@ export function SpecsFields({
             id="material"
             label="Material"
             value={specs.material}
-            options={[
-              ['pbt', 'PBT plastic'],
-              ['abs', 'ABS plastic'],
-            ]}
+            options={entries(keycapMaterialLabels)}
             onChange={(material) => onChange({ ...specs, material })}
           />
           <fieldset className="sm:col-span-2">

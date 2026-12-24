@@ -1,50 +1,11 @@
-import type { Appearance } from '../../modules/catalog/domain/product.js';
-import type { ProductSpecs } from '../../modules/catalog/domain/product-specs.js';
-
-export interface SeedProduct {
-  slug: string;
-  name: string;
-  brand: string;
-  description: string;
-  specs: ProductSpecs;
-  variants: Variant[];
-}
-
-type Variant = [
-  sku: string,
-  name: string,
-  priceVnd: number,
-  colours: Appearance,
-  /** For switches, which come in boxes. */
-  packSize?: number,
-];
-
-/**
- * For a kit: case, plate, knob. For a switch: bottom, top, stem. For keycaps:
- * letters, the keys around them, the keys that stand out.
- */
-const colours = (base: string, detail: string, accent: string): Appearance => ({
-  base,
-  detail,
-  accent,
-});
-
-/** The same switch, however many come in a box. */
-const boxes = (
-  sku: string,
-  looks: Appearance,
-  prices: Record<number, number>,
-): Variant[] =>
-  Object.entries(prices).map(([size, priceVnd]) => [
-    `${sku}-${size}`,
-    `Box of ${size}`,
-    priceVnd,
-    looks,
-    Number(size),
-  ]);
-
-/** What the sets on sale here have in common: every key of every layout. */
-const allLayouts: ['60', '65', '75', 'tkl'] = ['60', '65', '75', 'tkl'];
+import { newProducts } from './new-products.js';
+import {
+  allLayouts,
+  boxes,
+  colours,
+  withoutNumberPad,
+  type SeedProduct,
+} from './seed-product.js';
 
 /**
  * Real products, with the specs their makers give. The prices follow what they
@@ -101,6 +62,9 @@ export const seedProducts: SeedProduct[] = [
       actuationGrams: 60,
       travelMm: 4,
       silent: false,
+      top: 'nylon',
+      bottom: 'nylon',
+      stem: 'pom',
     },
     variants: boxes('MXBLACK', colours('#1f2023', '#2b2c30', '#4a4c52'), {
       110: 1_170_000,
@@ -119,6 +83,9 @@ export const seedProducts: SeedProduct[] = [
       actuationGrams: 60,
       travelMm: 4,
       silent: false,
+      top: 'nylon',
+      bottom: 'nylon',
+      stem: 'pom',
     },
     variants: boxes('MXBLUE', colours('#1f2023', '#2b2c30', '#2f7fd1'), {
       45: 590_000,
@@ -138,6 +105,9 @@ export const seedProducts: SeedProduct[] = [
       actuationGrams: 55,
       travelMm: 4,
       silent: false,
+      top: 'nylon',
+      bottom: 'nylon',
+      stem: 'pom',
     },
     variants: boxes('MXBROWN', colours('#1f2023', '#2b2c30', '#8a5a35'), {
       45: 590_000,
@@ -157,6 +127,9 @@ export const seedProducts: SeedProduct[] = [
       actuationGrams: 45,
       travelMm: 4,
       silent: false,
+      top: 'nylon',
+      bottom: 'nylon',
+      stem: 'pom',
     },
     variants: boxes('MXRED', colours('#1f2023', '#2b2c30', '#d8332a'), {
       45: 590_000,
@@ -244,6 +217,9 @@ export const seedProducts: SeedProduct[] = [
       actuationGrams: 75,
       travelMm: 3.6,
       silent: false,
+      top: 'pc',
+      bottom: 'nylon',
+      stem: 'pom',
     },
     variants: boxes('BOXNAVY', colours('#26272b', '#d9dee3', '#23386b'), {
       35: 490_000,
@@ -283,6 +259,9 @@ export const seedProducts: SeedProduct[] = [
       actuationGrams: 55,
       travelMm: 4,
       silent: false,
+      top: 'pom',
+      bottom: 'pom',
+      stem: 'pom',
     },
     variants: boxes('NKCREAM', colours('#e6dcc3', '#efe7d2', '#f7f1e2'), {
       35: 590_000,
@@ -299,6 +278,7 @@ export const seedProducts: SeedProduct[] = [
       layout: '65',
       mount: 'gasket',
       caseMaterial: 'abs',
+      plate: 'polycarbonate',
       switchPins: 5,
       wireless: true,
     },
@@ -329,7 +309,7 @@ export const seedProducts: SeedProduct[] = [
       kind: 'keycap-set',
       profile: 'oem',
       material: 'pbt',
-      layouts: allLayouts,
+      layouts: withoutNumberPad,
     },
     variants: [
       [
@@ -353,6 +333,9 @@ export const seedProducts: SeedProduct[] = [
       actuationGrams: 45,
       travelMm: 4,
       silent: false,
+      top: 'blend',
+      bottom: 'blend',
+      stem: 'pom',
     },
     variants: boxes('INKRED', colours('#7d1f28', '#a8303a', '#d9463f'), {
       35: 909_000,
@@ -369,6 +352,7 @@ export const seedProducts: SeedProduct[] = [
       layout: '75',
       mount: 'gasket',
       caseMaterial: 'abs',
+      plate: 'polycarbonate',
       switchPins: 5,
       wireless: true,
     },
@@ -469,6 +453,7 @@ export const seedProducts: SeedProduct[] = [
       layout: '75',
       mount: 'gasket',
       caseMaterial: 'aluminium',
+      plate: 'polycarbonate',
       switchPins: 5,
       wireless: true,
     },
@@ -500,6 +485,9 @@ export const seedProducts: SeedProduct[] = [
       actuationGrams: 35,
       travelMm: 3.6,
       silent: true,
+      top: 'pc',
+      bottom: 'nylon',
+      stem: 'pom',
     },
     variants: boxes('SILENTPINK', colours('#ece8ea', '#f4f0f2', '#eea5b8'), {
       35: 459_000,
@@ -516,6 +504,7 @@ export const seedProducts: SeedProduct[] = [
       layout: 'tkl',
       mount: 'gasket',
       caseMaterial: 'aluminium',
+      plate: 'polycarbonate',
       switchPins: 5,
       wireless: true,
     },
@@ -563,7 +552,7 @@ export const seedProducts: SeedProduct[] = [
       kind: 'keycap-set',
       profile: 'xda',
       material: 'pbt',
-      layouts: allLayouts,
+      layouts: withoutNumberPad,
     },
     variants: [
       [
@@ -585,6 +574,7 @@ export const seedProducts: SeedProduct[] = [
       layout: 'tkl',
       mount: 'gasket',
       caseMaterial: 'aluminium',
+      plate: 'aluminium',
       switchPins: 5,
       wireless: true,
     },
@@ -628,6 +618,9 @@ export const seedProducts: SeedProduct[] = [
       actuationGrams: 60,
       travelMm: 4,
       silent: false,
+      top: 'blend',
+      bottom: 'blend',
+      stem: 'pom',
     },
     variants: boxes('INKBLACK', colours('#26262d', '#3d3d47', '#15151a'), {
       36: 799_000,
@@ -643,7 +636,8 @@ export const seedProducts: SeedProduct[] = [
       kind: 'keycap-set',
       profile: 'cherry',
       material: 'abs',
-      layouts: allLayouts,
+      thicknessMm: 1.5,
+      layouts: withoutNumberPad,
     },
     variants: [
       [
@@ -665,6 +659,7 @@ export const seedProducts: SeedProduct[] = [
       layout: '65',
       mount: 'gasket',
       caseMaterial: 'aluminium',
+      plate: 'polycarbonate',
       switchPins: 5,
       wireless: true,
     },
@@ -719,6 +714,7 @@ export const seedProducts: SeedProduct[] = [
       layout: '75',
       mount: 'gasket',
       caseMaterial: 'aluminium',
+      plate: 'polycarbonate',
       switchPins: 5,
       wireless: true,
     },
@@ -750,6 +746,9 @@ export const seedProducts: SeedProduct[] = [
       actuationGrams: 60,
       travelMm: 3.5,
       silent: false,
+      top: 'pc',
+      bottom: 'nylon',
+      stem: 'pom',
     },
     variants: boxes('HOLYPANDA', colours('#27272b', '#f0ece6', '#e58f79'), {
       35: 909_000,
@@ -765,7 +764,8 @@ export const seedProducts: SeedProduct[] = [
       kind: 'keycap-set',
       profile: 'cherry',
       material: 'abs',
-      layouts: allLayouts,
+      thicknessMm: 1.5,
+      layouts: withoutNumberPad,
     },
     variants: [
       [
@@ -787,6 +787,7 @@ export const seedProducts: SeedProduct[] = [
       layout: '65',
       mount: 'gasket',
       caseMaterial: 'aluminium',
+      plate: 'aluminium',
       switchPins: 5,
       wireless: true,
     },
@@ -848,6 +849,7 @@ export const seedProducts: SeedProduct[] = [
       ],
     ],
   },
+  ...newProducts,
   {
     slug: 'keyboard-assembly',
     name: 'Keyboard assembly',

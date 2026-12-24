@@ -39,7 +39,10 @@ async function recordSounds(page: Page) {
 const bill = (page: Page) => page.getByRole('region', { name: 'Your build' });
 const part = (page: Page, name: string) =>
   page.getByRole('link', { name, exact: true });
-const step = (page: Page, name: 'Kit' | 'Switches' | 'Keycaps' | 'Finish') =>
+const step = (
+  page: Page,
+  name: 'Kit' | 'Switches' | 'Keycaps' | 'Sound' | 'Finish',
+) =>
   page
     .getByRole('navigation', { name: 'Steps' })
     .getByRole('link', { name: new RegExp(`^${name}`) });
@@ -59,6 +62,7 @@ test('builds a keyboard and puts all of it into the cart', async ({ page }) => {
   await page.getByRole('link', { name: 'Next: keycaps' }).click();
   await part(page, 'Keychron XDA Retro').click();
   await expect(total(page)).toHaveText(TOTAL);
+  await page.getByRole('link', { name: 'Next: sound' }).click();
   await page.getByRole('link', { name: 'Next: finish' }).click();
 
   await expect(bill(page)).toContainText('81 keys: 1 box of 90, 9 spare');
@@ -190,16 +194,16 @@ test('narrows the kits down', async ({ page }) => {
   const kits = page
     .getByRole('region', { name: 'Kit', exact: true })
     .getByRole('heading', { level: 3 });
-  await expect(kits).toHaveCount(11);
+  await expect(kits).toHaveCount(26);
 
   await page.getByRole('button', { name: 'TKL' }).click();
-  await expect(kits).toHaveText(['Neo80 V2', 'Keychron Q3 Max']);
+  await expect(kits).toHaveCount(5);
   await page.getByRole('button', { name: 'With a knob' }).click();
-  await expect(kits).toHaveText(['Keychron Q3 Max']);
+  await expect(kits).toHaveText(['Keychron V3 Max', 'Keychron Q3 Max']);
   await page.getByRole('button', { name: '60%' }).click();
   await page.getByRole('button', { name: 'TKL' }).click();
   await page.getByRole('button', { name: 'Clear the filters' }).click();
-  await expect(kits).toHaveCount(11);
+  await expect(kits).toHaveCount(26);
 });
 
 test('plays a switch without choosing it', async ({ page }) => {
@@ -212,6 +216,44 @@ test('plays a switch without choosing it', async ({ page }) => {
   await expect(page).toHaveURL('/builder?kit=Q1MAX-BLACK');
 });
 
+test('changes what is inside the keyboard, and hears it', async ({ page }) => {
+  const played = await recordSounds(page);
+  await page.goto(COMPLETE);
+  await step(page, 'Sound').click();
+  await expect(
+    page.getByText(/This kit comes with polycarbonate/),
+  ).toBeVisible();
+
+  await part(page, 'Brass').click();
+  await expect.poll(async () => (await played()).length).toBeGreaterThan(10);
+  const plate = page.getByRole('region', { name: 'Plate', exact: true });
+  await expect(plate.getByRole('status')).toHaveText(/brighter, rings longer/i);
+  await page
+    .getByRole('region', { name: 'Foam', exact: true })
+    .getByRole('link', { name: 'None' })
+    .click();
+  await expect(page).toHaveURL(`${COMPLETE}&sound=brass.no-foam&step=sound`);
+
+  // It stays with the build, also after another part.
+  await step(page, 'Keycaps').click();
+  await part(page, 'Domikey Dolch').click();
+  await expect(page).toHaveURL(/keycap=DOMIKEY-DOLCH&sound=brass\.no-foam/);
+  await step(page, 'Sound').click();
+  await page.getByRole('link', { name: 'As it comes' }).click();
+  await expect(page).not.toHaveURL(/sound=/);
+});
+
+test('plays keycaps and kits without choosing them', async ({ page }) => {
+  const played = await recordSounds(page);
+  await page.goto(`${COMPLETE}&step=keycaps`);
+  await page.getByRole('button', { name: 'Listen to Domikey Dolch' }).click();
+  await expect.poll(async () => (await played()).length).toBe(28);
+  await step(page, 'Kit').click();
+  await page.getByRole('button', { name: 'Listen to Neo75' }).click();
+  await expect.poll(async () => (await played()).length).toBe(56);
+  await expect(page).toHaveURL(`${COMPLETE}&step=kit`);
+});
+
 test('checks a build with parts that the customer has already', async ({
   page,
 }) => {
@@ -219,6 +261,7 @@ test('checks a build with parts that the customer has already', async ({
   await page.getByRole('link', { name: 'I already have switches' }).click();
   await page.getByRole('link', { name: 'Next: keycaps' }).click();
   await page.getByRole('link', { name: 'I already have keycaps' }).click();
+  await page.getByRole('link', { name: 'Next: sound' }).click();
   await page.getByRole('link', { name: 'Next: finish' }).click();
 
   await expect(bill(page)).toContainText('Your own switches');

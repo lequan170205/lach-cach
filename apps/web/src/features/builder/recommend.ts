@@ -1,4 +1,4 @@
-import type { Layout, Stock } from '@shop/contracts';
+import { LAYOUTS, type Layout, type Stock } from '@shop/contracts';
 import { layoutLabels } from '@/features/catalog/labels';
 import { formatVnd } from '@/shared/format';
 import { toQuery } from '@/shared/search-params';
@@ -213,7 +213,7 @@ const oneOf = <Value extends string>(
 export const BUDGETS = [3_000_000, 4_000_000, 6_000_000, 9_000_000];
 
 export const readNeeds = (read: (name: string) => string | null): Needs => ({
-  size: oneOf(read('size'), ['60', '65', '75', 'tkl']),
+  size: oneOf(read('size'), LAYOUTS),
   room: oneOf(read('room'), ['shared', 'own']),
   feel: oneOf(read('feel'), ['smooth', 'bump', 'click']),
   look: oneOf(read('look'), ['light', 'dark', 'colourful']),

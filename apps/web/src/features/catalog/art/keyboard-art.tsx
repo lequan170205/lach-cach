@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { darken, legendOn, lighten } from '@/shared/colour';
 import {
   keycapRole,
+  middleOf,
   type Key,
   type KeyboardLayout,
 } from '@/features/model/layouts';
@@ -93,9 +94,8 @@ export function KeyboardCase({
 // A zero-length line with a wide cap draws one dot, in a few bytes per key.
 const dotPerKey = (keys: Key[]) =>
   keys
-    .map(
-      ({ x, y, width }) => `M${(x + width / 2) * UNIT} ${(y + 0.5) * UNIT}h0`,
-    )
+    .map((key) => middleOf(key))
+    .map(([x, y]) => `M${x * UNIT} ${y * UNIT}h0`)
     .join('');
 
 /** Empty hot-swap sockets. */
@@ -140,8 +140,10 @@ export function SwitchStem({
   keyDef: Key;
   colours: Appearance;
 }) {
-  const x = (keyDef.x + keyDef.width / 2) * UNIT;
-  const y = (keyDef.y + 0.5) * UNIT;
+  const [x, y] = middleOf(keyDef).map((each) => each * UNIT) as [
+    number,
+    number,
+  ];
   return (
     <>
       {/* Makes the whole switch react to a finger, not only the stem. */}
@@ -215,6 +217,6 @@ function keycapBox(key: Key) {
     x: key.x * UNIT + GAP / 2,
     y: key.y * UNIT + GAP / 2,
     width: key.width * UNIT - GAP,
-    height: UNIT - GAP,
+    height: (key.height ?? 1) * UNIT - GAP,
   };
 }

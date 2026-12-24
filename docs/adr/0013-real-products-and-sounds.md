@@ -8,7 +8,7 @@ The shop started with invented products and a sound that was computed from their
 
 **The catalogue lists real products** with the specs of their makers and rounded prices from December 2026. They were chosen from what sells and what people listen to: the monthly list of best-selling switches on kbd.news, the most played sounds on Mechvibes, and what shops in Vietnam sell most.
 
-**A switch is only on sale here if it can be heard.** That needs a recording with a licence that allows it. It leaves out some best-sellers, such as the Gateron Oil King, because no recording of them with a clear licence was found.
+**A switch without a recording borrows one.** At first only switches with an openly licensed recording were on sale, which left out best-sellers such as the Gateron Oil King. [ADR 0016](0016-every-detail-is-heard.md) replaces that rule: such a switch is played by the recorded one that is built most like it, and the page says so.
 
 **The sounds are recordings of real keyboards and real switches.** Most of what one hears of a keyboard is its case, its plate and the desk below, so a switch that was recorded alone sounds thin. Every key therefore plays two recordings at the same time:
 
@@ -31,9 +31,8 @@ The shop started with invented products and a sound that was computed from their
 
 ## Trade-offs
 
-- Nobody recorded all fourteen switches in all eleven kits. The mix comes close, but it is not a recording of that very keyboard. In the browser its spectrum and its fading lie in the range of the real keyboards it was compared with. That says nothing about whether two people would call them the same.
-- Foam, plate and stabilisers differ between kits with the same specs, and the shop does not know them. The AULA F75 sounds warmer in reality than the plastic keyboard that stands in for it.
-- A larger kit is played a little lower, by at most 3.5 %. This is an estimate.
+- Nobody recorded all these switches in all these kits. The mix comes close, but it is not a recording of that very keyboard. In the browser its spectrum and its fading lie in the range of the real keyboards it was compared with. That says nothing about whether two people would call them the same.
+- The AULA F75 sounds warmer in reality than the plastic keyboard that stands in for it.
+- A larger kit is played a little lower, by at most 4 %. This is an estimate.
 - How loud a switch is cannot be heard. The silent one is played 9 dB lower, which is an estimate.
 - The prices do not follow the market. They are changed by hand in the admin area.
-- A new switch added in the admin area has no sound until someone adds a recording.

@@ -105,9 +105,12 @@ const boards = {
         [9644, 9785, 9915],
         [11624, 11772, 11902],
       ],
+      // Its way up has the same thud as its way down, only quieter.
       space: [
-        [19393, 19535, 19558],
-        [37074, 37182, 37275],
+        [36977, 37074, 37180],
+        [19299, 19394, 19530],
+        [29083, 29171, 29265],
+        [26879, 26961, 27036],
       ],
     }),
   whitefox: () => patter('whitefox', [1, 4, 7, 10, 13, 16, 19, 22, 25, 28]),
@@ -483,7 +486,27 @@ function level({ press, release }) {
   };
 }
 
-/** Writes one file, and returns where to find each clip in it, in seconds. */
+/**
+ * When the key lands, or is back at the top: the loudest moment, without the
+ * low notes that follow. Some switches are heard on their way down before it.
+ */
+function hitOf(clip) {
+  const span = seconds(0.002);
+  const edges = clip.map((each, i) => (each - (clip[i - 1] ?? 0)) ** 2);
+  let energy = 0;
+  let most = 0;
+  let hit = 0;
+  edges.forEach((each, i) => {
+    energy += each - (edges[i - span] ?? 0);
+    if (energy > most) [most, hit] = [energy, i];
+  });
+  return Math.max(0, hit - span / 2);
+}
+
+/**
+ * Writes one file, and returns where to find each clip in it, how long it is
+ * and when its key lands, in seconds.
+ */
 function save(name, sides, { mix, ...filters }) {
   const all = [];
   let position = GAP;
@@ -496,7 +519,7 @@ function save(name, sides, { mix, ...filters }) {
   const list = mapValues(sides, (group) =>
     mapValues(
       Object.fromEntries(Object.entries(group).filter(([, all]) => all.length)),
-      (each) => each.map(place),
+      (each) => each.map((clip) => [...place(clip), round(hitOf(clip) / RATE)]),
     ),
   );
   for (const [kind, taps] of Object.entries(filters)) {

@@ -1,9 +1,12 @@
 import all from './clips.json';
 
-/** Where a clip starts in its file and how long it is, both in seconds. */
-export type Clip = readonly [start: number, length: number];
-/** A clip to filter others with, and how much louder it really is. */
-export type Filter = readonly [...Clip, gain: number];
+/**
+ * Where a clip starts in its file, how long it is, and how long after its
+ * start the key lands. All in seconds.
+ */
+export type Clip = readonly [start: number, length: number, hit: number];
+/** Something to filter clips with, and how much louder it really is. */
+export type Filter = readonly [start: number, length: number, gain: number];
 export type KeySize = 'letter' | 'wide' | 'space';
 export type Movement = 'press' | 'release';
 

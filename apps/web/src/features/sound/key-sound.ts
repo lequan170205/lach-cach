@@ -1,7 +1,6 @@
 import {
   clipOf,
   urlOf,
-  type Clip,
   type Filter,
   type KeySize,
   type Movement,
@@ -155,40 +154,56 @@ export class KeySound {
     const uneven = (Math.random() * 2 - 1) * UNEVEN_DB;
     const strike = { movement, key, pitch: pitches[key.row]!, uneven };
 
+    const { mix } = switches;
+    // The keyboard and the switch are one key, so both are heard to land at the
+    // same time. Only a click comes before that.
+    const click = isComplete ? 0 : timeToLand(switches, strike);
+    const bottom = movement === 'press' && !isComplete ? mix.bottom : 0;
+    const afterClick = Math.max(0, bottom - click);
+    const landing =
+      now + Math.max(timeToLand(board, strike), click + afterClick);
+
     if (hasDryStabilisers && key.size !== 'letter') {
       const rattle = { ...strike, pitch: strike.pitch * RATTLE.pitch };
       const { after, decibels } = RATTLE;
-      this.playClip(switches, rattle, mixer.switches, now + after, decibels);
+      const late = landing + after;
+      this.playClip(switches, rattle, mixer.switches, late, decibels);
     }
     if (isComplete) {
-      this.playClip(board, strike, mixer.board, now, 0);
+      this.playClip(board, strike, mixer.board, landing, 0);
       return;
     }
-    const { mix } = switches;
-    const bottom = movement === 'press' ? mix.bottom : 0;
-    this.playClip(board, strike, mixer.board, now + bottom, mix.board);
-    this.playClip(switches, strike, mixer.switches, now, mix.switch);
+    const clicked = landing - afterClick;
+    this.playClip(board, strike, mixer.board, landing, mix.board);
+    this.playClip(switches, strike, mixer.switches, clicked, mix.switch);
   }
 
   private playClip(
     recording: Recording,
-    { movement, key: { size, take, side }, pitch, uneven }: Strike,
+    strike: Strike,
     into: AudioNode,
-    when: number,
+    landing: number,
     decibels: number,
   ): void {
-    const isRecorded = recording.clips[movement][size] !== undefined;
+    const { side } = strike.key;
+    const { start, length, speed } = clipFor(recording, strike);
     const source = new AudioBufferSourceNode(this.audio, {
       buffer: files.get(recording.id)!,
-      playbackRate: pitch * (isRecorded ? 1 : lower[size]),
+      playbackRate: speed,
     });
     source
       .connect(
-        new GainNode(this.audio, { gain: 10 ** ((decibels + uneven) / 20) }),
+        new GainNode(this.audio, {
+          gain: 10 ** ((decibels + strike.uneven) / 20),
+        }),
       )
       .connect(new StereoPannerNode(this.audio, { pan: side * 0.3 }))
       .connect(into);
-    source.start(when, ...clipOf(recording, movement, size, take));
+    source.start(
+      Math.max(0, landing - timeToLand(recording, strike)),
+      start,
+      length,
+    );
   }
 
   /**
@@ -235,10 +250,11 @@ export class KeySound {
 
   private filter(
     recording: Recording,
-    [start, length, gain]: Filter,
+    taken: Filter,
     into: AudioNode,
   ): AudioNode {
-    const taps = samplesOf(files.get(recording.id)!, [start, length]);
+    const [, , gain] = taken;
+    const taps = samplesOf(files.get(recording.id)!, taken);
     const buffer = this.audio.createBuffer(1, taps.length, RATE);
     buffer.copyToChannel(
       taps.map((each) => each * gain),
@@ -253,6 +269,22 @@ export class KeySound {
   }
 }
 
+function clipFor(
+  recording: Recording,
+  { movement, key: { size, take }, pitch }: Strike,
+) {
+  const [start, length, hit] = clipOf(recording, movement, size, take);
+  const isRecorded = recording.clips[movement][size] !== undefined;
+  const speed = pitch * (isRecorded ? 1 : lower[size]);
+  return { start, length, hit, speed };
+}
+
+/** Seconds from the start of a clip until its key lands. */
+function timeToLand(recording: Recording, strike: Strike): number {
+  const { hit, speed } = clipFor(recording, strike);
+  return hit / speed;
+}
+
 /** So that a build with more of everything is fuller, and not only louder. */
 const quieterFor = (tone: Tone): number => {
   const wide = tone.slice(1, 6);
@@ -260,7 +292,7 @@ const quieterFor = (tone: Tone): number => {
   return 10 ** ((-mean * 0.6) / 20);
 };
 
-function samplesOf(file: AudioBuffer, [start, length]: Clip) {
+function samplesOf(file: AudioBuffer, [start, length]: Filter) {
   const first = Math.round(start * RATE);
   return file.getChannelData(0).slice(first, first + Math.round(length * RATE));
 }

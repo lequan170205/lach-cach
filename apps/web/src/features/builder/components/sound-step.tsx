@@ -137,9 +137,9 @@ export function SoundStep({
           ))}
         </dl>
         <p className="mt-4 text-sm text-muted">
-          {setup && <Heard setup={setup} />} The differences between plates,
-          foams, plastics and shapes are our estimate. Nobody has measured them
-          one by one.
+          {setup && <Heard setup={setup} />} Foam, grease and ABS keycaps follow
+          measurements of other recordings. The differences between plates,
+          mounts, plastics and shapes are our estimate.
         </p>
       </section>
     </>

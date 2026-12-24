@@ -7,7 +7,7 @@ import {
   type Recording,
 } from './recording';
 import type { Setup } from './setup';
-import { bands, type Tone } from './tone';
+import type { ToneFilter } from './tone';
 
 /** The rate of the files, so that nothing has to be converted while playing. */
 const RATE = 44_100;
@@ -219,7 +219,7 @@ export class KeySound {
     const known = this.mixers.get(id);
     if (known) return known;
 
-    const own = this.toned(setup.tone, setup.gain);
+    const own = this.toned(setup.filters, setup.gain);
     const out = hasAbsKeycaps ? this.filter(board, board.abs, own) : own;
     const mixer: Mixer = {
       board:
@@ -238,16 +238,16 @@ export class KeySound {
     return mixer;
   }
 
-  /** One filter for each band that is not flat, one after the other. */
-  private toned(tone: Tone, louder: number): AudioNode {
+  /** One filter after the other. */
+  private toned(filters: ToneFilter[], louder: number): AudioNode {
     const first = new GainNode(this.audio, { gain: 10 ** (louder / 20) });
-    const last = tone.reduce<AudioNode>((from, gain, i) => {
-      if (gain === 0) return from;
-      const { type, hz, q } = bands[i]!;
-      return from.connect(
-        new BiquadFilterNode(this.audio, { type, frequency: hz, Q: q, gain }),
-      );
-    }, first);
+    const last = filters.reduce<AudioNode>(
+      (from, { type, hz, q, gain }) =>
+        from.connect(
+          new BiquadFilterNode(this.audio, { type, frequency: hz, Q: q, gain }),
+        ),
+      first,
+    );
     last.connect(this.output);
     return first;
   }

@@ -190,7 +190,10 @@ const measures: Record<string, Measures> = {
 };
 
 /** The shape of a kit, or a common one for its specs if nobody measured it. */
-export function shapeOf(slug: string, specs: KitSpecs): KitShape {
+export function shapeOf(
+  slug: string,
+  specs: Pick<KitSpecs, 'layout' | 'caseMaterial'>,
+): KitShape {
   const layout = layoutOf(slug, specs.layout);
   const isMetal = specs.caseMaterial === 'aluminium';
   return {

@@ -1,5 +1,7 @@
 # 16. Every detail of a build is heard
 
+_The numbers for foam, grease and ABS, and what rings, were replaced by measurements in [ADR 0018](0018-calibrated-with-recordings.md)._
+
 ## Context
 
 A build used to have three sounds in it: one of four recorded keyboards, a recorded switch, and whether the keycaps are ABS. Two sets of PBT keycaps sounded the same, and so did a brass and a polycarbonate plate. People who build keyboards change exactly these things, because they hear them. The catalogue was also small, since a switch needed a recording to be on sale.
@@ -18,19 +20,18 @@ A build used to have three sounds in it: one of four recorded keyboards, a recor
 
 **What people write about a switch counts too.** Plastics and springs do not say everything: the Gateron Baby Kangaroo and the Jupiter Banana have the same numbers, and nobody confuses them. For switches without a recording, [`voices.ts`](../../apps/web/src/features/sound/voices.ts) holds a few words such as _deep_, _clacky_ or _soft_, and each word is a tone. They come from shops and reviewers:
 
-| Switch            | What is written about it                             | Where                          |
-| ----------------- | ---------------------------------------------------- | ------------------------------ |
-| Baby Kangaroo 2.0 | clacky and marbly, fuller thanks to its nylon bottom | milktooth.com                  |
-| Jupiter Banana    | polished, high-pitched, creamy                       | milktooth.com                  |
-| Milky Yellow Pro  | low-pitched, bassy, buttery                          | milktooth.com                  |
-| Oil King          | deep, lubed at the factory                           | lumekeebs.com, kbd.news        |
-| Cream Yellow Pro  | poppy, clacky                                        | milktooth.com                  |
-| Waverider V2      | high-pitched, clacky, clean                          | divinikey.com                  |
-| Saru V2           | clacky, balanced, semi-full                          | divinikey.com                  |
-| Boba U4T          | deep, thocky                                         | rtings.com                     |
-| BOX Jade          | louder, sharper and higher than the BOX White        | milktooth.com, techpowerup.com |
-| Haimu Sea Salt    | thocky                                               | keeb-finder.com                |
-| Wisteria          | restrained, comparatively dry                        | games.gg                       |
+| Switch            | What is written about it                             | Where                   |
+| ----------------- | ---------------------------------------------------- | ----------------------- |
+| Baby Kangaroo 2.0 | clacky and marbly, fuller thanks to its nylon bottom | milktooth.com           |
+| Jupiter Banana    | polished, high-pitched, creamy                       | milktooth.com           |
+| Milky Yellow Pro  | low-pitched, bassy, buttery                          | milktooth.com           |
+| Oil King          | deep, lubed at the factory                           | lumekeebs.com, kbd.news |
+| Cream Yellow Pro  | poppy, clacky                                        | milktooth.com           |
+| Waverider V2      | high-pitched, clacky, clean                          | divinikey.com           |
+| Saru V2           | clacky, balanced, semi-full                          | divinikey.com           |
+| Boba U4T          | deep, thocky                                         | rtings.com              |
+| Haimu Sea Salt    | thocky                                               | keeb-finder.com         |
+| Wisteria          | restrained, comparatively dry                        | games.gg                |
 
 For the others the words follow from what the makers say.
 

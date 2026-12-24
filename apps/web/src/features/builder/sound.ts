@@ -95,7 +95,7 @@ export function characterOfBuild(build: Build): Character | null {
   if (!kit) return null;
   return characterOf(
     add(
-      toneOfBoard({ specs: kit.specs, tuning }),
+      toneOfBoard({ slug: kit.slug, specs: kit.specs, tuning }),
       ...(keycaps ? [heardToneOfKeycaps(keycaps.specs)] : []),
       ...(switches ? [ownToneOf(switches)] : []),
       ...(isLubed(build) ? [lubedTone] : []),
@@ -131,7 +131,7 @@ export function detailsOf(build: Build): Detail[] {
     words?: string,
   ): Choice => {
     const [as, instead] = [stock, { ...stock, ...change }].map((each) =>
-      toneOfBoard({ specs, tuning: each }),
+      toneOfBoard({ slug: kit.slug, specs, tuning: each }),
     );
     const keys = Object.keys(change) as (keyof Tuning)[];
     const isUsual = keys.every((key) => stock[key] === change[key]);
@@ -142,7 +142,7 @@ export function detailsOf(build: Build): Detail[] {
       effect: isUsual ? null : (words ?? describe(minus(instead!, as!))),
     };
   };
-  const own = plateIn({ specs, tuning: stock });
+  const own = plateIn({ slug: kit.slug, specs, tuning: stock });
   const mounts = mountsOf(specs);
 
   return [
@@ -154,7 +154,7 @@ export function detailsOf(build: Build): Detail[] {
           ? `The box has all parts for ${mounts.length === 2 ? 'both' : 'these'}.`
           : 'This kit is made for one way only.'
       }`,
-      mount: mountIn({ specs, tuning }),
+      mount: mountIn({ slug: kit.slug, specs, tuning }),
       choices: mounts.map((mount) =>
         choice(mountLabels[mount], {
           mount: mount === specs.mount ? undefined : mount,
@@ -245,8 +245,11 @@ export function tracesOf({ kit, switches, keycaps, tuning }: Build) {
   const traces: { title: string; what: string; effect: string }[] = [];
   if (kit) {
     const { specs } = kit;
-    const mount = mountIn({ specs, tuning });
-    const tones = tonesOfKit({ ...specs, mount });
+    const mount = mountIn({ slug: kit.slug, specs, tuning });
+    const tones = tonesOfKit({
+      slug: kit.slug,
+      specs: { ...specs, mount },
+    });
     traces.push(
       {
         title: 'Case',

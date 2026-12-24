@@ -20,6 +20,14 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import {
+  agreedOn,
+  byRecorder,
+  centred,
+  mostLikely,
+  sourcesOfDifference,
+  usual,
+} from './calibration.mjs';
 
 const RATE = 44_100;
 /** How loud the loudest 30 ms of a press are, for every switch. */
@@ -37,6 +45,10 @@ const GAP = seconds(0.02);
 
 const downloads = process.argv[2] ?? mkdtempSync(join(tmpdir(), 'sounds-'));
 const web = join(import.meta.dirname, '..');
+/** What was measured in many recordings, see calibration.mjs. */
+const measured = JSON.parse(
+  readFileSync(join(import.meta.dirname, 'measured.json'), 'utf8'),
+);
 
 const sources = {
   kbsim: {
@@ -121,6 +133,14 @@ const boards = {
     ),
 };
 
+/** Who recorded them, and whether there is foam in them. */
+const recorders = {
+  'rainy-75': { by: 'Techrul', foam: ['yes'] },
+  'ikki68-aurora': { by: 'Reina0613', foam: ['yes'] },
+  whitefox: { by: 'grcekh', foam: ['yes', 'no'] },
+  'leobog-hi75': { by: 'joshwcomeau', foam: ['yes'] },
+};
+
 /** The key is the address of the switch in the shop. */
 const switches = {
   'cherry-mx-red': () => mechvibes('cherrymx-red-abs', 'sound.ogg'),
@@ -147,6 +167,8 @@ const switches = {
     mechvibes('eg-crystal-purple', 'purple.ogg'),
   'gateron-pro-black': () => mechanify('Gateron Black'),
   'cherry-mx-clear': () => mechanify('Cherry MX Clear'),
+  'kailh-box-jade': () => cutBefore('kailh-box-jade', 8),
+  'cherry-mx-silent-red': () => cutBefore('cherry-mx-silent-red', 8),
   'kailh-box-silent-pink': () =>
     buttonSounds({
       letter: ['uhk-medium', 6],
@@ -166,17 +188,21 @@ const mixes = {
   'kailh-box-navy': { board: -3, switch: 0, bottom: 0.012 },
   // Dampers take the hard hit away, which is most of what a board adds.
   'kailh-box-silent-pink': { board: -6, switch: 0, bottom: 0 },
+  'cherry-mx-silent-red': { board: -6, switch: 0, bottom: 0 },
+  'kailh-box-jade': { board: -3, switch: 0, bottom: 0 },
 };
-const silent = new Set(['kailh-box-silent-pink']);
+const silent = new Set(['kailh-box-silent-pink', 'cherry-mx-silent-red']);
 
 /**
- * Nobody recorded the long keys of these three. The first has them in another
- * series, the others are closest to a switch of the same maker.
+ * Nobody recorded the long keys of these. The first has them in another
+ * series, the others are closest to a switch of the same maker or kind.
  */
 const longKeysOf = {
   'cherry-mx-blue': 'cherrymx-blue-pbt',
   'cherry-mx-clear': 'cherry-mx-brown',
   'gateron-pro-black': 'gateron-ink-black-v2',
+  'kailh-box-jade': 'kailh-box-navy',
+  'cherry-mx-silent-red': 'kailh-box-silent-pink',
 };
 
 for (const [name, { repository, commit }] of Object.entries(sources)) {
@@ -190,7 +216,7 @@ for (const [name, { repository, commit }] of Object.entries(sources)) {
 }
 
 const recorded = mapValues(switches, (read) => read());
-const complete = mapValues(boards, (read) => read());
+const complete = mapValues(boards, (read, name) => calibrated(read(), name));
 const heard = {
   ...mapValues(recorded, ({ press }) => spectrum(press.letter)),
   ...mapValues(complete, ({ press }) => spectrum(press.letter)),
@@ -202,7 +228,8 @@ const neutral = mapValues(recorded, (sides, slug) =>
 );
 for (const [slug, from] of Object.entries(longKeysOf)) {
   const lender = neutral[from] ?? packInNeutralRoom(from);
-  borrow(neutral[slug], lender, ['wide', 'space']);
+  const sizes = ['wide', 'space'].filter((size) => lender.press[size]);
+  borrow(neutral[slug], lender, sizes);
 }
 // A real space bar in an aluminium case, with the tone of the other keyboard.
 borrow(
@@ -255,17 +282,26 @@ function roomOfSwitches() {
   const kbsimSwitch = (slug) =>
     known(limit(minus(heard[slug], neutral), 12, 0.8), slug);
 
-  const elsewhere = (slug) =>
-    known(limit(minus(heard[slug], neutral), 12, 0.4), slug);
+  // Nothing else was recorded in the same place, so less of what they sound
+  // like can be the switch. Other people's recordings tell how much.
+  const elsewhere = (slug, by) =>
+    known(
+      limit(likelyCharacter(minus(heard[slug], neutral), slug, by), 12),
+      slug,
+    );
 
   // Mechvibes and kbsim both recorded a Cherry MX Black and a Brown.
   const mechvibesPlace = average(
     ['cherrymx-black-abs', 'cherrymx-brown-abs'].map(packSpectrum),
   );
   const cherry = average([heard['cherry-mx-black'], heard['cherry-mx-brown']]);
-  const mechvibesSwitch = (slug, share) => {
+  const mechvibesSwitch = (slug) => {
     const place = minus(mechvibesPlace, minus(cherry, neutral));
-    return known(limit(minus(heard[slug], place), 12, share), slug);
+    const character = minus(heard[slug], place);
+    return known(
+      limit(likelyCharacter(character, slug, 'mechvibes'), 12),
+      slug,
+    );
   };
 
   // These three were recorded in their own keyboards, in the same room.
@@ -275,21 +311,18 @@ function roomOfSwitches() {
     ...Object.fromEntries(
       Object.keys(switches).map((slug) => [slug, kbsimSwitch(slug)]),
     ),
-    'cherry-mx-red': mechvibesSwitch('cherry-mx-red', 0.8),
-    'everglide-oreo': mechvibesSwitch('everglide-oreo', 0.5),
-    'everglide-crystal-purple': mechvibesSwitch(
-      'everglide-crystal-purple',
-      0.5,
-    ),
-    // Nothing else was recorded in these two places, so less of what they
-    // sound like can be the switch.
-    'gateron-pro-black': elsewhere('gateron-pro-black'),
-    'cherry-mx-clear': elsewhere('cherry-mx-clear'),
+    'cherry-mx-red': mechvibesSwitch('cherry-mx-red'),
+    'everglide-oreo': mechvibesSwitch('everglide-oreo'),
+    'everglide-crystal-purple': mechvibesSwitch('everglide-crystal-purple'),
+    'gateron-pro-black': elsewhere('gateron-pro-black', 'el_boss'),
+    'cherry-mx-clear': elsewhere('cherry-mx-clear', 'humi74'),
     'leobog-reaper': { from: heard['leobog-reaper'], character: null },
     'nuphy-raspberry': known(
       limit(minus(heard['nuphy-raspberry'], heard['leobog-reaper']), 12, 0.5),
       'nuphy-raspberry',
     ),
+    'kailh-box-jade': elsewhere('kailh-box-jade', 'el_boss'),
+    'cherry-mx-silent-red': elsewhere('cherry-mx-silent-red', 'bonesawmgraw'),
     'kailh-box-silent-pink': known(
       limit(minus(heard['kailh-box-silent-pink'], aluminium)),
       'kailh-box-silent-pink',
@@ -306,16 +339,44 @@ function packInNeutralRoom(pack) {
   return filterAll(readPack(pack), minus(cherry, place));
 }
 
-/** The keyboards above have PBT keycaps. Three switches were recorded in both. */
-function absKeycaps() {
-  return average(
-    ['black', 'brown', 'blue'].map((colour) =>
-      minus(
-        packSpectrum(`cherrymx-${colour}-abs`),
-        packSpectrum(`cherrymx-${colour}-pbt`),
-      ),
-    ),
+/**
+ * One microphone, one room and one desk are heard in a recording too. This
+ * takes out what other people who recorded such keyboards do not hear.
+ */
+function calibrated(sides, name) {
+  const { recordings } = measured;
+  const { by, foam } = recorders[name];
+  const own = spectrumInThirds(sides.press.letter);
+  const others = byRecorder(
+    recordings.filter((each) => each.model === name && each.by !== by),
   );
+  const likely = mostLikely(
+    [own, ...others.map(({ spectrum }) => spectrum)],
+    average(foam.map((each) => usual(recordings, each))),
+    sourcesOfDifference(recordings),
+  );
+  return filterAll(sides, inBins(minus(likely, own)));
+}
+
+/** The same for what sets a switch apart from others. */
+function likelyCharacter(character, model, by) {
+  const { recordings } = measured;
+  const everything = average(byRecorder(recordings).map((x) => x.spectrum));
+  const own = centred(inThirds(character));
+  const others = byRecorder(
+    recordings.filter((each) => each.model === model && each.by !== by),
+  ).map(({ spectrum }) => minus(spectrum, everything));
+  const likely = mostLikely(
+    [own, ...others],
+    own.map(() => 0),
+    sourcesOfDifference(recordings),
+  );
+  return add(character, inBins(minus(likely, own)));
+}
+
+/** The keyboards above have PBT keycaps. Four switches were recorded in both. */
+function absKeycaps() {
+  return inBins(agreedOn(measured.changes.abs));
 }
 
 function packSpectrum(pack) {
@@ -328,6 +389,24 @@ function readPack(pack) {
     readFileSync(join(folder, 'config.json'), 'utf8'),
   );
   return mechvibes(pack, file);
+}
+
+/** Presses of one recording, already cut: see recordings/README.md. */
+function cutBefore(name, count) {
+  const samples = decode(
+    join(import.meta.dirname, 'recordings', `${name}.flac`),
+  );
+  const cut = (from) =>
+    Array.from({ length: count }, (_, i) =>
+      trim(
+        samples.subarray(
+          seconds(i * 0.6 + from),
+          seconds(i * 0.6 + from + 0.3),
+        ),
+        0.035,
+      ),
+    );
+  return { press: { letter: cut(0) }, release: { letter: cut(0.3) } };
 }
 
 /** Someone typing on a keyboard, with the times of the keys that stand alone. */
@@ -695,6 +774,44 @@ function spectrum(clips) {
   });
 }
 
+/** The same as was measured in the other recordings: see measured.json. */
+function spectrumInThirds(clips) {
+  const all = clips.map((clip) => {
+    const re = new Float64Array(FRAME);
+    const im = new Float64Array(FRAME);
+    re.set(clip.subarray(0, seconds(0.06)));
+    fourier(re, im);
+    return measured.thirds.map((hertz) => {
+      const bin = (octaves) => (hertz * 2 ** octaves * FRAME) / RATE;
+      let sum = 1e-15;
+      for (let i = Math.ceil(bin(-1 / 6)); i < bin(1 / 6); i += 1) {
+        sum += re[i] ** 2 + im[i] ** 2;
+      }
+      return 10 * Math.log10(sum);
+    });
+  });
+  return centred(measured.thirds.map((_, i) => median(all.map((x) => x[i]))));
+}
+
+/** From decibels for each bin to decibels for each third of an octave. */
+function inThirds(decibels) {
+  return measured.thirds.map((hertz) => {
+    const bin = (octaves) => Math.round((hertz * 2 ** octaves * FRAME) / RATE);
+    const all = decibels.slice(bin(-1 / 6), bin(1 / 6) + 1);
+    return all.reduce((sum, each) => sum + each, 0) / all.length;
+  });
+}
+
+/** From decibels for each third of an octave to decibels for each bin. */
+function inBins(thirds) {
+  return new Float64Array(FRAME / 2 + 1).map((_, i) => {
+    const place = 3 * Math.log2(Math.max(1, i) * (RATE / FRAME / 100));
+    const at = clamp(place, 0, thirds.length - 1);
+    const [low, share] = [Math.floor(at), at % 1];
+    return thirds[low] * (1 - share) + (thirds[low + 1] ?? 0) * share;
+  });
+}
+
 /**
  * How loud these clips, or what a filter does, are in each third of an octave,
  * in decibels. The page adds them up to play all keyboards equally loud.
@@ -736,6 +853,10 @@ function aWeight(hertz) {
       Math.sqrt((f + 107.7 ** 2) * (f + 737.9 ** 2)) *
       (f + 12_194 ** 2));
   return 20 * Math.log10(part) + 2;
+}
+
+function add(a, b) {
+  return a.map((each, i) => each + b[i]);
 }
 
 function minus(a, b) {

@@ -4,24 +4,39 @@ import type {
   ProductSpecs,
   SwitchPlastic,
 } from '@shop/contracts';
+import { shapeOf } from '@/features/model/kits';
 import { heightsOf, profiles } from '@/features/model/profiles';
 import type { Tuning } from './tuning';
 
 /*
  * What each detail of a keyboard does to its sound.
  *
- * Nobody has published measurements of this, so the numbers are estimates.
- * They follow from how stiff, heavy and damped a part is, and from what
- * builders agree on when they swap that one part. Only differences count: what
- * a recorded keyboard has too cancels out, and a recorded combination stays as
- * it was recorded.
+ * Foam, grease and ABS keycaps were measured: scripts/measured.json has
+ * recordings of the same keyboard with and without them. The other numbers are
+ * estimates. They follow from how stiff, heavy and damped a part is, and from
+ * what builders agree on when they swap that one part. Only differences count:
+ * what a recorded keyboard has too cancels out, and a recorded combination
+ * stays as it was recorded.
  */
 
 type SpecsOf<Kind> = Extract<ProductSpecs, { kind: Kind }>;
 type KitSpecs = SpecsOf<'keyboard-kit'>;
 type KeycapSpecs = SpecsOf<'keycap-set'>;
 
-/** Seven wide ranges, then two narrow ones that ring like a bell. */
+interface Band {
+  type: BiquadFilterType;
+  hz: number;
+  q: number;
+}
+/** Something that makes one range of pitches louder or quieter. */
+export interface ToneFilter extends Band {
+  gain: number;
+}
+
+/**
+ * Seven wide ranges, then two narrow ones that ring like a bell. Where those
+ * two are depends on the keyboard, see `ringsIn`: these are for a common one.
+ */
 export const bands = [
   { type: 'lowshelf', hz: 140, q: 0.7 },
   { type: 'peaking', hz: 280, q: 0.9 },
@@ -32,7 +47,7 @@ export const bands = [
   { type: 'highshelf', hz: 8000, q: 0.7 },
   { type: 'peaking', hz: 660, q: 14 },
   { type: 'peaking', hz: 3400, q: 18 },
-] as const satisfies { type: BiquadFilterType; hz: number; q: number }[];
+] as const satisfies Band[];
 
 /** In decibels, one for each band. */
 export type Tone = readonly number[];
@@ -99,25 +114,31 @@ const cases: Record<KitSpecs['caseMaterial'], Tone> = {
   abs: add(around(750, 2.5), around(140, -2), around(6500, -1.5), hollow(2)),
 };
 
+/** In mm³. Of a Rainy 75, which the others are compared with. */
+const USUAL_CASE = 318 * 140 * 18;
 /** The more air there is in a case, the deeper it sounds. */
-const sizes: Record<KitSpecs['layout'], Tone> = {
-  '60': around(150, -1.5),
-  '65': around(150, -0.7),
-  '75': silence,
-  tkl: around(150, 0.8),
-  '96': around(150, 1.4),
-};
+function toneOfSize(board: Pick<Board, 'slug' | 'specs'>): Tone {
+  const { width, depth, front } = shapeOf(board.slug, board.specs);
+  return around(150, 3 * Math.log2((width * depth * front) / USUAL_CASE));
+}
 
+/**
+ * Two measurements say the same: one keyboard before and after it was filled
+ * with foam, and 24 keyboards without any next to 28 that have it. Without
+ * foam there is less bass, not more, and everything rings longer.
+ */
 const foams: Record<Tuning['foam'], Tone> = {
   all: silence,
-  case: add(around(1900, 2.5), around(4600, 2), ping(3)),
+  case: add(around(1700, 1.5), around(4600, 1.5), ping(3)),
   none: add(
-    ...[around(220, 3), around(750, 3.5), around(4600, 2.5)],
+    ...[around(280, -4), around(1300, 3), around(2300, -2), around(6000, 4)],
     ...[hollow(9), ping(5)],
   ),
 };
 
 export interface Board {
+  /** Its address in the shop, which its size is known by. */
+  slug: string;
   specs: Pick<KitSpecs, 'layout' | 'mount' | 'caseMaterial' | 'plate'>;
   tuning: Tuning;
 }
@@ -139,12 +160,52 @@ export const toneOfBoard = (board: Board): Tone => {
     plates[plateIn(board)],
     mounts[mountIn(board)],
     cases[specs.caseMaterial],
-    sizes[specs.layout],
+    toneOfSize(board),
     foams[tuning.foam],
     tuning.tape ? tape : silence,
     tuning.desk === 'bare' ? bareDesk : silence,
   );
 };
+
+// ---- What rings
+
+/** Of sound in air, in millimetres a second. */
+const SPEED = 343_000;
+/** How far it is from the outside to the inside of a case, on both sides. */
+const WALLS = 6;
+
+/**
+ * How fast sound is in a plate, next to aluminium: the root of its stiffness
+ * divided by its density. All plates are about 1.5 mm thick.
+ */
+const speeds: Record<Plate, number> = {
+  ...{ aluminium: 1, steel: 0.99, brass: 0.68, 'carbon-fibre': 1.12 },
+  ...{ fr4: 0.68, polycarbonate: 0.27, pom: 0.28, pp: 0.25 },
+};
+
+/** How much a full case and an aluminium plate ring anyway, in decibels. */
+const usualRings = { hollow: 1.5, ping: 7 };
+
+/**
+ * The air in a case swings between its walls, and a plate like a bell. How high
+ * follows from the size of the case and from what the plate is made of. How long
+ * follows from recordings of keyboards with and without foam.
+ */
+export function ringsIn(board: Board, tone: Tone): ToneFilter[] {
+  const { width, depth } = shapeOf(board.slug, board.specs);
+  const across = SPEED / 2 / (width - WALLS);
+  const deep = SPEED / 2 / (depth - WALLS);
+  const plate = 3400 * speeds[plateIn(board)] * (318 / width);
+  const air = Math.max(0, usualRings.hollow + tone[HOLLOW]!);
+  const metal = Math.max(0, usualRings.ping + tone[PING]!);
+  return [
+    { hz: across, q: 9, gain: air },
+    { hz: 2 * across, q: 11, gain: air * 0.5 },
+    { hz: deep, q: 11, gain: air * 0.7 },
+    { hz: plate, q: 20, gain: metal },
+    { hz: plate * 1.47, q: 24, gain: metal * 0.6 },
+  ].map((ring) => ({ type: 'peaking', ...ring }));
+}
 
 // ---- The keycaps
 
@@ -217,12 +278,16 @@ export type SwitchBuild = Pick<
   'feel' | 'silent' | 'actuationGrams' | 'travelMm' | 'top' | 'bottom' | 'stem'
 >;
 
+/**
+ * Recordings of the same switches in the same room do not confirm the most of
+ * these, so only half of what builders say is used. Those for a blend do fit.
+ */
 const plasticsOfSwitches: Record<SwitchPlastic, Tone> = {
-  pc: add(around(4600, 2.5), around(300, -1.5)),
-  nylon: add(around(500, 1.5), around(4600, -1.5)),
-  pom: add(around(1000, 2), around(6000, -3)),
-  pok: add(around(2300, 2), around(7000, -1)),
-  pe: add(around(320, 2.5), around(5000, -4)),
+  pc: add(around(4600, 1.3), around(300, -0.8)),
+  nylon: add(around(500, 0.8), around(4600, -0.8)),
+  pom: add(around(1000, 1), around(6000, -1.5)),
+  pok: add(around(2300, 1), around(7000, -0.5)),
+  pe: add(around(320, 1.3), around(5000, -2)),
   // The makers do not say what is in theirs. They sound deep.
   blend: add(around(380, 2.5), around(4600, -2.5)),
 };
@@ -251,25 +316,64 @@ export function toneBetween(own: SwitchBuild, recorded: SwitchBuild): Tone {
   );
 }
 
-/** Grease between the stem and the rails takes the scratching away. */
+/**
+ * Grease between the stem and the rails takes the scratching away. Measured on
+ * switches that were recorded before and after.
+ */
 export const lubedTone: Tone = add(
-  ...[around(6500, -4), around(3000, -1.5), around(300, 1.5)],
+  ...[around(8500, -5), around(3500, -1.5), around(230, 1.5)],
 );
 
 // ---- The result
 
 /** Beyond this it would no longer sound like a keyboard. */
 const MOST = 14;
-export const limited = (tone: Tone): Tone =>
-  tone.map((db) => Math.round(Math.max(-MOST, Math.min(MOST, db)) * 10) / 10);
+const atMost = (db: number) =>
+  Math.round(Math.max(-MOST, Math.min(MOST, db)) * 10) / 10;
+export const limited = (tone: Tone): Tone => tone.map(atMost);
+
+/** To play a tone on a common keyboard. */
+export const filtersOf = (tone: Tone): ToneFilter[] =>
+  bands.map((band, i) => ({ ...band, gain: tone[i]! }));
 
 /**
- * How much louder a filter with these bands makes one pitch, in decibels. The
- * same formulas as in the browser, from the Audio EQ Cookbook.
+ * To make one keyboard sound like another.
+ *
+ * @param tone everything that differs but the rings of the two
  */
-export function responseAt(tone: Tone, hz: number, rate = 44_100): number {
-  return bands.reduce((sum, { type, hz: middle, q }, i) => {
-    const a = 10 ** (tone[i]! / 40);
+export function filtersBetween(
+  tone: Tone,
+  own: ToneFilter[],
+  recorded: ToneFilter[],
+): ToneFilter[] {
+  const rings = own.flatMap((ring, i) => {
+    const { hz, q, gain } = recorded[i]!;
+    return hz === ring.hz
+      ? [{ ...ring, gain: ring.gain - gain }]
+      : // Where the recorded one rings is worked out too, not measured. So it is
+        // taken out less, but in a wider range.
+        [ring, { ...ring, hz, q: q / 3, gain: -gain / 2 }];
+  });
+  return [...filtersOf(tone).slice(0, WIDE), ...rings]
+    .map((each) => ({
+      ...each,
+      hz: Math.round(each.hz),
+      gain: atMost(each.gain),
+    }))
+    .filter(({ gain }) => gain !== 0);
+}
+
+/**
+ * How much louder these filters make one pitch, in decibels. The same formulas
+ * as in the browser, from the Audio EQ Cookbook.
+ */
+export function responseAt(
+  filters: readonly ToneFilter[],
+  hz: number,
+  rate = 44_100,
+): number {
+  return filters.reduce((sum, { type, hz: middle, q, gain }) => {
+    const a = 10 ** (gain / 40);
     const w = (2 * Math.PI * middle) / rate;
     const cos = Math.cos(w);
     // Shelves in the browser have a fixed slope and ignore q.
@@ -309,7 +413,7 @@ function size([b0, b1, b2]: number[], hz: number, rate: number): number {
 // ---- In words
 
 /** What ABS keycaps do in the recordings, to describe it. */
-const measuredAbs: Tone = [-3.4, -5.3, 0.7, -0.9, 0, 1.7, 4, 0, 0];
+const measuredAbs: Tone = [0, 0, 0, 0, 0, 1, 5, 0, 0];
 /** As a switch is mostly built, to compare others with. */
 const plainSwitch: SwitchBuild = {
   ...{ feel: 'linear', silent: false, actuationGrams: 50, travelMm: 4 },
@@ -317,14 +421,10 @@ const plainSwitch: SwitchBuild = {
 };
 
 /** Every detail of a kit on its own, compared with the most common one. */
-export const tonesOfKit = ({
-  mount,
-  caseMaterial,
-  layout,
-}: Board['specs']) => ({
-  mount: mounts[mount],
-  case: cases[caseMaterial],
-  size: sizes[layout],
+export const tonesOfKit = (kit: Pick<Board, 'slug' | 'specs'>) => ({
+  mount: mounts[kit.specs.mount],
+  case: cases[kit.specs.caseMaterial],
+  size: toneOfSize(kit),
 });
 export const heardToneOfKeycaps = (specs: KeycapSpecs): Tone =>
   add(

@@ -57,7 +57,7 @@ describe('setupOf', () => {
       setupOf({ kit: neo75, switches: red, tuning: { ...stock, mount } }),
     );
     expect(other!.board.id).toBe(own!.board.id);
-    expect(other!.tone).not.toEqual(own!.tone);
+    expect(other!.filters).not.toEqual(own!.filters);
   });
 
   it('plays a recorded kit with its own switches exactly as recorded', () => {
@@ -67,7 +67,7 @@ describe('setupOf', () => {
       switches: switches('leobog-reaper'),
     });
     expect(complete).toMatchObject({ isKitItself: true, isComplete: true });
-    expect(complete.tone.every((db) => db === 0)).toBe(true);
+    expect(complete.filters).toEqual([]);
     expect(complete.pitches.every((pitch) => pitch === 1)).toBe(true);
     expect(setupOf({ kit: hi75, switches: red })).toMatchObject({
       isKitItself: true,
@@ -132,7 +132,12 @@ describe('setupOf', () => {
       return played.id;
     };
     expect(of({ actuationGrams: 45 })).toBe('cherry-mx-red');
-    expect(of({ silent: true, feel: 'tactile' })).toBe('kailh-box-silent-pink');
+    expect(of({ silent: true, actuationGrams: 35, travelMm: 3.6 })).toBe(
+      'kailh-box-silent-pink',
+    );
+    expect(recordedBuilds[of({ silent: true, feel: 'tactile' })]!.silent).toBe(
+      true,
+    );
     expect(recordedBuilds[of({ feel: 'clicky' })]!.feel).toBe('clicky');
     expect(recordedBuilds[of({ feel: 'tactile' })]!.feel).toBe('tactile');
   });
@@ -172,13 +177,19 @@ describe('the products in the shop', () => {
             [150, 300, 600, 1200, 2400, 4800, 9000].every(
               (hz) =>
                 Math.abs(
-                  responseAt(one.tone, hz) - responseAt(other.tone, hz),
+                  responseAt(one.filters, hz) - responseAt(other.filters, hz),
                 ) < HEARD,
             ),
         )
         .map((other) => `${one.slug} and ${other.slug}`),
     );
     expect(alike).toEqual([]);
+  });
+
+  it('are kits of which no two sound the same', () => {
+    const kits = inShop('keyboard-kit');
+    const ids = kits.map((each) => setupOf({ kit: each, switches: red }).id);
+    expect(new Set(ids).size).toBe(kits.length);
   });
 
   it('have words only for switches that are sold and not recorded', () => {

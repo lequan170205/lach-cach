@@ -34,7 +34,6 @@ const voices: Record<string, (keyof typeof words)[]> = {
   'gazzew-boba-u4t': ['deep'],
   'haimu-sea-salt': ['deep'],
   'hmx-saru-v2': ['clacky', 'full'],
-  'kailh-box-jade': ['high'],
   'kailh-box-white-v2': ['thin'],
   'kailh-midnight-pro-silent': ['deep'],
   'sillyworks-waverider-v2': ['high', 'clacky'],

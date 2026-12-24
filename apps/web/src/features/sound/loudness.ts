@@ -1,5 +1,5 @@
 import type { BoardRecording, SwitchRecording } from './recording';
-import { responseAt, type Tone } from './tone';
+import { responseAt, type ToneFilter } from './tone';
 
 /** In the middle of all builds, in decibels. */
 const USUAL = 41;
@@ -14,18 +14,20 @@ const KEPT = 0.2;
 
 /** The middle of each third of an octave, as in `spectra`. */
 const thirds = Array.from({ length: 25 }, (_, i) => 50 * 2 ** (i / 3));
+/** What rings is narrower than that, so it is looked for in between too. */
+const within = [-0.13, -0.065, 0, 0.065, 0.13].map((octaves) => 2 ** octaves);
 
 interface Mix {
   board: BoardRecording;
   switches: SwitchRecording;
   isComplete: boolean;
   hasAbsKeycaps: boolean;
-  tone: Tone;
+  filters: ToneFilter[];
 }
 
 /** How loud people hear a letter key of this build, in decibels. */
 export function loudnessOf(build: Mix): number {
-  const { board, switches, isComplete, hasAbsKeycaps, tone } = build;
+  const { board, switches, isComplete, hasAbsKeycaps, filters } = build;
   const { mix, spectra } = switches;
   const power = (decibels: number) => 10 ** (decibels / 10);
 
@@ -36,7 +38,11 @@ export function loudnessOf(build: Mix): number {
       : power(own + (spectra.filter?.[i] ?? 0) + mix.board) +
         power(spectra.letters[i]! + board.spectra.filter![i]! + mix.switch);
     const abs = hasAbsKeycaps ? board.spectra.abs![i]! : 0;
-    return all + both * power(abs + responseAt(tone, hz));
+    const changed = within.reduce(
+      (total, by) => total + power(responseAt(filters, hz * by)),
+      0,
+    );
+    return all + (both * power(abs) * changed) / within.length;
   }, 0);
   return 10 * Math.log10(sum);
 }

@@ -57,7 +57,10 @@ const partOf = <Kind extends 'keyboard-kit' | 'switch'>(
 ) => options[kind].find((each) => each.slug === slug)!;
 
 /** One kit for each keyboard that was recorded. */
-const kits = ['rainy-75', 'aula-f75', 'kbdfans-tofu60-redux', 'leobog-hi75'];
+const kits = [
+  ...['rainy-75', 'aula-f75', 'kbdfans-holy60'],
+  ...['kbdfans-tofu60-redux', 'leobog-hi75'],
+];
 const soldSwitches = recordedSwitches.filter((slug) =>
   options.switch.some((each) => each.slug === slug),
 );

@@ -11,16 +11,18 @@ import {
 } from './recording';
 import {
   add,
-  limited,
+  filtersBetween,
   lubedTone,
   minus,
   pitchesOfRows,
+  ringsIn,
   toneBetween,
   toneOfBoard,
   toneOfKeycaps,
   type Board,
   type SwitchBuild,
   type Tone,
+  type ToneFilter,
 } from './tone';
 import { stock, type Tuning } from './tuning';
 import { voiceOf } from './voices';
@@ -48,8 +50,8 @@ export interface Setup {
   /** Someone recorded exactly these switches in exactly this keyboard. */
   isComplete: boolean;
   hasAbsKeycaps: boolean;
-  /** What the details of this build change, in decibels for each band. */
-  tone: Tone;
+  /** What the details of this build change. */
+  filters: ToneFilter[];
   /** How much higher than in the recording, by row: 1 is the same. */
   pitches: number[];
   /** In decibels, so that no build seems better only because it is louder. */
@@ -63,24 +65,26 @@ interface Recorded extends Board {
 }
 
 const isBuilt = (
+  slug: BoardId,
   specs: Board['specs'],
   tuning: Partial<Tuning> = {},
-): Board => ({ specs, tuning: { ...stock, ...tuning } });
+): Board => ({ slug, specs, tuning: { ...stock, ...tuning } });
 
 /**
  * What was in front of the microphone. Nobody wrote down the plate of the
  * Rainy 75 and of the Aurora: those are the ones that they mostly come with.
  */
 const recordedBoards: Record<BoardId, Recorded> = {
-  'rainy-75': isBuilt({
+  'rainy-75': isBuilt('rainy-75', {
     ...{ layout: '75', mount: 'gasket' },
     ...{ caseMaterial: 'aluminium', plate: 'fr4' },
   }),
-  'ikki68-aurora': isBuilt({
+  'ikki68-aurora': isBuilt('ikki68-aurora', {
     ...{ layout: '65', mount: 'gasket' },
     ...{ caseMaterial: 'polycarbonate', plate: 'polycarbonate' },
   }),
   whitefox: isBuilt(
+    'whitefox',
     {
       ...{ layout: '65', mount: 'tray' },
       ...{ caseMaterial: 'aluminium', plate: 'aluminium' },
@@ -88,7 +92,7 @@ const recordedBoards: Record<BoardId, Recorded> = {
     { foam: 'case' },
   ),
   'leobog-hi75': {
-    ...isBuilt({
+    ...isBuilt('leobog-hi75', {
       ...{ layout: '75', mount: 'gasket' },
       ...{ caseMaterial: 'aluminium', plate: 'polycarbonate' },
     }),
@@ -116,6 +120,12 @@ export const recordedBuilds: Record<string, SwitchBuild> = {
   'cherry-mx-black': of('linear', 60, 4, ['nylon', 'nylon', 'pom']),
   'cherry-mx-brown': of('tactile', 55, 4, ['nylon', 'nylon', 'pom']),
   'cherry-mx-clear': of('tactile', 65, 4, ['nylon', 'nylon', 'pom']),
+  'cherry-mx-silent-red': of(
+    'linear',
+    ...([45, 3.7] as const),
+    ['nylon', 'nylon', 'pom'],
+    true,
+  ),
   'cherry-mx-blue': of('clicky', 60, 4, ['nylon', 'nylon', 'pom']),
   'gateron-ink-black-v2': of('linear', 60, 4, ['blend', 'blend', 'pom']),
   'gateron-ink-red-v2': of('linear', 45, 4, ['blend', 'blend', 'pom']),
@@ -128,6 +138,7 @@ export const recordedBuilds: Record<string, SwitchBuild> = {
   'drop-holy-panda-x': of('tactile', 60, 3.5, ['pc', 'nylon', 'pom']),
   'everglide-oreo': of('tactile', 45, 4),
   'everglide-crystal-purple': of('tactile', 55, 4, ['pc', 'pc']),
+  'kailh-box-jade': of('clicky', 50, 3.6, ['pc', 'nylon', 'pom']),
   'kailh-box-navy': of('clicky', 75, 3.6, ['pc', 'nylon', 'pom']),
   'kailh-box-silent-pink': of(
     'linear',
@@ -193,26 +204,33 @@ export function setupOf({
   const recorded = recordedBoards[boardId];
   const isKitItself = boardId === kit.slug;
   // Its own box is no change, whatever the shop writes about it.
-  const own = isKitItself ? recorded.specs : kit.specs;
+  const own = {
+    slug: kit.slug,
+    specs: isKitItself ? recorded.specs : kit.specs,
+    tuning,
+  };
 
   const switchId = closestSwitch(switches);
   const areSwitchesThemselves = switchId === switches.slug;
   const hasAbsKeycaps = keycaps?.material === 'abs';
-  const tone = limited(
-    add(
-      minus(toneOfBoard({ specs: own, tuning }), toneOfBoard(recorded)),
-      minus(toneOfKeycaps(keycaps), toneOfKeycaps()),
-      areSwitchesThemselves
-        ? noChange
-        : add(
-            toneBetween(switches.specs, recordedBuilds[switchId]!),
-            voiceOf(switches.slug),
-          ),
-      tuning.lubed ? lubedTone : noChange,
-    ),
+  const [ownTone, recordedTone] = [toneOfBoard(own), toneOfBoard(recorded)];
+  const parts = add(
+    minus(toneOfKeycaps(keycaps), toneOfKeycaps()),
+    areSwitchesThemselves
+      ? noChange
+      : add(
+          toneBetween(switches.specs, recordedBuilds[switchId]!),
+          voiceOf(switches.slug),
+        ),
+    tuning.lubed ? lubedTone : noChange,
+  );
+  const filters = filtersBetween(
+    add(minus(ownTone, recordedTone), parts),
+    ringsIn(own, add(ownTone, parts)),
+    ringsIn(recorded, recordedTone),
   );
 
-  const size = pitches[own.layout] / pitches[recorded.specs.layout];
+  const size = pitches[own.specs.layout] / pitches[recorded.specs.layout];
   const rows = pitchesOfRows(keycaps);
   // The recordings have rows of their own, so only what differs from them.
   const recordedRows = pitchesOfRows();
@@ -225,14 +243,15 @@ export function setupOf({
     board: boardRecording(boardId),
     switches: switchRecording(switchId),
     isComplete: areSwitchesThemselves && recorded.switches === switchId,
-    ...{ hasAbsKeycaps, tone },
+    ...{ hasAbsKeycaps, filters },
   };
 
   return {
     ...mix,
     id: [
       ...[boardId, switchId, hasAbsKeycaps, hasDryStabilisers],
-      ...[tone, rowPitches],
+      ...filters.map(({ hz, gain }) => `${hz}:${gain}`),
+      rowPitches,
     ].join(' '),
     ...{ isKitItself, areSwitchesThemselves, hasDryStabilisers },
     gain: gainFor(mix, switches.specs.silent),

@@ -98,6 +98,11 @@ const switchSources: Sources = {
   'gateron-ink-red-v2': ['Gateron Ink Red', thomasLai],
   'novelkeys-cream': ['NovelKeys Cream', thomasLai],
   'drop-holy-panda-x': ['older Holy Panda', thomasLai],
+  'cherry-mx-silent-red': [
+    'Cherry MX Silent Red',
+    onFreesound('bonesawmgraw', 572977),
+  ],
+  'kailh-box-jade': ['Kailh BOX Jade', onFreesound('el_boss', 643558)],
   'kailh-box-navy': ['Kailh BOX Navy', thomasLai],
   'zealpc-turquoise-tealios': ['Turquoise Tealios', thomasLai],
   'everglide-oreo': ['Everglide Oreo', mechvibes],

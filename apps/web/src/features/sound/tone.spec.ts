@@ -8,15 +8,20 @@ import {
   type ProductSpecs,
 } from '@shop/contracts';
 import { describe, expect, it } from 'vitest';
+import measured from '../../../scripts/measured.json';
 import {
+  add,
   characterOf,
   describe as wordsFor,
+  filtersBetween,
+  filtersOf,
   gramsOf,
   heardToneOfKeycaps,
   limited,
   lubedTone,
   minus,
   responseAt,
+  ringsIn,
   toneBetween,
   toneOfBoard,
   toneOfKeycaps,
@@ -32,7 +37,9 @@ type SpecsOf<Kind> = Extract<ProductSpecs, { kind: Kind }>;
 const pitches = Array.from({ length: 66 }, (_, i) => 110 * 2 ** (i / 10));
 /** Where two sounds differ most, in decibels. */
 const apart = (a: Tone, b: Tone) =>
-  Math.max(...pitches.map((hz) => Math.abs(responseAt(minus(a, b), hz))));
+  Math.max(
+    ...pitches.map((hz) => Math.abs(responseAt(filtersOf(minus(a, b)), hz))),
+  );
 /** About what somebody notices when one follows the other. */
 const HEARD = 1;
 
@@ -46,6 +53,7 @@ const board = (
   specs: Partial<Board['specs']> = {},
 ) =>
   toneOfBoard({
+    slug: 'a-kit',
     specs: {
       ...{ layout: '75', mount: 'gasket', caseMaterial: 'aluminium' },
       ...specs,
@@ -122,18 +130,23 @@ describe('every detail can be heard', () => {
         { ...plain, top: plastic, bottom: plastic },
         plain,
       );
-      expect(apart(tone, toneBetween(plain, plain))).toBeGreaterThan(HEARD);
+      // Smaller than the rest on purpose, see `plasticsOfSwitches`.
+      expect(apart(tone, toneBetween(plain, plain))).toBeGreaterThan(
+        HEARD * 0.75,
+      );
     },
   );
 
   it('a switch that lands earlier', () => {
     const tone = toneBetween({ ...plain, travelMm: 3.4 }, plain);
-    expect(responseAt(tone, 2700)).toBeGreaterThan(HEARD);
+    expect(responseAt(filtersOf(tone), 2700)).toBeGreaterThan(HEARD);
   });
 });
 
 it('gets a little deeper with every size', () => {
-  const lows = LAYOUTS.map((layout) => responseAt(board({}, { layout }), 150));
+  const lows = LAYOUTS.map((layout) =>
+    responseAt(filtersOf(board({}, { layout })), 150),
+  );
   expect(lows).toEqual(lows.toSorted((a, b) => a - b));
 });
 
@@ -167,4 +180,89 @@ it('finds words for a difference', () => {
   expect(change({ plate: 'brass' })).toMatch(/brighter.*rings longer/);
   expect(change({ plate: 'pom' })).toMatch(/deeper.*stops sooner/);
   expect(change({ plate: 'aluminium' })).toBe('hardly changes');
+});
+
+describe('what rings', () => {
+  const ringing = (
+    plate: Board['specs']['plate'],
+    foam: Tuning['foam'] = 'all',
+    slug = 'rainy-75',
+  ) => {
+    const kit: Board = {
+      slug,
+      specs: {
+        ...{ layout: '75', mount: 'gasket', caseMaterial: 'aluminium' },
+        plate,
+      },
+      tuning: { ...stock, foam },
+    };
+    const rings = ringsIn(kit, toneOfBoard(kit));
+    return { air: rings[0]!, metal: rings[3]! };
+  };
+
+  it('is lower in a wider case', () => {
+    const { air: small } = ringing('fr4', 'all', 'qwertykeys-neo60-core');
+    const { air: large } = ringing('fr4', 'all', 'keychron-q5-max');
+    expect(small.hz).toBeGreaterThan(large.hz * 1.3);
+    expect(large.hz).toBeGreaterThan(400);
+  });
+
+  it('is a metal plate, but hardly a soft one', () => {
+    expect(ringing('steel').metal.gain).toBeGreaterThan(10);
+    expect(ringing('pom').metal.gain).toBe(0);
+  });
+
+  it('is kept back by foam', () => {
+    const [full, empty] = [ringing('fr4'), ringing('fr4', 'none')];
+    expect(empty.air.gain).toBeGreaterThan(full.air.gain + 6);
+    expect(empty.metal.gain).toBeGreaterThan(full.metal.gain);
+  });
+
+  it('is gone where the recorded keyboard rings in the same way', () => {
+    const kit: Board = {
+      slug: 'rainy-75',
+      specs: { layout: '75', mount: 'gasket', caseMaterial: 'aluminium' },
+      tuning: stock,
+    };
+    const rings = ringsIn(kit, toneOfBoard(kit));
+    expect(filtersBetween(minus(lubedTone, lubedTone), rings, rings)).toEqual(
+      [],
+    );
+  });
+});
+
+/** How far two curves go up and down together: 1 is always, 0 is by chance. */
+function together(a: number[], b: number[]) {
+  const middle = (all: number[]) => all.reduce((x, y) => x + y) / all.length;
+  const [x, y] = [a, b].map((all) => all.map((each) => each - middle(all)));
+  const sum = (all: number[], by: number[]) =>
+    all.reduce((total, each, i) => total + each * by[i]!, 0);
+  return sum(x!, y!) / Math.sqrt(sum(x!, x!) * sum(y!, y!));
+}
+
+describe('what was measured', () => {
+  const thirds = measured.thirds.slice(2, 20);
+  const curve = (tone: Tone) =>
+    thirds.map((hz) => {
+      const around = [-0.12, 0, 0.12].map((by) =>
+        responseAt(filtersOf(tone), hz * 2 ** by),
+      );
+      return around.reduce((sum, each) => sum + each, 0) / around.length;
+    });
+  const measuredCurve = (name: keyof typeof measured.changes) =>
+    measured.changes[name][0]!.slice(2, 20);
+
+  it('goes the same way as the model for foam', () => {
+    const filled = minus(board({ foam: 'all' }), board({ foam: 'none' }));
+    const change = curve(add(filled, lubedTone));
+    expect(together(change, measuredCurve('foamAndLube'))).toBeGreaterThan(0.6);
+  });
+
+  it('has about as much less of the highs after grease as the model', () => {
+    const highs = (all: number[]) =>
+      all.slice(-3).reduce((sum, each) => sum + each, 0) / 3;
+    const [own, real] = [curve(lubedTone), measuredCurve('lube')].map(highs);
+    expect(real!).toBeLessThan(-2);
+    expect(Math.abs(own! - real!)).toBeLessThan(2);
+  });
 });

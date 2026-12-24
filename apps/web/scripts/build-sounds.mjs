@@ -148,7 +148,12 @@ const switches = {
   'gateron-pro-black': () => mechanify('Gateron Black'),
   'cherry-mx-clear': () => mechanify('Cherry MX Clear'),
   'kailh-box-silent-pink': () =>
-    buttonSounds({ letter: ['uhk-medium', 6], space: ['uhk-space', 2] }),
+    buttonSounds({
+      letter: ['uhk-medium', 6],
+      // The bar touches down twice, 8 ms apart, which sounds like two keys next
+      // to another keyboard. So these begin where it reaches the bottom.
+      space: ['uhk-space', 4, [0.0087, 0.0087, 0.0099, 0.011]],
+    }),
 };
 
 /**
@@ -401,9 +406,9 @@ function kbsim(name) {
 
 /** One press every second, with its release 0.2 seconds later. */
 function buttonSounds(files) {
-  const cut = (offset, length) =>
+  const cut = (offset, length, isPress) =>
     Object.fromEntries(
-      Object.entries(files).map(([size, [name, count]]) => {
+      Object.entries(files).map(([size, [name, count, late = []]]) => {
         const file = join(
           downloads,
           'button-sounds/package/audio',
@@ -413,13 +418,14 @@ function buttonSounds(files) {
         return [
           size,
           Array.from({ length: count }, (_, index) => {
-            const start = seconds(index + 1 + offset);
+            const skipped = isPress ? (late[index] ?? 0) : 0;
+            const start = seconds(index + 1 + offset + skipped);
             return trim(samples.subarray(start, start + seconds(length)));
           }),
         ];
       }),
     );
-  return { press: cut(0, 0.19), release: cut(0.2, 0.3) };
+  return { press: cut(0, 0.19, true), release: cut(0.2, 0.3, false) };
 }
 
 /** One file per press and per release. */

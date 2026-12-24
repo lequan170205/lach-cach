@@ -17,7 +17,7 @@ The shop started with invented products and a sound that was computed from their
 
 **Each recording is filtered to fit the other.** The script compares the spectrum of a switch with the average of five linear switches from the same series of recordings. The microphone and the room are the same for all of them, so what remains is the switch. That difference is a short filter for the keyboard. In the same way every keyboard has a filter for the switches, and ABS keycaps have one for both, measured on three switches that were recorded with ABS and with PBT. A clicky switch clicks first and hits the bottom a few milliseconds later.
 
-**Both land at the same time.** Recordings do not all begin with the hit: some switches are heard for up to 30 ms on their way down. Played from their starts, a keyboard and a switch would be two hits, and a space bar sounded like two keys. So the list says when the key lands in each clip, and the one that takes longer starts first.
+**Both land at the same time.** Recordings do not all begin with the hit: some switches are heard for up to 30 ms on their way down. Played from their starts, a keyboard and a switch would be two hits, and a space bar sounded like two keys. So the list says when the key lands in each clip, and the one that takes longer starts first. The space bar of the silent switch touches down twice in its recording, 8 ms apart, so its clips begin at the second one.
 
 **A real combination is left alone.** The Hi75 was recorded with Reapers in it. Whoever picks these two hears that recording, without any filter.
 

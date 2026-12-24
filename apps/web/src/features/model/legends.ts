@@ -77,15 +77,18 @@ export function printKeycaps(
 ): void {
   context.save();
   context.scale(scale, scale);
-  for (const key of keys) {
-    const colour = colours[keycapRole(key)];
-    context.fillStyle = colour;
-    context.fillRect(
-      key.x - 0.1,
-      key.y - 0.1,
-      key.width + 0.2,
-      (key.height ?? 1) + 0.2,
-    );
+  // First a little beyond each key, so that nothing shines through at its edge,
+  // then exactly, or a key would colour the foot of the one next to it.
+  for (const margin of [0.1, 0]) {
+    for (const key of keys) {
+      context.fillStyle = colours[keycapRole(key)];
+      context.fillRect(
+        key.x - margin,
+        key.y - margin,
+        key.width + margin * 2,
+        (key.height ?? 1) + margin * 2,
+      );
+    }
   }
   context.textBaseline = 'alphabetic';
   for (const key of keys) {

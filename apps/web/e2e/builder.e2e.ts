@@ -125,6 +125,24 @@ test('leaves out what does not fit, and says why', async ({ page }) => {
   ).toBeVisible();
 });
 
+test('keeps a part if the next step is opened right after it', async ({
+  page,
+}) => {
+  // Before the scripts have loaded, these are plain links.
+  await page.goto(`${COMPLETE}&step=kit`, { waitUntil: 'networkidle' });
+  const kit = await part(page, 'Tofu60 Redux').elementHandle();
+  const finish = await step(page, 'Finish').elementHandle();
+  // Both before the page can show the first.
+  await page.evaluate(
+    ([one, other]) => {
+      (one as HTMLElement).click();
+      (other as HTMLElement).click();
+    },
+    [kit, finish],
+  );
+  await expect(bill(page)).toContainText('Tofu60 Redux');
+});
+
 test('opens the same keyboard from a shared link', async ({
   page,
   context,
@@ -292,7 +310,7 @@ test('changes what is inside the keyboard, and hears it', async ({ page }) => {
   await part(page, 'Brass').click();
   await expect.poll(async () => (await played()).length).toBeGreaterThan(10);
   const plate = page.getByRole('region', { name: 'Plate', exact: true });
-  await expect(plate.getByRole('status')).toHaveText(/brighter, rings longer/i);
+  await expect(plate.getByRole('status')).toHaveText(/^rings longer$/i);
   await page
     .getByRole('region', { name: 'Foam', exact: true })
     .getByRole('link', { name: 'None' })

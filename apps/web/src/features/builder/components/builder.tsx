@@ -65,9 +65,12 @@ export function Builder({ parts, stock }: { parts: Part[]; stock: Stock }) {
     onClick: (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey) return;
       event.preventDefault();
+      // A part may have been picked a moment ago, and not be on the page yet.
+      const now = new URLSearchParams(window.location.search);
+      const latest = next === picks ? readPicks((name) => now.get(name)) : next;
       // Replaces the address, so Back leaves the page instead of undoing one
       // colour after the other.
-      window.history.replaceState(null, '', builderHref(next, to));
+      window.history.replaceState(null, '', builderHref(latest, to));
     },
   });
 

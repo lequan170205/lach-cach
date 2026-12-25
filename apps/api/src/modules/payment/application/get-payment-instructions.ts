@@ -11,7 +11,7 @@ export class GetPaymentInstructions {
 
   /** @returns null when there is nothing to pay. */
   async execute(orderId: string): Promise<PaymentInstructions | null> {
-    const order = await this.orders.find(orderId);
+    const order = await this.orders.find(orderId, 'bank-transfer');
     if (!order) return null;
 
     // Many banks reject punctuation in transfer messages.

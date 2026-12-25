@@ -29,6 +29,16 @@ const envSchema = z
       .regex(/^[0-9A-Z]{4,19}$/)
       .optional(),
     BANK_ACCOUNT_NAME: z.string().min(1).optional(),
+    /** From VNPay. Without these two, buyers cannot choose to pay there. */
+    VNPAY_TMN_CODE: z
+      .string()
+      .regex(/^[0-9A-Z]{4,20}$/)
+      .optional(),
+    VNPAY_HASH_SECRET: z.string().min(16).optional(),
+    /** Where buyers pay. VNPay's sandbox, unless told otherwise. */
+    VNPAY_URL: z
+      .url({ protocol: /^https?$/ })
+      .default('https://sandbox.vnpayment.vn/paymentv2/vpcpay.html'),
   })
   .refine(
     (env) =>
@@ -41,7 +51,10 @@ const envSchema = z
       message:
         'Set BANK_BIN, BANK_ACCOUNT_NUMBER and BANK_ACCOUNT_NAME together, or none of them',
     },
-  );
+  )
+  .refine((env) => !env.VNPAY_TMN_CODE === !env.VNPAY_HASH_SECRET, {
+    message: 'Set VNPAY_TMN_CODE and VNPAY_HASH_SECRET together, or neither',
+  });
 
 export type Env = z.infer<typeof envSchema>;
 

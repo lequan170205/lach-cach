@@ -5,7 +5,6 @@ import {
   findOrderSchema,
   keyReusedDetailsSchema,
   MAX_LINE_QUANTITY,
-  PAYMENT_METHODS,
   type PaymentMethod,
 } from '@shop/contracts';
 import { refresh } from 'next/cache';
@@ -46,8 +45,7 @@ export async function checkout(
   );
 
   const paymentMethod: PaymentMethod =
-    PAYMENT_METHODS.find((method) => method === form.get('paymentMethod')) ??
-    'bank-transfer';
+    form.get('paymentMethod') === 'cod' ? 'cod' : 'bank-transfer';
 
   const contact = contactSchema.safeParse(values);
   if (!contact.success) {
@@ -102,10 +100,6 @@ function explain({
       return {
         message:
           'We can only build keyboards whose kit is in the same order. Remove the assembly from your cart, or add a kit.',
-      };
-    case 'PAYMENT_METHOD_NOT_OFFERED':
-      return {
-        message: 'This way to pay is not available now. Choose another one.',
       };
     case 'TOTAL_CHANGED':
       return {

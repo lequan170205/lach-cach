@@ -5,7 +5,7 @@ import {
 import { Money } from '../../../shared/domain/money.js';
 import { shippingFee } from './shipping-policy.js';
 
-export type PaymentMethod = 'cod' | 'bank-transfer' | 'vnpay';
+export type PaymentMethod = 'cod' | 'bank-transfer';
 
 /**
  * awaiting-payment ──paid──▶ placed ──▶ shipping ──▶ delivered

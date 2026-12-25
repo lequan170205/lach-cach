@@ -22,11 +22,7 @@ export const orderStatus = pgEnum('order_status', [
   'cancelled',
 ]);
 
-export const paymentMethod = pgEnum('payment_method', [
-  'cod',
-  'bank-transfer',
-  'vnpay',
-]);
+export const paymentMethod = pgEnum('payment_method', ['cod', 'bank-transfer']);
 
 export const orders = pgTable(
   'orders',

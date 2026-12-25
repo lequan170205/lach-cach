@@ -8,22 +8,10 @@ import {
   type Order as OrderView,
   type PlaceOrder as PlaceOrderBody,
 } from '@shop/contracts';
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  Inject,
-  Param,
-  Post,
-} from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
 import { NotFoundError } from '../../../shared/domain/domain-error.js';
 import { CancelOrder } from '../application/cancel-order.js';
 import { FindOrder } from '../application/find-order.js';
-import {
-  OFFERED_PAYMENT_METHODS,
-  type OfferedPaymentMethods,
-} from '../application/offered-payment-methods.js';
 import { OrderRepository } from '../application/order.repository.js';
 import { PlaceOrder } from '../application/place-order.js';
 import { QuoteCart } from '../application/quote-cart.js';
@@ -38,14 +26,7 @@ export class OrderingController {
     private readonly cancelOrder: CancelOrder,
     private readonly findOrder: FindOrder,
     private readonly orders: OrderRepository,
-    @Inject(OFFERED_PAYMENT_METHODS)
-    private readonly offered: OfferedPaymentMethods,
   ) {}
-
-  @Get('payment-methods')
-  paymentMethods(): OfferedPaymentMethods {
-    return this.offered;
-  }
 
   @Post('cart/quote')
   @HttpCode(200)

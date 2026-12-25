@@ -99,6 +99,13 @@
       "when": 1798186625589,
       "tag": "0013_vnpay",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798224313075,
+      "tag": "0014_remove_vnpay",
+      "breakpoints": true
     }
   ]
 }

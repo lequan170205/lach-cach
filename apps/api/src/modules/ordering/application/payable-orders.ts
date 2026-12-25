@@ -2,7 +2,7 @@ import type { Transactions } from '../../../shared/application/transactions.js';
 import { Money } from '../../../shared/domain/money.js';
 import type { Inventory } from '../../inventory/application/inventory.js';
 import { OutOfStockError } from '../../inventory/application/out-of-stock.error.js';
-import type { Order, PaymentMethod } from '../domain/order.js';
+import type { Order } from '../domain/order.js';
 import { findOrderCode } from '../domain/order-code.js';
 import type { OrderRepository } from './order.repository.js';
 
@@ -20,11 +20,10 @@ export class PayableOrders {
     private readonly inventory: Inventory,
   ) {}
 
-  /** @returns null unless the order exists and still waits for money this way. */
-  async find(id: string, method: PaymentMethod): Promise<PayableOrder | null> {
+  /** @returns null unless the order exists and still waits for money. */
+  async find(id: string): Promise<PayableOrder | null> {
     const order = await this.orders.findById(id);
     if (order?.status !== 'awaiting-payment' || !order.expiresAt) return null;
-    if (order.paymentMethod !== method) return null;
     return {
       code: order.code,
       amountDueVnd: order.total.minus(order.received).amount,
@@ -33,7 +32,7 @@ export class PayableOrders {
   }
 
   /**
-   * Credits money to the order whose code is somewhere in the message.
+   * Credits money to the order named in the transfer message.
    * @returns the code of that order, or null if there is none.
    */
   async receive(message: string, amountVnd: number): Promise<string | null> {

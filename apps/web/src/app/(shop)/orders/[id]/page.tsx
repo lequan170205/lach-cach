@@ -13,8 +13,7 @@ import { listParts } from '@/features/catalog/api';
 import { Countdown } from '@/features/payment/components/countdown';
 import { PaymentPanel } from '@/features/payment/components/payment-panel';
 import { RefreshWhileWaiting } from '@/features/payment/components/refresh-while-waiting';
-import { VnpayPanel } from '@/features/payment/components/vnpay-panel';
-import { getPaymentInstructions, getVnpayDue } from '@/features/payment/api';
+import { getPaymentInstructions } from '@/features/payment/api';
 import { cancelOrder } from '@/features/ordering/actions';
 import { getOrder } from '@/features/ordering/api';
 import { OrderLines } from '@/features/ordering/components/order-lines';
@@ -31,29 +30,23 @@ export const metadata: Metadata = {
   referrer: 'no-referrer',
 };
 
-export default function OrderPage({ params, searchParams }: Props) {
+export default function OrderPage({ params }: Props) {
   return (
     <Suspense fallback={<LoadingScreen />}>
-      <OrderDetail params={params} searchParams={searchParams} />
+      <OrderDetail params={params} />
     </Suspense>
   );
 }
 
-async function OrderDetail({ params, searchParams }: Props) {
+async function OrderDetail({ params }: { params: Props['params'] }) {
   const { id } = await params;
-  const { vnpay: lastTry } = await searchParams;
   const order = await getOrder(id);
   if (!order) notFound();
 
   const isAwaitingPayment = order.status === 'awaiting-payment';
-  const isPaidAtVnpay = order.paymentMethod === 'vnpay';
-  const payment =
-    isAwaitingPayment && !isPaidAtVnpay
-      ? await getPaymentInstructions(order.id)
-      : null;
-  const vnpayDue =
-    isAwaitingPayment && isPaidAtVnpay ? await getVnpayDue(order.id) : null;
-  const heldUntil = (payment ?? vnpayDue)?.expiresAt;
+  const payment = isAwaitingPayment
+    ? await getPaymentInstructions(order.id)
+    : null;
   const canBeCancelled = isAwaitingPayment || order.status === 'placed';
 
   return (
@@ -74,10 +67,8 @@ async function OrderDetail({ params, searchParams }: Props) {
           {order.refundDueVnd > 0 && (
             <p className="mt-3 max-w-prose font-medium">
               We received {formatVnd(order.receivedVnd)} and owe you{' '}
-              {formatVnd(order.refundDueVnd)}.{' '}
-              {isPaidAtVnpay
-                ? 'We will send it back to the card or account you paid with.'
-                : `We will call ${order.contact.phone} to ask which account to send it to.`}
+              {formatVnd(order.refundDueVnd)}. We will call{' '}
+              {order.contact.phone} to ask which account to send it to.
             </p>
           )}
           {order.refundedVnd > 0 && (
@@ -86,10 +77,10 @@ async function OrderDetail({ params, searchParams }: Props) {
             </p>
           )}
         </div>
-        {heldUntil && (
+        {payment && (
           <p className="mt-3 font-medium">
-            We hold your items until {formatTime(heldUntil)}
-            <Countdown until={heldUntil} />.
+            We hold your items until {formatTime(payment.expiresAt)}
+            <Countdown until={payment.expiresAt} />.
           </p>
         )}
         <p className="mt-5 text-sm">
@@ -100,13 +91,6 @@ async function OrderDetail({ params, searchParams }: Props) {
         </p>
       </div>
       {payment && <PaymentPanel orderId={order.id} payment={payment} />}
-      {vnpayDue && (
-        <VnpayPanel
-          orderId={order.id}
-          due={vnpayDue}
-          lastTry={typeof lastTry === 'string' ? lastTry : undefined}
-        />
-      )}
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_24rem] lg:gap-16">
         <div>
@@ -215,9 +199,6 @@ const COME_BACK =
 function explanation(order: Order): string {
   switch (order.status) {
     case 'awaiting-payment':
-      if (order.paymentMethod === 'vnpay') {
-        return 'Pay at VNPay to confirm your order. This page updates by itself when the money arrives.';
-      }
       return order.receivedVnd > 0
         ? `We received ${formatVnd(order.receivedVnd)}. Scan the new code below to send the rest.`
         : 'Scan the code with your banking app. This page updates by itself when the money arrives.';

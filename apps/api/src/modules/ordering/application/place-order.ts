@@ -13,7 +13,6 @@ import {
 import { newOrderCode } from '../domain/order-code.js';
 import { checkServices } from './check-services.js';
 import { keepWithinLimits } from './order-limits.js';
-import type { OfferedPaymentMethods } from './offered-payment-methods.js';
 import type { OrderRepository } from './order.repository.js';
 
 export interface PlaceOrderCommand {
@@ -32,7 +31,6 @@ export class PlaceOrder {
     private readonly orders: OrderRepository,
     private readonly catalog: ProductCatalog,
     private readonly inventory: Inventory,
-    private readonly offered: OfferedPaymentMethods,
   ) {}
 
   async execute(command: PlaceOrderCommand): Promise<Order> {
@@ -40,13 +38,6 @@ export class PlaceOrder {
     // has changed or the last unit is gone, possibly to that very order.
     const earlier = await this.findEarlier(command);
     if (earlier) return earlier;
-
-    if (!this.offered.includes(command.paymentMethod)) {
-      throw new ConflictError(
-        'PAYMENT_METHOD_NOT_OFFERED',
-        'The shop does not take this kind of payment now',
-      );
-    }
 
     const order = Order.place({
       id: crypto.randomUUID(),

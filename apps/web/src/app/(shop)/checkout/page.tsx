@@ -5,7 +5,6 @@ import { Suspense } from 'react';
 import { isOrderable, quoteCart } from '@/features/cart/api';
 import { readCart } from '@/features/cart/cart-cookie';
 import { ProductTile } from '@/features/catalog/art/product-art';
-import { listPaymentMethods } from '@/features/payment/api';
 import { CheckoutForm } from '@/features/ordering/components/checkout-form';
 import { formatVnd } from '@/shared/format';
 import { LoadingScreen } from '@/shared/loading-block';
@@ -32,18 +31,11 @@ export default function CheckoutPage() {
 async function Checkout() {
   const cart = await readCart();
   if (!cart) redirect('/cart');
-  const [quote, paymentMethods] = await Promise.all([
-    quoteCart(cart.lines),
-    listPaymentMethods(),
-  ]);
+  const quote = await quoteCart(cart.lines);
 
   return (
     <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_24rem] lg:gap-16">
-      <CheckoutForm
-        totalVnd={quote.totalVnd}
-        orderable={isOrderable(quote)}
-        paymentMethods={paymentMethods}
-      />
+      <CheckoutForm totalVnd={quote.totalVnd} orderable={isOrderable(quote)} />
       <aside
         aria-labelledby="summary"
         className="self-start rounded-xl bg-tile p-6 max-lg:order-first"

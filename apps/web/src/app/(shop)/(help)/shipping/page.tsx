@@ -17,9 +17,9 @@ export default function ShippingPage() {
     >
       <PolicySection title="When we ship">
         <p>
-          We start packing cash orders as soon as you place them. All others we
-          start when the money arrives, and hold your items for 15 minutes in
-          the meantime.
+          We start packing cash orders as soon as you place them. For bank
+          transfers we start when the money arrives, and hold your items for 15
+          minutes in the meantime.
         </p>
       </PolicySection>
       <PolicySection title="Following your order">
@@ -33,7 +33,7 @@ export default function ShippingPage() {
       <PolicySection title="Cancelling">
         <p>
           You can cancel on your order page until we ship. If you have already
-          paid, we refund the full amount.
+          paid, we call to ask for your account and refund the full amount.
         </p>
       </PolicySection>
       <PolicySection title="If the courier misses you">

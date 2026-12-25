@@ -114,30 +114,6 @@ describe('Paying by bank transfer', () => {
     expect(instructions.qrPayload).toContain(instructions.reference);
   });
 
-  it('takes no order for VNPay without an account there', async () => {
-    const { body } = await http().get('/payment-methods').expect(200);
-    expect(body).toEqual(['bank-transfer', 'cod']);
-
-    const response = await http()
-      .post('/orders')
-      .set('Idempotency-Key', crypto.randomUUID())
-      .send({
-        lines: [{ sku: SKU, quantity: 2 }],
-        contact: {
-          recipient: 'An Nguyen',
-          phone: '0912345678',
-          address: '12 Le Loi, District 1, Ho Chi Minh City',
-        },
-        paymentMethod: 'vnpay',
-        expectedTotalVnd: 1_180_000,
-      })
-      .expect(409);
-
-    expect(response.body).toMatchObject({ code: 'PAYMENT_METHOD_NOT_OFFERED' });
-    expect(await stockOf(SKU)).toBe(10);
-    await http().get('/vnpay/ipn').expect(404);
-  });
-
   it('holds the stock and confirms the order when the money arrives', async () => {
     const order = await placeUnpaid();
     expect(order.status).toBe('awaiting-payment');

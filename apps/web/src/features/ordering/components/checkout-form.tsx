@@ -13,30 +13,26 @@ const initialState: CheckoutState = {
   fieldErrors: {},
 };
 
-const paymentOptions: Record<PaymentMethod, { label: string; hint: string }> = {
-  'bank-transfer': {
-    label: 'Bank transfer with a QR code',
-    hint: 'We hold your items for 15 minutes while you pay.',
-  },
-  vnpay: {
-    label: 'VNPay',
-    hint: 'Pay by card, bank account or wallet on their page.',
-  },
-  cod: {
-    label: 'Cash on delivery',
-    hint: 'Have the exact amount ready for the courier.',
-  },
-};
+const paymentOptions: { value: PaymentMethod; label: string; hint: string }[] =
+  [
+    {
+      value: 'bank-transfer',
+      label: 'Bank transfer with a QR code',
+      hint: 'We hold your items for 15 minutes while you pay.',
+    },
+    {
+      value: 'cod',
+      label: 'Cash on delivery',
+      hint: 'Have the exact amount ready for the courier.',
+    },
+  ];
 
 export function CheckoutForm({
   totalVnd,
   orderable,
-  paymentMethods,
 }: {
   totalVnd: number;
   orderable: boolean;
-  /** The ones the shop takes now. */
-  paymentMethods: PaymentMethod[];
 }) {
   const [state, action, pending] = useActionState(checkout, initialState);
   const form = useShowProblem(state);
@@ -105,7 +101,7 @@ export function CheckoutForm({
         <fieldset>
           <legend className="font-medium">Payment</legend>
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
-            {paymentMethods.map((value) => (
+            {paymentOptions.map(({ value, label, hint }) => (
               <label
                 key={value}
                 className="flex cursor-pointer gap-3 rounded-[9px] bg-white p-4 ring-1 ring-line has-checked:ring-2 has-checked:ring-ink"
@@ -119,15 +115,13 @@ export function CheckoutForm({
                   className="mt-1 size-4 shrink-0 accent-ink"
                 />
                 <span>
-                  <span className="font-medium">
-                    {paymentOptions[value].label}
-                  </span>
+                  <span className="font-medium">{label}</span>
                   <span
                     id={`${value}-hint`}
                     aria-hidden="true"
                     className="block text-sm text-muted"
                   >
-                    {paymentOptions[value].hint}
+                    {hint}
                   </span>
                 </span>
               </label>

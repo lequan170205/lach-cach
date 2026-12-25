@@ -3,7 +3,6 @@ import {
   Module,
   type NestModule,
 } from '@nestjs/common';
-import { loadEnv } from '../../config/env.js';
 import { DbSession } from '../../database/db-session.js';
 import { Transactions } from '../../shared/application/transactions.js';
 import { AuditLog } from '../audit/application/audit-log.js';
@@ -15,10 +14,6 @@ import { InventoryModule } from '../inventory/inventory.module.js';
 import { CancelOrder } from './application/cancel-order.js';
 import { ExpireOrders } from './application/expire-orders.js';
 import { FindOrder } from './application/find-order.js';
-import {
-  OFFERED_PAYMENT_METHODS,
-  type OfferedPaymentMethods,
-} from './application/offered-payment-methods.js';
 import { OrderOverview } from './application/order-overview.js';
 import { OrderRepository } from './application/order.repository.js';
 import { PayableOrders } from './application/payable-orders.js';
@@ -37,13 +32,6 @@ import { OrderingController } from './presentation/ordering.controller.js';
   controllers: [OrderingController, AdminOrdersController],
   providers: [
     {
-      provide: OFFERED_PAYMENT_METHODS,
-      useFactory: (): OfferedPaymentMethods =>
-        loadEnv().VNPAY_TMN_CODE
-          ? ['bank-transfer', 'vnpay', 'cod']
-          : ['bank-transfer', 'cod'],
-    },
-    {
       provide: OrderRepository,
       inject: [DbSession],
       useFactory: (session: DbSession) => new DrizzleOrderRepository(session),
@@ -61,13 +49,7 @@ import { OrderingController } from './presentation/ordering.controller.js';
     },
     {
       provide: PlaceOrder,
-      inject: [
-        Transactions,
-        OrderRepository,
-        ProductCatalog,
-        Inventory,
-        OFFERED_PAYMENT_METHODS,
-      ],
+      inject: [Transactions, OrderRepository, ProductCatalog, Inventory],
       useFactory: (...deps: ConstructorParameters<typeof PlaceOrder>) =>
         new PlaceOrder(...deps),
     },

@@ -31,9 +31,6 @@ services:
       DATABASE_URL: postgres://shop:${POSTGRES_PASSWORD:?}@postgres:5432/shop
       API_KEY: ${API_KEY:?}
       BANK_WEBHOOK_SECRET: ${BANK_WEBHOOK_SECRET:?}
-      # Optional. Without a value, a variable stays unset.
-      VNPAY_TMN_CODE:
-      VNPAY_HASH_SECRET:
     healthcheck:
       disable: true
     depends_on:

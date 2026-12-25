@@ -12,6 +12,5 @@ export const statusLabels: Record<OrderStatus, string> = {
 
 export const paymentLabels: Record<PaymentMethod, string> = {
   'bank-transfer': 'Bank transfer',
-  vnpay: 'VNPay',
   cod: 'Cash on delivery',
 };

@@ -43,7 +43,7 @@ export async function addToCart(page: Page, slug: string) {
   await expect(page.getByText('Added to your cart.')).toBeVisible();
 }
 
-export async function checkOut(page: Page, payment: 'QR' | 'VNPay' | 'Cash') {
+export async function checkOut(page: Page, payment: 'QR' | 'Cash') {
   await page.goto('/checkout');
   await fillContact(page);
   await page.getByLabel(new RegExp(payment)).check();
@@ -90,10 +90,7 @@ export async function enterAs(page: Page, role: StaffRole) {
 }
 
 /** The buyer stays on the order page. @returns the code of the order. */
-export async function placeOrder(
-  buyer: Page,
-  payment: 'QR' | 'VNPay' | 'Cash',
-) {
+export async function placeOrder(buyer: Page, payment: 'QR' | 'Cash') {
   await addToCart(buyer, 'kailh-box-navy');
   await checkOut(buyer, payment);
   const title = heading(buyer, /LC-[0-9A-Z]{8}/);

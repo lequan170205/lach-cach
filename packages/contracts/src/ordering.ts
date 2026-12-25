@@ -63,10 +63,7 @@ export const contactSchema = z.object({
   note: z.string().trim().max(500).default(''),
 });
 
-export const PAYMENT_METHODS = ['bank-transfer', 'vnpay', 'cod'] as const;
-
-/** The ones that buyers can choose now. */
-export const offeredMethodsSchema = z.array(z.enum(PAYMENT_METHODS)).min(1);
+export const PAYMENT_METHODS = ['bank-transfer', 'cod'] as const;
 
 export const placeOrderSchema = z.object({
   lines: cartLinesSchema,

@@ -138,8 +138,9 @@ export function SoundStep({
         </dl>
         <p className="mt-4 text-sm text-muted">
           {setup && <Heard setup={setup} />} Foam, grease and ABS keycaps follow
-          measurements of other recordings. The differences between plates,
-          mounts, plastics and shapes are our estimate.
+          measurements of other recordings. Plates and mounts are calculated
+          from their materials. The differences between plastics and shapes are
+          our estimate.
         </p>
       </section>
     </>

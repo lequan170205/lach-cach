@@ -1,5 +1,7 @@
 # 17. Eleven ways to mount a keyboard
 
+_What each mount does to the sound is calculated since [ADR 0019](0019-calculated-plates.md)._
+
 ## Context
 
 The shop knew four mounts: gasket, leaf spring, top and tray. Builders tell more apart, because they choose a kit by it, and the makers do too. Some kits were also filed wrongly: in a Neo65 the soft pads hold the circuit board and not the plate, and a Class60 has silicone sleeves around its screws. Most of all, many kits come with the parts for a second mount, and the shop did not say so.

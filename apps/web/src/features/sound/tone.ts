@@ -6,17 +6,18 @@ import type {
 } from '@shop/contracts';
 import { shapeOf } from '@/features/model/kits';
 import { heightsOf, profiles } from '@/features/model/profiles';
-import type { Tuning } from './tuning';
+import { stock, type Tuning } from './tuning';
+import { changeBetween, lossOf, pitches, pitchOf } from './vibration';
 
 /*
  * What each detail of a keyboard does to its sound.
  *
  * Foam, grease and ABS keycaps were measured: scripts/measured.json has
- * recordings of the same keyboard with and without them. The other numbers are
- * estimates. They follow from how stiff, heavy and damped a part is, and from
- * what builders agree on when they swap that one part. Only differences count:
- * what a recorded keyboard has too cancels out, and a recorded combination
- * stays as it was recorded.
+ * recordings of the same keyboard with and without them. Plates and mounts are
+ * calculated from their materials, see vibration.ts. The other numbers are
+ * estimates that follow from what builders agree on when they swap that one
+ * part. Only differences count: what a recorded keyboard has too cancels out,
+ * and a recorded combination stays as it was recorded.
  */
 
 type SpecsOf<Kind> = Extract<ProductSpecs, { kind: Kind }>;
@@ -72,41 +73,8 @@ const ping = (db: number): Tone => silence.with(PING, db);
 
 // ---- The keyboard
 
-/** Compared with an aluminium plate. */
-const plates: Record<Plate, Tone> = {
-  aluminium: silence,
-  brass: add(around(4600, 3.5), around(300, -1), ping(5)),
-  steel: add(around(3000, 3.5), around(250, -1.5), ping(6)),
-  'carbon-fibre': add(around(5200, 2.5), around(350, -2.5), ping(-2)),
-  fr4: add(around(550, 1.5), around(3200, -1.5), ping(-4)),
-  polycarbonate: add(around(320, 3.5), around(4600, -4), ping(-6)),
-  pom: add(around(260, 4), around(3000, -4), around(8000, -3), ping(-7)),
-  pp: add(around(420, 3), around(5500, -6, 1.2), ping(-8)),
-};
-
-/**
- * The more metal touches metal, the more of a key goes into the case, which is
- * large and rings. Whatever is soft in between keeps the highs and the ringing
- * back, and lets the plate swing, which is low.
- */
-const mounts: Record<Mount, Tone> = {
-  'integrated-plate': add(
-    ...[around(3200, 3.5), around(180, -2.5), hollow(1), ping(6)],
-  ),
-  // Held in a few places only, so it sounds different from key to key.
-  tray: add(around(1000, 2), around(3600, 2), hollow(2), ping(4)),
-  top: add(around(2500, 2), around(200, -1.5), ping(3)),
-  sandwich: add(around(3600, 2), around(230, 1.2), ping(2.5)),
-  // The bottom of a case is heavier than its top, and rings less.
-  bottom: add(around(1500, 1.8), around(4200, 1), ping(2)),
-  'isolated-top': add(around(2900, 1.6), around(220, -0.4), ping(0.5)),
-  gasket: silence,
-  'pcb-gasket': add(around(420, 1.8), around(5200, -1.2), ping(-1.5)),
-  'leaf-spring': add(around(230, 1.5), around(2800, -1.2), ping(-1)),
-  'o-ring': add(around(170, 3.4), around(3800, -2.8), ping(-4)),
-  // Coils sing a little themselves.
-  spring: add(around(190, 2.4), around(1400, -1.5), ping(2)),
-};
+/** Where a plate of aluminium rings in a common case. */
+const PLATE_HZ = 3400;
 
 const cases: Record<KitSpecs['caseMaterial'], Tone> = {
   aluminium: silence,
@@ -154,11 +122,31 @@ export const plateIn = ({ specs, tuning }: Board): Plate =>
 export const mountIn = ({ specs, tuning }: Board): Mount =>
   tuning.mount ?? specs.mount;
 
+const sheetIn = (board: Board) => {
+  const { width, depth } = shapeOf(board.slug, board.specs);
+  return {
+    ...{ plate: plateIn(board), mount: mountIn(board) },
+    ...{ caseMaterial: board.specs.caseMaterial, width, depth },
+  };
+};
+
+/**
+ * What the plate and its mount do in this case, compared with an aluminium
+ * plate between gaskets.
+ */
+function toneOfSheet(board: Board): Tone {
+  const own = sheetIn(board);
+  const usual = { ...own, plate: 'aluminium', mount: 'gasket' } as const;
+  const [loss, usualLoss] = [own, usual].map((each) => lossOf(each, PLATE_HZ));
+  // Half as much loss is a filter that is twice as narrow, which is 12 dB.
+  const longer = 40 * Math.log10(usualLoss! / loss!);
+  return add(closestTone(changeBetween(own, usual)), ping(longer));
+}
+
 export const toneOfBoard = (board: Board): Tone => {
   const { specs, tuning } = board;
   return add(
-    plates[plateIn(board)],
-    mounts[mountIn(board)],
+    toneOfSheet(board),
     cases[specs.caseMaterial],
     toneOfSize(board),
     foams[tuning.foam],
@@ -174,17 +162,8 @@ const SPEED = 343_000;
 /** How far it is from the outside to the inside of a case, on both sides. */
 const WALLS = 6;
 
-/**
- * How fast sound is in a plate, next to aluminium: the root of its stiffness
- * divided by its density. All plates are about 1.5 mm thick.
- */
-const speeds: Record<Plate, number> = {
-  ...{ aluminium: 1, steel: 0.99, brass: 0.68, 'carbon-fibre': 1.12 },
-  ...{ fr4: 0.68, polycarbonate: 0.27, pom: 0.28, pp: 0.25 },
-};
-
 /** How much a full case and an aluminium plate ring anyway, in decibels. */
-const usualRings = { hollow: 1.5, ping: 7 };
+const usualRings = { hollow: 1.5, ping: 4.5 };
 
 /**
  * The air in a case swings between its walls, and a plate like a bell. How high
@@ -195,7 +174,7 @@ export function ringsIn(board: Board, tone: Tone): ToneFilter[] {
   const { width, depth } = shapeOf(board.slug, board.specs);
   const across = SPEED / 2 / (width - WALLS);
   const deep = SPEED / 2 / (depth - WALLS);
-  const plate = 3400 * speeds[plateIn(board)] * (318 / width);
+  const plate = PLATE_HZ * pitchOf(plateIn(board)) * (318 / width);
   const air = Math.max(0, usualRings.hollow + tone[HOLLOW]!);
   const metal = Math.max(0, usualRings.ping + tone[PING]!);
   return [
@@ -410,6 +389,39 @@ function size([b0, b1, b2]: number[], hz: number, rate: number): number {
   return 10 * Math.log10(real ** 2 + imaginary ** 2);
 }
 
+/**
+ * The wide ranges that come closest to a curve. How loud it is as a whole does
+ * not matter, because every build is played equally loud.
+ *
+ * @param curve decibels at each of `pitches`
+ */
+function closestTone(curve: number[]): Tone {
+  const level = (all: number[]) => all.map((each) => each - mean(all));
+  const steps = bands
+    .slice(0, WIDE)
+    .map((band) =>
+      level(pitches.map((hz) => responseAt([{ ...band, gain: 1 }], hz))),
+    );
+  const wanted = level(curve);
+  const dot = (a: number[], b: number[]) =>
+    a.reduce((sum, each, i) => sum + each * b[i]!, 0);
+  // Least squares. The little extra keeps two ranges from fighting each other.
+  const rows = steps.map((step, i) => [
+    ...steps.map((other, k) => dot(step, other) + (i === k ? 0.3 : 0)),
+    dot(step, wanted),
+  ]);
+  rows.forEach((row, i) => {
+    const by = row[i]!;
+    rows[i] = row.map((each) => each / by);
+    rows.forEach((other, k) => {
+      if (k === i) return;
+      const share = other[i]!;
+      rows[k] = other.map((each, column) => each - share * rows[i]![column]!);
+    });
+  });
+  return silence.map((_, i) => rows[i]?.at(-1) ?? 0);
+}
+
 // ---- In words
 
 /** What ABS keycaps do in the recordings, to describe it. */
@@ -422,7 +434,10 @@ const plainSwitch: SwitchBuild = {
 
 /** Every detail of a kit on its own, compared with the most common one. */
 export const tonesOfKit = (kit: Pick<Board, 'slug' | 'specs'>) => ({
-  mount: mounts[kit.specs.mount],
+  mount: minus(
+    toneOfSheet({ ...kit, tuning: stock }),
+    toneOfSheet({ ...kit, tuning: { ...stock, mount: 'gasket' } }),
+  ),
   case: cases[kit.specs.caseMaterial],
   size: toneOfSize(kit),
 });

@@ -4,42 +4,53 @@ import {
   byRecorder,
   distance,
   mostLikely,
+  mostLikelyRings,
   sourcesOfDifference,
+  thatRing,
 } from './calibration.mjs';
 import measured from './measured.json';
 
 const { recordings } = measured;
-type Recording = { model?: string; by: string; spectrum: number[] };
+type Recording = {
+  model?: string;
+  by: string;
+  spectrum: number[];
+  rings: number[];
+};
+type Heard = 'spectrum' | 'rings';
 
 const average = (numbers: number[]) =>
   numbers.reduce((sum, each) => sum + each, 0) / numbers.length;
 
 /** What each guess about a recording is wrong by, without having heard it. */
-function mistakes() {
-  const all: Recording[] = byRecorder(recordings);
+function mistakes(
+  of: Heard,
+  from: typeof recordings,
+  apart: (a: number[], b: number[]) => number,
+) {
+  const all: Recording[] = byRecorder(from);
   return all.flatMap((hidden) => {
     const others = all.filter(
       (each) => each !== hidden && each.model && each.model === hidden.model,
     );
     if (others.length === 0) return [];
-    const rest = recordings.filter(
-      (each: Recording) =>
-        !(each.model === hidden.model && each.by === hidden.by),
+    const rest = from.filter(
+      (each) => !(each.model === hidden.model && each.by === hidden.by),
     );
     const everyone: number[][] = byRecorder(rest).map(
-      ({ spectrum }: Recording) => spectrum,
+      (each: Recording) => each[of],
     );
     const usual = everyone[0]!.map((_, i) =>
       average(everyone.map((each) => each[i]!)),
     );
-    const spectra = others.map(({ spectrum }) => spectrum);
-    const likely = mostLikely(spectra, usual, sourcesOfDifference(rest));
+    const heard = others.map((each) => each[of]);
+    const likely = (of === 'rings' ? mostLikelyRings : mostLikely)(
+      ...([heard, usual, sourcesOfDifference(rest, of)] as const),
+    );
     return [
       {
-        asRecorded: average(
-          spectra.map((each) => distance(each, hidden.spectrum)),
-        ),
-        calibrated: distance(likely, hidden.spectrum),
+        asRecorded: average(heard.map((each) => apart(each, hidden[of]))),
+        calibrated: apart(likely, hidden[of]),
       },
     ];
   });
@@ -47,11 +58,22 @@ function mistakes() {
 
 describe('the calibration', () => {
   it('is closer to recordings it has not heard than another recording', () => {
-    const all = mistakes();
+    const all = mistakes('spectrum', recordings, distance);
     expect(all.length).toBeGreaterThan(50);
     const asRecorded = average(all.map((each) => each.asRecorded));
     const calibrated = average(all.map((each) => each.calibrated));
     expect(calibrated).toBeLessThan(asRecorded - 1);
+  });
+
+  it('knows better how long a keyboard rings, too', () => {
+    // In steps of twice as long.
+    const all = mistakes('rings', thatRing(recordings), (a, b) =>
+      Math.sqrt(average(a.map((each, i) => (each - b[i]!) ** 2))),
+    );
+    expect(all.length).toBeGreaterThan(50);
+    const asRecorded = average(all.map((each) => each.asRecorded));
+    const calibrated = average(all.map((each) => each.calibrated));
+    expect(calibrated).toBeLessThan(asRecorded - 0.1);
   });
 
   it('believes a recording more if several people made it', () => {

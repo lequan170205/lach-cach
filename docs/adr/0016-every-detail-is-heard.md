@@ -1,6 +1,6 @@
 # 16. Every detail of a build is heard
 
-_The numbers for foam, grease and ABS, and what rings, were replaced by measurements in [ADR 0018](0018-calibrated-with-recordings.md)._
+_The numbers for foam, grease and ABS, and what rings, were replaced by measurements in [ADR 0018](0018-calibrated-with-recordings.md), and those for plates and mounts by a calculation in [ADR 0019](0019-calculated-plates.md)._
 
 ## Context
 

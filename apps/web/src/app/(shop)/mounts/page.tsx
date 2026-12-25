@@ -131,7 +131,9 @@ export default function MountsPage() {
           </a>
           . Nobody has measured it. When you listen, everything but the mount
           stays the same: a recorded 75% aluminium keyboard with recorded
-          switches. The difference is our estimate.
+          switches. We calculate the difference from how stiff the parts are. It
+          comes out smaller than many builders say, above all between the soft
+          mounts.
         </p>
         <p className="mt-4 leading-relaxed">
           Many kits come with the parts for two or three mounts. In the{' '}

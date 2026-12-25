@@ -196,7 +196,6 @@ function Product({
     variants[0]!;
   const { specs } = shown;
   const offer = offerOf(shown, kit, stock);
-  const setup = misfit ? null : soundWith(build, shown);
 
   return (
     <li
@@ -215,12 +214,13 @@ function Product({
         sizes="(min-width: 40rem) 20rem, 50vw"
         className={misfit ? 'opacity-45 grayscale' : ''}
       />
-      {setup && (
+      {!misfit && (
         <button
           type="button"
           aria-label={`Listen to ${shown.productName}`}
           aria-pressed={listen.playing === shown.slug}
-          onClick={() => listen.play(setup, shown.slug)}
+          // Worked out only now, because it takes a moment for every kit.
+          onClick={() => listen.play(soundWith(build, shown), shown.slug)}
           className="keycap absolute top-2 right-2 z-10 grid size-11 cursor-pointer place-items-center"
         >
           <svg viewBox="0 0 20 20" className="size-5" aria-hidden="true">

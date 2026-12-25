@@ -1,5 +1,7 @@
 # 18. The sound is calibrated with 148 recordings
 
+_Ringing was corrected later, and plates and mounts are calculated now, see [ADR 0019](0019-calculated-plates.md)._
+
 ## Context
 
 Each keyboard in the shop was heard as one person recorded it. A recording is a keyboard, and also a microphone, a room and a desk. A Rainy 75 on a hollow desk sounded boomy, and 17 other kits that borrow its sound were boomy too. What foam, grease and ABS keycaps do was estimated or measured on three switches, and an empty case always rang at the same two pitches, whatever its size.

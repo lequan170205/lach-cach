@@ -1,8 +1,5 @@
-import {
-  simulateTransferSchema,
-  type BankTransfer,
-  type SimulateTransfer,
-} from '@shop/contracts';
+import { randomInt } from 'node:crypto';
+import { simulateTransferSchema, type SimulateTransfer } from '@shop/contracts';
 import {
   Body,
   Controller,
@@ -16,15 +13,19 @@ import type { Request } from 'express';
 import { loadEnv } from '../../../config/env.js';
 import type { BankAccount } from '../domain/bank-account.js';
 import { BANK_ACCOUNT } from './bank-account.token.js';
+import { type SepayTransaction, vietnamTime } from './sepay-transaction.js';
 import {
   sign,
   SIGNATURE_HEADER,
   TIMESTAMP_HEADER,
 } from './webhook-signature.js';
 
+/** Far above the ids of SePay, which must never look like one of these. */
+const FIRST_SANDBOX_ID = 1e15;
+
 /**
- * Plays the bank in demos and tests. It has no shortcut into the shop: it signs
- * its reports and sends them over HTTP, like a real bank would.
+ * Plays the bank and SePay in demos and tests. It has no shortcut into the shop:
+ * it signs its reports and sends them over HTTP, exactly as SePay does.
  */
 @Controller('sandbox-bank')
 export class SandboxBankController {
@@ -40,22 +41,23 @@ export class SandboxBankController {
     // With a real account, this would let anyone mark an order as paid.
     if (!this.account.isSandbox) throw new NotFoundException();
 
-    const transfer: BankTransfer = {
-      id: `SANDBOX-${crypto.randomUUID()}`,
-      amountVnd,
+    const transaction: SepayTransaction = {
+      id: FIRST_SANDBOX_ID + randomInt(2 ** 47),
+      transferType: 'in',
+      transferAmount: amountVnd,
       content,
-      occurredAt: new Date().toISOString(),
+      transactionDate: vietnamTime(new Date()),
     };
     const url = `http://127.0.0.1:${request.socket.localPort}/bank-transfers`;
     await Promise.all(
-      Array.from({ length: reports }, () => report(url, transfer)),
+      Array.from({ length: reports }, () => report(url, transaction)),
     );
   }
 }
 
-async function report(url: string, transfer: BankTransfer): Promise<void> {
-  const body = JSON.stringify(transfer);
-  const timestamp = String(Date.now());
+async function report(url: string, transaction: object): Promise<void> {
+  const body = JSON.stringify(transaction);
+  const timestamp = String(Math.floor(Date.now() / 1000));
   const response = await fetch(url, {
     method: 'POST',
     body,

@@ -89,8 +89,8 @@ function Footer() {
       <div className="mt-14 border-t border-tile/20 pt-6 text-sm text-tile/70">
         <p className="max-w-[80ch]">
           Lach Cach is a personal project. The products are real, but nothing is
-          charged or shipped. All brands belong to their owners, who have
-          nothing to do with this site.
+          shipped. All brands belong to their owners, who have nothing to do
+          with this site.
         </p>
       </div>
     </footer>

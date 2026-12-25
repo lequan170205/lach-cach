@@ -131,8 +131,8 @@ export function CheckoutForm({
 
         {orderable && (
           <p className="text-sm text-muted">
-            Lach Cach is a personal project, so you can try all of this safely:
-            you will not be charged and nothing is shipped.
+            Lach Cach is a personal project, so nothing is shipped. Cash on
+            delivery is a safe way to try it: nobody will come to collect.
           </p>
         )}
         {orderable ? (

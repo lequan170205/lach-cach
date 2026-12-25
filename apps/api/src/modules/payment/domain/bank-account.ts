@@ -1,7 +1,9 @@
 export interface BankAccount {
   /** The six digits that identify a bank in VietQR. */
   bin: string;
+  bankName?: string;
   number: string;
+  /** Of whoever holds the account. */
   name: string;
   isSandbox: boolean;
 }

@@ -1,9 +1,4 @@
-import {
-  bankTransferSchema,
-  orderIdSchema,
-  type BankTransfer,
-  type PaymentInstructions,
-} from '@shop/contracts';
+import { orderIdSchema, type PaymentInstructions } from '@shop/contracts';
 import {
   Body,
   Controller,
@@ -18,6 +13,11 @@ import { NeedsNoApiKey } from '../../../shared/presentation/api-key-guard.js';
 import { GetPaymentInstructions } from '../application/get-payment-instructions.js';
 import { ReceiveTransfer } from '../application/receive-transfer.js';
 import { BankSignatureGuard } from './bank-signature.guard.js';
+import {
+  type SepayTransaction,
+  sepayTransactionSchema,
+  toBankTransfer,
+} from './sepay-transaction.js';
 
 @Controller()
 export class PaymentController {
@@ -38,16 +38,21 @@ export class PaymentController {
   }
 
   /**
-   * Repeated and unmatched reports also get a 204: the bank would only send
-   * them again. Any failure on our side is a 5xx, which makes it retry.
+   * SePay watches the account and calls this for every transaction. Repeated
+   * and unmatched ones also succeed: it would only send them again. Any failure
+   * on our side is a 5xx, which makes it retry.
    */
   @Post('bank-transfers')
   @NeedsNoApiKey()
   @UseGuards(BankSignatureGuard)
-  @HttpCode(204)
+  @HttpCode(200)
   async report(
-    @Body({ schema: bankTransferSchema }) transfer: BankTransfer,
-  ): Promise<void> {
-    await this.receiveTransfer.execute(transfer);
+    @Body({ schema: sepayTransactionSchema }) transaction: SepayTransaction,
+  ): Promise<{ success: true }> {
+    if (transaction.transferType === 'in') {
+      await this.receiveTransfer.execute(toBankTransfer(transaction));
+    }
+    // Without exactly this, SePay counts the call as failed.
+    return { success: true };
   }
 }

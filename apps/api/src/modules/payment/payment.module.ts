@@ -20,6 +20,7 @@ function bankAccountFromEnv(): BankAccount {
   }
   return {
     bin: env.BANK_BIN,
+    bankName: env.BANK_NAME,
     number: env.BANK_ACCOUNT_NUMBER,
     name: env.BANK_ACCOUNT_NAME,
     isSandbox: false,

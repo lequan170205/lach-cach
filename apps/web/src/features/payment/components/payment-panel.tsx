@@ -19,6 +19,7 @@ export function PaymentPanel({
       aria-label="Payment"
       className="mt-8 grid gap-8 rounded-2xl bg-tile p-5 sm:p-8 md:grid-cols-[15rem_1fr]"
     >
+      {!payment.isSandbox && <RealMoney />}
       <QrCode
         payload={payment.qrPayload}
         label={`VietQR code for a transfer of ${amount} with the message ${payment.reference}`}
@@ -35,6 +36,7 @@ export function PaymentPanel({
             <span className="font-semibold">{payment.reference}</span>
             <CopyButton text={payment.reference} label="transfer message" />
           </Row>
+          {payment.bankName && <Row label="Bank">{payment.bankName}</Row>}
           <Row label="Account number">
             <span className="tabular-nums">{payment.accountNumber}</span>
             <CopyButton text={payment.accountNumber} label="account number" />
@@ -62,6 +64,20 @@ function Row({
     <div>
       <dt className="text-sm text-muted">{label}</dt>
       <dd className="flex items-baseline gap-3">{children}</dd>
+    </div>
+  );
+}
+
+/** Above the code, so that nobody pays in good faith before reading it. */
+function RealMoney() {
+  return (
+    <div className="border-b border-line pb-6 md:col-span-2">
+      <h2 className="font-semibold">This is real money</h2>
+      <p className="mt-1 max-w-prose text-sm">
+        Lach Cach is a personal project and ships nothing. Whatever you send
+        goes to its owner, who has to send it back by hand. To just look around,
+        choose cash on delivery instead.
+      </p>
     </div>
   );
 }

@@ -1,7 +1,9 @@
-import type { BankTransfer } from '@shop/contracts';
 import { eq } from 'drizzle-orm';
 import type { DbSession } from '../../../database/db-session.js';
-import { TransferLedger } from '../application/transfer-ledger.js';
+import {
+  type BankTransfer,
+  TransferLedger,
+} from '../application/transfer-ledger.js';
 import { bankTransfers } from './payment.schema.js';
 
 export class DrizzleTransferLedger extends TransferLedger {
@@ -13,7 +15,7 @@ export class DrizzleTransferLedger extends TransferLedger {
     // While another transaction records the same id, this waits for its outcome.
     const { rowCount } = await this.session.executor
       .insert(bankTransfers)
-      .values({ ...transfer, occurredAt: new Date(transfer.occurredAt) })
+      .values(transfer)
       .onConflictDoNothing();
     return rowCount === 1;
   }

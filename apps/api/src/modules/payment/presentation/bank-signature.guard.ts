@@ -13,7 +13,7 @@ import {
   TIMESTAMP_HEADER,
 } from './webhook-signature.js';
 
-/** Lets only the bank report payments. */
+/** Lets only SePay, or whoever plays it, report payments. */
 @Injectable()
 export class BankSignatureGuard implements CanActivate {
   private readonly secret = loadEnv().BANK_WEBHOOK_SECRET;

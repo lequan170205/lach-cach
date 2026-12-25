@@ -19,6 +19,7 @@ export class GetPaymentInstructions {
     return {
       reference,
       amountDueVnd: order.amountDueVnd,
+      bankName: this.account.bankName,
       accountNumber: this.account.number,
       accountName: this.account.name,
       qrPayload: vietQrPayload(this.account, order.amountDueVnd, reference),

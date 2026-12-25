@@ -42,6 +42,16 @@ describe('vietQrPayload', () => {
     });
   });
 
+  it('equals what another VietQR library writes', () => {
+    // From the npm package vietnam-qr-pay 1.6.0.
+    const account = { number: '0123456789', name: '', isSandbox: false };
+    expect(
+      vietQrPayload({ ...account, bin: '970422' }, 380_000, 'LC9F26V2EV'),
+    ).toBe(
+      '00020101021238540010A00000072701240006970422011001234567890208QRIBFTTA530370454063800005802VN62140810LC9F26V2EV6304F03C',
+    );
+  });
+
   it('ends with a checksum over everything before it', () => {
     expect(payload.slice(-4)).toBe(crc16(payload.slice(0, -4)));
   });

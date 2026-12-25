@@ -1,7 +1,6 @@
 import {
   orderSchema,
   paymentInstructionsSchema,
-  type BankTransfer,
   type Order,
 } from '@shop/contracts';
 import { eq, sql } from 'drizzle-orm';
@@ -71,24 +70,38 @@ describe('Paying by bank transfer', () => {
     return orderSchema.parse(response.body);
   };
 
-  const transferFor = (
-    order: Order,
-    amountVnd = order.totalVnd,
-  ): BankTransfer => ({
-    id: crypto.randomUUID(),
-    amountVnd,
-    content: `NGUYEN AN CK ${order.code.replace('-', '')}`,
-    occurredAt: new Date().toISOString(),
+  let lastId = 92_704;
+  const transferFor = (order: Order, amountVnd = order.totalVnd) =>
+    transaction({
+      transferAmount: amountVnd,
+      content: `MBVCB.7051.${order.code.replace('-', '')}.CT tu NGUYEN AN`,
+    });
+
+  /** As SePay's documentation shows it. */
+  const transaction = (details: object) => ({
+    id: (lastId += 1),
+    gateway: 'Vietcombank',
+    transactionDate: '2024-07-02 11:08:33',
+    accountNumber: '1017588888',
+    subAccount: '',
+    code: null,
+    content: 'lunch money',
+    transferType: 'in',
+    description: 'NGUYEN VAN A chuyen tien',
+    transferAmount: 50_000,
+    accumulated: 105_000_000,
+    referenceCode: 'FT24012345678',
+    ...details,
   });
 
   const report = (transfer: object, secret = TEST_BANK_SECRET) => {
     const body = JSON.stringify(transfer);
-    const timestamp = String(Date.now());
+    const timestamp = String(Math.floor(Date.now() / 1000));
     return http()
       .post('/bank-transfers')
       .set('Content-Type', 'application/json')
-      .set('X-Bank-Timestamp', timestamp)
-      .set('X-Bank-Signature', sign(secret, timestamp, Buffer.from(body)))
+      .set('X-SePay-Timestamp', timestamp)
+      .set('X-SePay-Signature', sign(secret, timestamp, Buffer.from(body)))
       .send(body);
   };
 
@@ -119,7 +132,7 @@ describe('Paying by bank transfer', () => {
     expect(order.status).toBe('awaiting-payment');
     expect(await stockOf(SKU)).toBe(8);
 
-    await report(transferFor(order)).expect(204);
+    await report(transferFor(order)).expect(200);
 
     expect(await load(order)).toMatchObject({
       status: 'placed',
@@ -143,7 +156,9 @@ describe('Paying by bank transfer', () => {
     });
 
     it('refuses a genuine report without an amount', async () => {
-      const { amountVnd: _, ...incomplete } = transferFor(await placeUnpaid());
+      const { transferAmount: _, ...incomplete } = transferFor(
+        await placeUnpaid(),
+      );
       await report(incomplete).expect(400);
     });
   });
@@ -156,7 +171,7 @@ describe('Paying by bank transfer', () => {
       Array.from({ length: 20 }, () => report(transfer)),
     );
 
-    expect(responses.every(({ status }) => status === 204)).toBe(true);
+    expect(responses.every(({ status }) => status === 200)).toBe(true);
     expect((await load(order)).receivedVnd).toBe(100_000);
   });
 
@@ -175,7 +190,7 @@ describe('Paying by bank transfer', () => {
 
   it('asks only for the rest after a partial payment', async () => {
     const order = await placeUnpaid();
-    await report(transferFor(order, 200_000)).expect(204);
+    await report(transferFor(order, 200_000)).expect(200);
 
     const response = await http()
       .get(`/orders/${order.id}/payment`)
@@ -183,25 +198,45 @@ describe('Paying by bank transfer', () => {
     expect(response.body.amountDueVnd).toBe(980_000);
   });
 
-  it('keeps a transfer that names no order, for someone to look into', async () => {
-    const id = crypto.randomUUID();
-    await report({
-      id,
-      amountVnd: 50_000,
-      content: 'lunch money',
-      occurredAt: new Date().toISOString(),
-    }).expect(204);
+  it('answers what SePay expects and keeps the time in Vietnam', async () => {
+    const order = await placeUnpaid();
+    const transfer = transferFor(order);
 
-    const [entry] = await db
-      .select()
-      .from(bankTransfers)
-      .where(eq(bankTransfers.id, id));
-    expect(entry).toMatchObject({ amountVnd: 50_000, orderCode: null });
+    const response = await report(transfer).expect(200);
+
+    expect(response.body).toEqual({ success: true });
+    expect(await db.select().from(bankTransfers)).toEqual([
+      expect.objectContaining({
+        id: String(transfer.id),
+        amountVnd: 1_180_000,
+        orderCode: order.code,
+        occurredAt: new Date('2024-07-02T04:08:33Z'),
+      }),
+    ]);
+  });
+
+  it('keeps a transfer with an unknown order code, for someone to look into', async () => {
+    await report(transaction({ content: 'LC0000000X' })).expect(200);
+
+    expect(await db.select().from(bankTransfers)).toEqual([
+      expect.objectContaining({ amountVnd: 50_000, orderCode: null }),
+    ]);
+  });
+
+  it('does not store what else happens on the account', async () => {
+    const order = await placeUnpaid();
+    const outgoing = { ...transferFor(order), transferType: 'out' };
+
+    await report(transaction({ content: 'lunch money' })).expect(200);
+    await report(outgoing).expect(200);
+
+    expect(await db.select().from(bankTransfers)).toEqual([]);
+    expect((await load(order)).receivedVnd).toBe(0);
   });
 
   it('owes the money back when a paid order is cancelled', async () => {
     const order = await placeUnpaid();
-    await report(transferFor(order)).expect(204);
+    await report(transferFor(order)).expect(200);
     await http().post(`/orders/${order.id}/cancel`).expect(200);
 
     expect((await load(order)).refundDueVnd).toBe(1_180_000);
@@ -253,7 +288,7 @@ describe('Paying by bank transfer', () => {
 
     it('leaves paid and cash orders alone', async () => {
       const order = await placeUnpaid();
-      await report(transferFor(order)).expect(204);
+      await report(transferFor(order)).expect(200);
 
       expect(await expireOverdue(minutesFromNow(600))).toBe(0);
       expect((await load(order)).status).toBe('placed');
@@ -263,7 +298,7 @@ describe('Paying by bank transfer', () => {
       const order = await placeUnpaid();
       await expireOverdue();
 
-      await report(transferFor(order)).expect(204);
+      await report(transferFor(order)).expect(200);
 
       expect(await load(order)).toMatchObject({
         status: 'placed',
@@ -277,7 +312,7 @@ describe('Paying by bank transfer', () => {
       await expireOverdue();
       await setStock(OTHER_SKU, 0);
 
-      await report(transferFor(order)).expect(204);
+      await report(transferFor(order)).expect(200);
 
       expect(await load(order)).toMatchObject({
         status: 'expired',

@@ -5,6 +5,8 @@ export const paymentInstructionsSchema = z.object({
   amountDueVnd: z.int().positive(),
   /** Goes into the transfer message, and is how the money finds the order. */
   reference: z.string(),
+  /** Unknown for the simulated bank. */
+  bankName: z.string().optional(),
   accountNumber: z.string(),
   accountName: z.string(),
   /** Content of the VietQR code. */
@@ -12,15 +14,6 @@ export const paymentInstructionsSchema = z.object({
   expiresAt: z.iso.datetime(),
   /** The bank is simulated: no real money can move. */
   isSandbox: z.boolean(),
-});
-
-/** What the bank reports when money arrives on the shop's account. */
-export const bankTransferSchema = z.object({
-  /** The bank's id. The same transfer may be reported more than once. */
-  id: z.string().min(1).max(100),
-  amountVnd: z.int().positive(),
-  content: z.string().max(500),
-  occurredAt: z.iso.datetime(),
 });
 
 export const simulateTransferSchema = z.object({
@@ -31,5 +24,4 @@ export const simulateTransferSchema = z.object({
 });
 
 export type PaymentInstructions = z.infer<typeof paymentInstructionsSchema>;
-export type BankTransfer = z.infer<typeof bankTransferSchema>;
 export type SimulateTransfer = z.input<typeof simulateTransferSchema>;

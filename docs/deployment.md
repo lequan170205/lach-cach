@@ -35,6 +35,32 @@ Import the repository into Vercel, choose `apps/web` as the root directory, add 
 | `API_KEY`  | The same as in `.env` of the backend  |
 | `SITE_URL` | Only needed with a domain of your own |
 
+## 4. A real bank account, if you like
+
+Without this step, a simulated bank plays along and no real money moves. With it, buyers scan the QR code with their banking app, and [SePay](https://sepay.vn), which watches the account, tells the shop as soon as the money arrives. SePay is free for up to 50 incoming transfers a month.
+
+The number and the holder of the account become public, and whatever strangers send has to be sent back by hand. The order page warns them that nothing is shipped.
+
+1. Register at https://my.sepay.vn/register, choose the free plan and connect the account under **Ngân hàng**. At BIDV, KienlongBank, MSB and OCB, SePay sees only money sent to a virtual account (VA), so create one too.
+2. On the server, enter the account. This restarts the API and shows the secret key for the next step:
+
+   ```bash
+   git pull && sh deploy/bank-account.sh
+   ```
+
+3. At SePay, add a webhook:
+
+   | Field                                | Value                             |
+   | ------------------------------------ | --------------------------------- |
+   | URL                                  | `https://<tunnel>/bank-transfers` |
+   | Event                                | Money in                          |
+   | Retry when the server returns errors | On                                |
+   | Authentication                       | HMAC-SHA256, with the secret key  |
+
+4. Choose **Gửi thử** (send a test) in the menu of the webhook. Then place an order and transfer a small part of it: the order page shows within seconds what has arrived.
+
+SePay reports everything that arrives on the account. The shop stores only what names an order code. To go back to the simulated bank, run `sh deploy/bank-account.sh off`.
+
 ## Updates
 
 Every push to `main` that passes the tests releases itself:

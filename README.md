@@ -8,7 +8,7 @@ An online shop for mechanical keyboards, where you put together your own keyboar
 
 [![The home page: a keyboard that types along, with its parts and price](docs/images/home.webp)](https://lach-cach.vercel.app)
 
-A personal full-stack project in TypeScript: Next.js, NestJS and PostgreSQL. The 30 kits, 38 switches and 26 keycap sets are real products, and every combination that fits can be heard, played from recordings of real keyboards. The shop itself is not: it has no connection to the brands, nothing is shipped, and payments are simulated with signed webhooks, the way a real bank would report them.
+A personal full-stack project in TypeScript: Next.js, NestJS and PostgreSQL. The 30 kits, 38 switches and 26 keycap sets are real products, and every combination that fits can be heard, played from recordings of real keyboards. The shop itself is not: it has no connection to the brands, and nothing is shipped. Payments go to a simulated bank, or to a real account that [SePay](https://sepay.vn) watches.
 
 ## A look around
 
@@ -49,7 +49,7 @@ flowchart LR
     api[NestJS API] --> db[(PostgreSQL)]
   end
   web -- "HTTPS tunnel + API key" --> api
-  bank([Bank]) -- "signed webhook" --> api
+  bank([Bank, watched by SePay]) -- "signed webhook" --> api
 ```
 
 The API is one application made of business modules. Each has the same four layers, and dependencies only point inwards:
@@ -83,7 +83,7 @@ docs/adr/              Why things are the way they are
 
 `@shop/contracts` is the single source for the shape of data over HTTP. The API validates requests with it, and the web app validates responses with the same schemas.
 
-The reasons behind the larger choices, with their trade-offs, are in [16 short decision records](docs/adr). The look of the shop is described in [DESIGN.md](DESIGN.md).
+The reasons behind the larger choices, with their trade-offs, are in [20 short decision records](docs/adr). The look of the shop is described in [DESIGN.md](DESIGN.md).
 
 ## Run it
 
@@ -104,7 +104,7 @@ The admin area is at http://localhost:3000/admin. The sample data has about 600 
 | Add and edit products and prices  |       |   ✓   |
 | See revenue and the audit log     |       |   ✓   |
 
-Until a real bank account is configured, the order page offers a **simulated bank** for trying a full payment, half a payment, or one that is reported three times. The QR code then uses a bank that does not exist, so nobody can send real money by accident.
+The QR code can name a real bank account. SePay then reports each transfer, and the order confirms itself ([how to set it up](docs/deployment.md#4-a-real-bank-account-if-you-like)). Until then, the order page offers a **simulated bank** for trying a full payment, half a payment, or one that is reported three times. The QR code then uses a bank that does not exist, so nobody can send real money by accident.
 
 ## Develop
 

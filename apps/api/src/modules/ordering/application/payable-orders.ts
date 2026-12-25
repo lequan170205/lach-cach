@@ -31,6 +31,11 @@ export class PayableOrders {
     };
   }
 
+  /** Whether the message has something in it that looks like an order code. */
+  isMeantForOrder(message: string): boolean {
+    return findOrderCode(message) !== null;
+  }
+
   /**
    * Credits money to the order named in the transfer message.
    * @returns the code of that order, or null if there is none.

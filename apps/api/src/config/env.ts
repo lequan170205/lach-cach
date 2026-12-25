@@ -12,14 +12,15 @@ const envSchema = z
      * without it, every request is accepted.
      */
     API_KEY: z.string().min(32).optional(),
-    /** Shared with the bank. Proves that a payment report is genuine. */
+    /** Shared with SePay. Proves that a payment report is genuine. */
     BANK_WEBHOOK_SECRET: z.string().min(32),
     /**
      * Makes `db:seed` add accounts and orders to try the admin pages with.
      * Never set it for a shop with real customers.
      */
     DEMO_PASSWORD: z.string().min(8).optional(),
-    /** The real account. Leave all three out to use the simulated bank. */
+    /** The real account. Leave all four out to use the simulated bank. */
+    BANK_NAME: z.string().min(1).optional(),
     BANK_BIN: z
       .string()
       .regex(/^\d{6}$/)
@@ -33,13 +34,16 @@ const envSchema = z
   .refine(
     (env) =>
       new Set(
-        [env.BANK_BIN, env.BANK_ACCOUNT_NUMBER, env.BANK_ACCOUNT_NAME].map(
-          (value) => value === undefined,
-        ),
+        [
+          env.BANK_NAME,
+          env.BANK_BIN,
+          env.BANK_ACCOUNT_NUMBER,
+          env.BANK_ACCOUNT_NAME,
+        ].map((value) => value === undefined),
       ).size === 1,
     {
       message:
-        'Set BANK_BIN, BANK_ACCOUNT_NUMBER and BANK_ACCOUNT_NAME together, or none of them',
+        'Set BANK_NAME, BANK_BIN, BANK_ACCOUNT_NUMBER and BANK_ACCOUNT_NAME together, or none of them',
     },
   );
 

@@ -31,6 +31,11 @@ services:
       DATABASE_URL: postgres://shop:${POSTGRES_PASSWORD:?}@postgres:5432/shop
       API_KEY: ${API_KEY:?}
       BANK_WEBHOOK_SECRET: ${BANK_WEBHOOK_SECRET:?}
+      # Set by deploy/bank-account.sh. Without them, the bank is simulated.
+      BANK_NAME:
+      BANK_BIN:
+      BANK_ACCOUNT_NUMBER:
+      BANK_ACCOUNT_NAME:
     healthcheck:
       disable: true
     depends_on:

@@ -1,6 +1,13 @@
-import type { BankTransfer } from '@shop/contracts';
+/** Money that arrived on the shop's account. */
+export interface BankTransfer {
+  /** The same transfer may be reported more than once, but always with this id. */
+  id: string;
+  amountVnd: number;
+  content: string;
+  occurredAt: Date;
+}
 
-/** Every transfer the bank has reported, once each. */
+/** Every transfer that was meant for an order, once each. */
 export abstract class TransferLedger {
   /** @returns false if this transfer was already recorded. */
   abstract record(transfer: BankTransfer): Promise<boolean>;

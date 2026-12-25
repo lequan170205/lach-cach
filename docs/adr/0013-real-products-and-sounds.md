@@ -33,7 +33,7 @@ The shop started with invented products and a sound that was computed from their
 
 **The old products are archived, not deleted.** Old orders point to them, and cancelling such an order still puts its items back (migration 0009).
 
-**The shop says what it is.** The brands are real now, so the footer and the checkout say that this is a personal project without any connection to them, that nobody is charged and that nothing is shipped. Search engines get no prices.
+**The shop says what it is.** The brands are real now, so the footer and the checkout say that this is a personal project without any connection to them, and that nothing is shipped. Search engines get no prices.
 
 ## Trade-offs
 

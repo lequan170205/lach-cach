@@ -17,11 +17,12 @@ A bank transfer is not like a card payment: the shop does not control how much t
 | Late, and the goods are still there | Brings the order back and subtracts the stock again       |
 | Late, and the goods are gone        | The order stays expired, and all the money is due back    |
 | The order was cancelled             | All the money is due back                                 |
-| The message matches no order        | Stays in the ledger for a person to look at               |
+| The message has an unknown code     | Stays in the ledger for a person to look at               |
+| The message has no code at all      | Is not stored, as it has nothing to do with the shop      |
 
 **A transfer counts once.** The transaction number of the bank is the primary key of `bank_transfers`. The ledger entry and the payment of the order share a transaction: if the server dies in between, neither has happened, and the next report of the bank is handled as new.
 
-**The webhook needs a signature**, HMAC-SHA256 over the time of sending and the exact bytes of the body. Requests older than 5 minutes are refused, so a recorded one cannot be sent again later.
+**The webhook needs a signature**, HMAC-SHA256 over the time of sending and the exact bytes of the body, in the format of SePay ([ADR 0020](0020-real-bank-account.md)). Requests older than 5 minutes are refused, so a recorded one cannot be sent again later.
 
 **Payment and expiry do not step on each other**, because both lock the order row before changing its state. The search for expired orders uses `FOR UPDATE SKIP LOCKED`, so it can run on several servers at once.
 
@@ -36,4 +37,3 @@ Integration tests report one transfer 20 times at once, send 10 small transfers 
 - **Someone who never pays can hold goods for up to 15 minutes.** There is no limit yet on unpaid orders per person.
 - **Refunds are made by hand.** A payment report cannot send money, so the system only computes what is due and records the transaction number once an admin has sent it.
 - **The order page asks the server every 3 seconds** instead of using a WebSocket: simpler, and fast enough for a bank transfer.
-- **The webhook format is the project's own.** A real reporting service needs an adapter for its format and signature.

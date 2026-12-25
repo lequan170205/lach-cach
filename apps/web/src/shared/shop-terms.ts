@@ -16,7 +16,7 @@ export const SHIPPING_TERMS = `Shipping is ${formatVnd(SHIPPING_FEE_VND)}, and f
 /** What a customer wants to know before they buy. */
 export const shopTerms = [
   SHIPPING_TERMS,
-  'Pay by bank transfer with a QR code, or in cash on delivery.',
+  'Pay online, or in cash on delivery.',
   'Changed your mind? You can cancel until we ship.',
 ];
 

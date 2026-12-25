@@ -113,8 +113,9 @@ function RefundForm({ order }: { order: Order }) {
         Refund {formatVnd(order.refundDueVnd)} to the customer
       </h3>
       <p className="mt-1 text-sm text-muted">
-        Call {order.contact.phone} for the account number, send the money in
-        your banking app, then record it here.
+        {order.paymentMethod === 'vnpay'
+          ? `Search for ${order.code.replace('-', '')} in the merchant portal of VNPay, refund it there, then record it here.`
+          : `Call ${order.contact.phone} for the account number, send the money in your banking app, then record it here.`}
       </p>
       <div className="mt-3">
         <Message>{state.message}</Message>

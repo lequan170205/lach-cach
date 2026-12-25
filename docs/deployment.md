@@ -35,6 +35,22 @@ Import the repository into Vercel, choose `apps/web` as the root directory, add 
 | `API_KEY`  | The same as in `.env` of the backend  |
 | `SITE_URL` | Only needed with a domain of your own |
 
+## 4. VNPay, if you like
+
+Without this step, everything works and the shop just does not offer VNPay.
+
+1. Register a test shop at https://sandbox.vnpayment.vn/devreg. VNPay sends a terminal code (`vnp_TmnCode`) and a secret (`vnp_HashSecret`) by email.
+2. On the server, ask for both without showing the secret, and restart the API:
+
+   ```bash
+   read -r "code?Terminal code: " && read -rs "secret?Secret: " && printf 'VNPAY_TMN_CODE=%s\nVNPAY_HASH_SECRET=%s\n' "$code" "$secret" >> .env
+   docker compose -f compose.server.yaml up -d --wait
+   ```
+
+   This is for zsh, the shell of macOS. In bash, write `read -rp "Terminal code: " code` and `read -rsp "Secret: " secret`.
+
+3. In the [merchant portal of the sandbox](https://sandbox.vnpayment.vn/merchantv2/), enter `https://<tunnel>/vnpay/ipn` as the IPN URL. Payments then count even if the buyer never comes back from VNPay.
+
 ## Updates
 
 Every push to `main` that passes the tests releases itself:

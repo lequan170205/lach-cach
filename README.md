@@ -8,7 +8,7 @@ An online shop for mechanical keyboards, where you put together your own keyboar
 
 [![The home page: a keyboard that types along, with its parts and price](docs/images/home.webp)](https://lach-cach.vercel.app)
 
-A personal full-stack project in TypeScript: Next.js, NestJS and PostgreSQL. The 30 kits, 38 switches and 26 keycap sets are real products, and every combination that fits can be heard, played from recordings of real keyboards. The shop itself is not: it has no connection to the brands, nothing is shipped, and payments are simulated with signed webhooks, the way a real bank would report them.
+A personal full-stack project in TypeScript: Next.js, NestJS and PostgreSQL. The 30 kits, 38 switches and 26 keycap sets are real products, and every combination that fits can be heard, played from recordings of real keyboards. The shop itself is not: it has no connection to the brands, nothing is shipped, and payments go to the sandbox of VNPay or to a simulated bank, so no real money can move.
 
 ## A look around
 
@@ -21,6 +21,7 @@ A personal full-stack project in TypeScript: Next.js, NestJS and PostgreSQL. The
 
 - **The last item is sold exactly once.** When 100 people order it at the same moment, one succeeds and 99 are told that it is gone. [Test](apps/api/test/ordering.integration-spec.ts) · [Why it works](docs/adr/0004-never-oversell.md)
 - **Payments survive an unreliable bank.** Late, partial, excess and repeated transfers all end in the right state. A transfer reported 20 times at once counts once. [Test](apps/api/test/payment.integration-spec.ts) · [Decision](docs/adr/0006-bank-transfer-payments.md)
+- **Pays at VNPay**, the payment gateway that most shops in Vietnam use. The result arrives twice, in a call from VNPay and with the returning buyer. Either is enough, both are signed, and together they count once. The signatures are checked against an independent library. [Code](apps/api/src/modules/payment/infrastructure/signed-vnpay-gateway.ts) · [Test](apps/api/test/vnpay.integration-spec.ts) · [Decision](docs/adr/0020-paying-at-vnpay.md)
 - **Pressing "Place order" twice makes one order**, even if the first answer got lost on the way. [Test](apps/web/e2e/purchase.e2e.ts) · [Decision](docs/adr/0005-cart-in-a-cookie.md)
 - **Clean Architecture that CI enforces.** The domain knows nothing about NestJS or the database, and an import in the wrong direction fails the build. [Rules](apps/api/.dependency-cruiser.cjs) · [Decision](docs/adr/0001-modular-monolith.md)
 - **The builder finds the cheapest boxes of switches** with dynamic programming, limited by what is in stock, and is checked against brute force. [Code](apps/web/src/features/builder/boxes.ts) · [Decision](docs/adr/0009-keyboard-builder.md)
@@ -50,6 +51,7 @@ flowchart LR
   end
   web -- "HTTPS tunnel + API key" --> api
   bank([Bank]) -- "signed webhook" --> api
+  vnpay([VNPay]) -- "signed report" --> api
 ```
 
 The API is one application made of business modules. Each has the same four layers, and dependencies only point inwards:
@@ -68,7 +70,7 @@ apps/
       catalog/         Products and variants
       inventory/       Stock
       ordering/        From quote to delivery, refunds and revenue
-      payment/         VietQR codes, bank webhook, simulated bank
+      payment/         VietQR codes, bank webhook, simulated bank, VNPay
       identity/        Staff accounts, sessions and permissions
       audit/           Who did what
       support/         Messages from customers
@@ -83,7 +85,7 @@ docs/adr/              Why things are the way they are
 
 `@shop/contracts` is the single source for the shape of data over HTTP. The API validates requests with it, and the web app validates responses with the same schemas.
 
-The reasons behind the larger choices, with their trade-offs, are in [16 short decision records](docs/adr). The look of the shop is described in [DESIGN.md](DESIGN.md).
+The reasons behind the larger choices, with their trade-offs, are in [20 short decision records](docs/adr). The look of the shop is described in [DESIGN.md](DESIGN.md).
 
 ## Run it
 
